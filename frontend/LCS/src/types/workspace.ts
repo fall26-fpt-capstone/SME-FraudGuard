@@ -114,6 +114,8 @@ export interface WorkspaceAssignStaffPayload {
   readonly version: number;
 }
 
+export type WorkspaceRemoveStaffPayload = WorkspaceAssignStaffPayload;
+
 export interface WorkspaceStaffAssignmentResult {
   readonly workspaceId: string;
   readonly staffId: string;

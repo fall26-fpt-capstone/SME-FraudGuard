@@ -6592,3 +6592,107 @@
     align-items: stretch;
   }
 }
+
+.workspaceStaffAssignedRight {
+  display: flex;
+  align-items: center;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.workspaceStaffRemoveBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--critical-border);
+  border-radius: 4px;
+  background: var(--security-control);
+  color: var(--critical-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspaceStaffRemoveBtn:hover:not(:disabled) {
+  background: var(--critical-bg);
+}
+
+.workspaceStaffRemoveBtn:focus-visible {
+  outline: 2px solid var(--security-blue);
+  outline-offset: 2px;
+}
+
+.workspaceStaffRemoveBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.workspaceConfirmBackdrop {
+  z-index: 120;
+}
+
+.workspaceConfirmDialog {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
+.workspaceConfirmPrompt {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--security-text);
+  overflow-wrap: anywhere;
+}
+
+.workspaceConfirmHint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--security-text-secondary);
+}
+
+.workspaceConfirmDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--critical-border);
+  border-radius: 4px;
+  background: var(--critical-bg);
+  color: var(--critical-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.workspaceConfirmDangerBtn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.workspaceConfirmDangerBtn:focus-visible {
+  outline: 2px solid var(--security-blue);
+  outline-offset: 2px;
+}
+
+.workspaceConfirmDangerBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 680px) {
+  .workspaceStaffAssignedRight {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .workspaceStaffRemoveBtn,
+  .workspaceConfirmDangerBtn {
+    min-height: 44px;
+  }
+}
