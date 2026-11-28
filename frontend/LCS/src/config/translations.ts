@@ -1501,6 +1501,31 @@ const rawTranslations = {
             "csrfRejected": "Yêu cầu bị từ chối do không khớp nguồn gửi của ứng dụng. Hãy tải lại trang và thử lại.",
             "assignUnavailable": "Mất kết nối hoặc máy chủ không phản hồi trong lúc phân công. Hãy tải lại trạng thái hiện tại trước khi quyết định thử lại."
           }
+        },
+        "remove": {
+          "removeBtn": "Gỡ phân công",
+          "removingBtn": "Đang gỡ...",
+          "removeAria": "Gỡ phân công nhân sự {staff}",
+          "cancelBtn": "Hủy",
+          "confirmTitle": "Xác nhận gỡ phân công",
+          "confirmPrompt": "Gỡ phân công nhân sự {staff} khỏi doanh nghiệp {enterprise}?",
+          "confirmHint": "Nhân sự này sẽ dừng quyền truy cập triển khai trên không gian làm việc ngay sau khi máy chủ xác nhận. Lịch sử phân công vẫn được lưu giữ.",
+          "notices": {
+            "removedSuccess": "Đã gỡ phân công nhân sự khỏi doanh nghiệp.",
+            "alreadyRemovedNoop": "Phân công của nhân sự này đã được gỡ từ trước; hệ thống giữ nguyên trạng thái hiện tại.",
+            "reconnectedStillAssigned": "Đã tải lại trạng thái hiện tại: nhân sự vẫn đang trong danh sách phụ trách. Bạn có thể bấm Gỡ phân công nếu muốn thực hiện lại.",
+            "reconnectedRemoved": "Đã tải lại trạng thái hiện tại: nhân sự không còn trong danh sách phụ trách.",
+            "reconnectedRefreshed": "Đã tải lại danh sách phân công mới nhất. Hãy kiểm tra trước khi thực hiện thao tác tiếp theo."
+          },
+          "errors": {
+            "staleVersionConflict": "Danh sách phân công hoặc hồ sơ doanh nghiệp vừa thay đổi ở phiên khác. Hệ thống đã tải lại trạng thái hiện tại; hãy kiểm tra lại danh sách trước khi quyết định gỡ phân công.",
+            "staleVersionReloadFailed": "Hồ sơ doanh nghiệp đã thay đổi ở phiên khác nhưng chưa thể tải lại danh sách phân công. Hãy tải lại danh sách trước khi quyết định gỡ phân công.",
+            "forbiddenRemove": "Phiên hiện tại không có quyền gỡ phân công nhân sự của doanh nghiệp này.",
+            "notFoundRemove": "Không tìm thấy hồ sơ doanh nghiệp hoặc doanh nghiệp không còn khả dụng.",
+            "csrfRejected": "Yêu cầu bị từ chối do không khớp nguồn gửi của ứng dụng. Hãy tải lại trang và thử lại.",
+            "invalidRemove": "Yêu cầu gỡ phân công không hợp lệ. Hãy làm mới danh sách rồi thử lại.",
+            "removeUnavailable": "Mất kết nối hoặc máy chủ không phản hồi sau khi gửi yêu cầu gỡ phân công. Hãy tải lại trạng thái hiện tại để kiểm tra kết quả trước khi thao tác tiếp."
+          }
         }
       }
     }
@@ -3005,6 +3030,31 @@ const rawTranslations = {
             "notFoundAssign": "This enterprise record was not found or is no longer available.",
             "csrfRejected": "Request rejected due to origin verification failure. Reload the page and try again.",
             "assignUnavailable": "Connection failed while assigning staff. Reload the current status before deciding whether to retry."
+          }
+        },
+        "remove": {
+          "removeBtn": "Remove assignment",
+          "removingBtn": "Removing...",
+          "removeAria": "Remove assignment for staff {staff}",
+          "cancelBtn": "Cancel",
+          "confirmTitle": "Confirm staff assignment removal",
+          "confirmPrompt": "Remove assignment of staff {staff} from enterprise {enterprise}?",
+          "confirmHint": "This staff member will lose implementation access to this workspace as soon as the server confirms. Assignment history is retained.",
+          "notices": {
+            "removedSuccess": "Removed the staff assignment from this enterprise.",
+            "alreadyRemovedNoop": "This staff assignment had already been removed; the current state remains unchanged.",
+            "reconnectedStillAssigned": "Reloaded current status: this staff member is still assigned. Click Remove assignment if you want to retry.",
+            "reconnectedRemoved": "Reloaded current status: this staff member is no longer in the assigned list.",
+            "reconnectedRefreshed": "Reloaded the latest assignments list. Review the current rows before taking your next action."
+          },
+          "errors": {
+            "staleVersionConflict": "Staff assignments or enterprise details changed in another session. Current assignments have been reloaded; review the updated list before deciding whether to remove.",
+            "staleVersionReloadFailed": "This enterprise record changed in another session, and current assignments could not be reloaded automatically. Reload the assignments list before deciding.",
+            "forbiddenRemove": "Your current session does not have permission to remove staff assignments for this enterprise.",
+            "notFoundRemove": "This enterprise record was not found or is no longer available.",
+            "csrfRejected": "Request rejected due to origin verification failure. Reload the page and try again.",
+            "invalidRemove": "Invalid removal request. Refresh the assignments list and try again.",
+            "removeUnavailable": "Connection failed after submitting the removal request. Reload the current status to verify the outcome before taking another action."
           }
         }
       }

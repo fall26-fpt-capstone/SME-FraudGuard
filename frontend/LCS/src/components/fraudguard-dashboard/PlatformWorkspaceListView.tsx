@@ -15,6 +15,7 @@ import {
   Search,
   ShieldAlert,
   User,
+  UserMinus,
   UserPlus,
   Users,
   X,
@@ -38,6 +39,8 @@ import type {
   WorkspaceListQuery,
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
+  WorkspaceRemoveStaffPayload,
+  WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
   WorkspaceStaffAssignmentsQuery,
@@ -59,6 +62,7 @@ import {
   fetchWorkspaceHistory,
   fetchWorkspacePage,
   fetchWorkspaceStaffAssignments,
+  removeWorkspaceStaff,
   updateWorkspaceMetadata,
   validateWorkspaceMetadataInput,
 } from "@/services/workspaces";
@@ -96,6 +100,11 @@ export interface PlatformWorkspaceListViewProps {
   readonly assignStaff?: (
     workspaceId: string,
     payload: WorkspaceAssignStaffPayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceStaffAssignmentResult>;
+  readonly removeStaff?: (
+    workspaceId: string,
+    payload: WorkspaceRemoveStaffPayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceStaffAssignmentResult>;
   readonly saveMetadata?: (
@@ -142,10 +151,122 @@ interface EligibleStaffPanelState {
   readonly pageData: WorkspaceEligibleStaffPageResponse | null;
 }
 
+interface PendingStaffRemovalState {
+  readonly workspaceId: string;
+  readonly enterpriseDisplay: string;
+  readonly staffId: string;
+  readonly staffDisplay: string;
+  readonly boundVersion: number;
+}
+
+interface StaffRemovalConfirmDialogProps {
+  readonly pendingRemoval: PendingStaffRemovalState;
+  readonly isRemoving: boolean;
+  readonly removeCopy: TranslationKey["platformWorkspaces"]["detail"]["staff"]["remove"];
+  readonly onCancel: () => void;
+  readonly onConfirm: () => void;
+}
+
+function StaffRemovalConfirmDialog({
+  pendingRemoval,
+  isRemoving,
+  removeCopy,
+  onCancel,
+  onConfirm,
+}: StaffRemovalConfirmDialogProps) {
+  const confirmDialogRef = useDialogFocus(true, onCancel);
+
+  return (
+    <div
+      className={`${styles.onboardingModalBackdrop} ${styles.workspaceDetailBackdrop} ${styles.workspaceConfirmBackdrop}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onCancel();
+        }
+      }}
+    >
+      <div
+        ref={confirmDialogRef}
+        className={`${styles.onboardingModalDialog} ${styles.workspaceConfirmDialog}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="platform-workspace-remove-staff-title"
+        aria-describedby="platform-workspace-remove-staff-desc"
+        aria-busy={isRemoving}
+        tabIndex={-1}
+      >
+        <div className={styles.onboardingModalHeader}>
+          <div className={styles.workspaceDetailHeaderMain}>
+            <div
+              className={`${styles.onboardingStepNumber} ${styles.workspaceDetailIconBadge}`}
+            >
+              <UserMinus size={15} aria-hidden="true" />
+            </div>
+            <div className={styles.workspaceDetailTitleWrap}>
+              <h2
+                id="platform-workspace-remove-staff-title"
+                className={styles.workspaceDetailTitle}
+              >
+                {removeCopy.confirmTitle}
+              </h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            className={styles.drawerCloseBtn}
+            aria-label={removeCopy.cancelBtn}
+            onClick={onCancel}
+            disabled={isRemoving}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className={styles.onboardingModalBody}>
+          <p
+            id="platform-workspace-remove-staff-desc"
+            className={styles.workspaceConfirmPrompt}
+          >
+            {removeCopy.confirmPrompt
+              .replace("{staff}", pendingRemoval.staffDisplay)
+              .replace("{enterprise}", pendingRemoval.enterpriseDisplay)}
+          </p>
+          <p className={styles.workspaceConfirmHint}>{removeCopy.confirmHint}</p>
+        </div>
+
+        <div className={styles.onboardingModalFooter}>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            onClick={onCancel}
+            disabled={isRemoving}
+          >
+            {removeCopy.cancelBtn}
+          </button>
+          <button
+            type="button"
+            className={styles.workspaceConfirmDangerBtn}
+            onClick={onConfirm}
+            disabled={isRemoving}
+            aria-busy={isRemoving}
+          >
+            <UserMinus size={14} aria-hidden="true" />
+            <span>
+              {isRemoving ? removeCopy.removingBtn : removeCopy.removeBtn}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type StaffBannerState =
   | { readonly kind: "info"; readonly message: string }
   | { readonly kind: "conflict_stale"; readonly message: string }
+  | { readonly kind: "remove_conflict_reload_failed"; readonly message: string }
   | { readonly kind: "network"; readonly message: string }
+  | { readonly kind: "remove_network"; readonly message: string }
   | { readonly kind: "ineligible"; readonly message: string }
   | {
       readonly kind: "validation" | "forbidden" | "not_found" | "csrf";
@@ -476,6 +597,7 @@ export function PlatformWorkspaceListView({
   loadStaffAssignments = fetchWorkspaceStaffAssignments,
   loadEligibleStaff = fetchWorkspaceEligibleStaff,
   assignStaff = assignWorkspaceStaff,
+  removeStaff = removeWorkspaceStaff,
   saveMetadata = updateWorkspaceMetadata,
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
@@ -571,6 +693,9 @@ export function PlatformWorkspaceListView({
   >(() => new Set());
   const [selectedStaffId, setSelectedStaffId] = useState<string>("");
   const [isAssigning, setIsAssigning] = useState(false);
+  const [pendingRemoval, setPendingRemoval] =
+    useState<PendingStaffRemovalState | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
   const [isReloadingStaffStatus, setIsReloadingStaffStatus] = useState(false);
   const [staffBanner, setStaffBanner] = useState<StaffBannerState | null>(null);
 
@@ -598,8 +723,12 @@ export function PlatformWorkspaceListView({
   );
   const assignRequestSeqRef = useRef(0);
   const assignAbortRef = useRef<AbortController | null>(null);
+  const removeRequestSeqRef = useRef(0);
+  const removeAbortRef = useRef<AbortController | null>(null);
   const confirmedAssignmentsVersionRef = useRef<number | null>(null);
   const isAssigningRef = useRef(false);
+  const isRemovingRef = useRef(false);
+  const lastDisconnectedRemoveStaffIdRef = useRef<string | null>(null);
   const isSavingRef = useRef(false);
   const openWorkspaceIdRef = useRef<string | null>(null);
   const rowTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -618,6 +747,7 @@ export function PlatformWorkspaceListView({
     loadStaffAssignments,
     loadEligibleStaff,
     assignStaff,
+    removeStaff,
     saveMetadata,
     onSessionExpired,
     onUnauthenticated,
@@ -632,6 +762,7 @@ export function PlatformWorkspaceListView({
     loadStaffAssignments,
     loadEligibleStaff,
     assignStaff,
+    removeStaff,
     saveMetadata,
     onSessionExpired,
     onUnauthenticated,
@@ -670,9 +801,14 @@ export function PlatformWorkspaceListView({
     assignAbortRef.current?.abort();
     assignAbortRef.current = null;
     assignRequestSeqRef.current += 1;
+    removeAbortRef.current?.abort();
+    removeAbortRef.current = null;
+    removeRequestSeqRef.current += 1;
     clearPendingEligibleDebounce();
     confirmedAssignmentsVersionRef.current = null;
     isAssigningRef.current = false;
+    isRemovingRef.current = false;
+    lastDisconnectedRemoveStaffIdRef.current = null;
     isSavingRef.current = false;
     modalModeRef.current = "view";
     setIsSaving(false);
@@ -682,6 +818,8 @@ export function PlatformWorkspaceListView({
     setKnownWorkspaceVersion(null);
     setDetailRefreshError("");
     setIsAssigning(false);
+    setIsRemoving(false);
+    setPendingRemoval(null);
     setIsReloadingStaffStatus(false);
     setModalMode("view");
     setEditFieldErrors({});
@@ -727,6 +865,7 @@ export function PlatformWorkspaceListView({
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
       assignAbortRef.current?.abort();
+      removeAbortRef.current?.abort();
       clearPendingEligibleDebounce();
       detailRequestSeqRef.current += 1;
       detailSyncSeqRef.current += 1;
@@ -734,12 +873,15 @@ export function PlatformWorkspaceListView({
       assignmentsRequestSeqRef.current += 1;
       eligibleRequestSeqRef.current += 1;
       assignRequestSeqRef.current += 1;
+      removeRequestSeqRef.current += 1;
       loadedDetailRef.current = null;
       knownWorkspaceVersionRef.current = null;
       isRefreshingDetailRef.current = false;
       pendingEditOnRefreshRef.current = false;
       lastRefreshIntentEditRef.current = false;
       isAssigningRef.current = false;
+      isRemovingRef.current = false;
+      lastDisconnectedRemoveStaffIdRef.current = null;
       isSavingRef.current = false;
       openWorkspaceIdRef.current = null;
       modalModeRef.current = "view";
@@ -748,6 +890,8 @@ export function PlatformWorkspaceListView({
       setIsRefreshingDetail(false);
       setIsPreparingEdit(false);
       setIsAssigning(false);
+      setIsRemoving(false);
+      setPendingRemoval(null);
       setIsReloadingStaffStatus(false);
       setModalMode("view");
       setDetailState({ open: false });
@@ -786,6 +930,13 @@ export function PlatformWorkspaceListView({
       });
     }
   }, [resetModalSubStates]);
+
+  const handleCancelRemoveStaff = useCallback(() => {
+    if (isRemovingRef.current) {
+      return;
+    }
+    setPendingRemoval(null);
+  }, []);
 
   const detailDialogRef = useDialogFocus(detailState.open, handleCloseDetail);
 
@@ -998,6 +1149,12 @@ export function PlatformWorkspaceListView({
     if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
       return;
     }
+    removeAbortRef.current?.abort();
+    removeAbortRef.current = null;
+    removeRequestSeqRef.current += 1;
+    isRemovingRef.current = false;
+    setIsRemoving(false);
+    setPendingRemoval(null);
     pendingEditOnRefreshRef.current = false;
     setIsPreparingEdit(false);
     const nextHistoryQuery: NormalizedWorkspaceHistoryQuery = {
@@ -1021,6 +1178,17 @@ export function PlatformWorkspaceListView({
     eligibleAbortRef.current?.abort();
     eligibleAbortRef.current = null;
     eligibleRequestSeqRef.current += 1;
+    assignAbortRef.current?.abort();
+    assignAbortRef.current = null;
+    assignRequestSeqRef.current += 1;
+    removeAbortRef.current?.abort();
+    removeAbortRef.current = null;
+    removeRequestSeqRef.current += 1;
+    isAssigningRef.current = false;
+    isRemovingRef.current = false;
+    setIsAssigning(false);
+    setIsRemoving(false);
+    setPendingRemoval(null);
     clearPendingEligibleDebounce();
     modalModeRef.current = "view";
     setModalMode("view");
@@ -1176,18 +1344,26 @@ export function PlatformWorkspaceListView({
     (
       workspaceId: string,
       pageResult: WorkspaceStaffAssignmentPageResponse,
-      extraAssignedStaffId?: string,
+      options?: {
+        readonly extraAssignedStaffId?: string;
+        readonly removedStaffId?: string;
+        readonly replaceConfirmedSet?: boolean;
+      },
     ) => {
       const sameVersion =
+        !options?.replaceConfirmedSet &&
         confirmedAssignmentsVersionRef.current === pageResult.workspaceVersion;
       confirmedAssignmentsVersionRef.current = pageResult.workspaceVersion;
       setConfirmedAssignedStaffIds((prev) => {
         const next = sameVersion ? new Set(prev) : new Set<string>();
+        if (options?.removedStaffId) {
+          next.delete(options.removedStaffId);
+        }
         for (const row of pageResult.items) {
           next.add(row.staffId);
         }
-        if (extraAssignedStaffId) {
-          next.add(extraAssignedStaffId);
+        if (options?.extraAssignedStaffId) {
+          next.add(options.extraAssignedStaffId);
         }
         return next;
       });
@@ -1200,7 +1376,11 @@ export function PlatformWorkspaceListView({
     async (
       workspaceId: string,
       targetQuery: NormalizedWorkspaceStaffAssignmentsQuery,
-      extraAssignedStaffId?: string,
+      options?: {
+        readonly extraAssignedStaffId?: string;
+        readonly removedStaffId?: string;
+        readonly replaceConfirmedSet?: boolean;
+      },
     ) => {
       assignmentsAbortRef.current?.abort();
       const controller = new AbortController();
@@ -1237,18 +1417,10 @@ export function PlatformWorkspaceListView({
             size: targetQuery.size,
           };
           setAssignmentsQuery(clamped);
-          void executeAssignmentsLoad(
-            workspaceId,
-            clamped,
-            extraAssignedStaffId,
-          );
+          void executeAssignmentsLoad(workspaceId, clamped, options);
           return;
         }
-        applyConfirmedAssignmentsPage(
-          workspaceId,
-          result,
-          extraAssignedStaffId,
-        );
+        applyConfirmedAssignmentsPage(workspaceId, result, options);
         setAssignmentsState({
           status: "ready",
           pageData: result,
@@ -1383,6 +1555,13 @@ export function PlatformWorkspaceListView({
     if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
       return;
     }
+    removeAbortRef.current?.abort();
+    removeAbortRef.current = null;
+    removeRequestSeqRef.current += 1;
+    isRemovingRef.current = false;
+    lastDisconnectedRemoveStaffIdRef.current = null;
+    setIsRemoving(false);
+    setPendingRemoval(null);
     pendingEditOnRefreshRef.current = false;
     setIsPreparingEdit(false);
     historyAbortRef.current?.abort();
@@ -1605,7 +1784,7 @@ export function PlatformWorkspaceListView({
   };
 
   const handleReloadAssignmentsAfterConflict = async () => {
-    if (!detailState.open || isAssigning || isReloadingStaffStatus) {
+    if (!detailState.open || isAssigning || isRemoving || isReloadingStaffStatus) {
       return;
     }
     const targetWorkspaceId = detailState.workspaceId;
@@ -1633,7 +1812,9 @@ export function PlatformWorkspaceListView({
       ) {
         return;
       }
-      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments);
+      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments, {
+        replaceConfirmedSet: true,
+      });
       setAssignmentsState({
         status: "ready",
         pageData: freshAssignments,
@@ -1695,7 +1876,7 @@ export function PlatformWorkspaceListView({
   };
 
   const handleReloadStatusAfterAssignDisconnect = async () => {
-    if (!detailState.open || isAssigning || isReloadingStaffStatus) {
+    if (!detailState.open || isAssigning || isRemoving || isReloadingStaffStatus) {
       return;
     }
     const targetWorkspaceId = detailState.workspaceId;
@@ -1723,7 +1904,9 @@ export function PlatformWorkspaceListView({
       ) {
         return;
       }
-      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments);
+      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments, {
+        replaceConfirmedSet: true,
+      });
       setAssignmentsState({
         status: "ready",
         pageData: freshAssignments,
@@ -1784,6 +1967,7 @@ export function PlatformWorkspaceListView({
   const handleAssignStaffSubmit = async () => {
     if (
       isAssigningRef.current ||
+      isRemovingRef.current ||
       isReloadingStaffStatus ||
       !detailState.open ||
       assignmentsState.status !== "ready" ||
@@ -1867,7 +2051,7 @@ export function PlatformWorkspaceListView({
       void executeAssignmentsLoad(
         targetWorkspaceId,
         refreshedAssignmentsQuery,
-        result.assigned ? result.staffId : undefined,
+        result.assigned ? { extraAssignedStaffId: result.staffId } : undefined,
       );
 
       if (!wasAlreadyActiveNoop) {
@@ -1932,6 +2116,406 @@ export function PlatformWorkspaceListView({
       setStaffBanner({
         kind: "network",
         message: errs.assignUnavailable,
+      });
+    }
+  };
+
+  const handleOpenRemoveConfirm = (assignment: WorkspaceStaffAssignmentItem) => {
+    if (
+      !detailState.open ||
+      assignmentsState.status !== "ready" ||
+      assignmentsState.pageData === null ||
+      isRemovingRef.current ||
+      isAssigningRef.current ||
+      isReloadingStaffStatus
+    ) {
+      return;
+    }
+    const exactLogin = knownStaffLoginsById.get(assignment.staffId);
+    const staffDisplay = exactLogin
+      ? `${exactLogin} (${assignment.staffId})`
+      : assignment.staffId;
+    const enterpriseDisplay =
+      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+
+    setPendingRemoval({
+      workspaceId: detailState.workspaceId,
+      enterpriseDisplay,
+      staffId: assignment.staffId,
+      staffDisplay,
+      boundVersion: assignmentsState.pageData.workspaceVersion,
+    });
+  };
+
+  const reloadAssignmentsAfterRemoveConflict = async (
+    targetWorkspaceId: string,
+    targetSize: number,
+  ) => {
+    if (openWorkspaceIdRef.current !== targetWorkspaceId) {
+      return;
+    }
+    const reqId = assignmentsRequestSeqRef.current + 1;
+    assignmentsRequestSeqRef.current = reqId;
+    assignmentsAbortRef.current?.abort();
+    const controller = new AbortController();
+    assignmentsAbortRef.current = controller;
+    setIsReloadingStaffStatus(true);
+
+    const nextQuery = { page: 0, size: targetSize };
+    setAssignmentsQuery(nextQuery);
+
+    try {
+      const freshAssignments =
+        await latestHandlersRef.current.loadStaffAssignments(
+          targetWorkspaceId,
+          nextQuery,
+          { signal: controller.signal },
+        );
+      if (
+        assignmentsRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments, {
+        replaceConfirmedSet: true,
+      });
+      setAssignmentsState({
+        status: "ready",
+        pageData: freshAssignments,
+      });
+      setStaffBanner({
+        kind: "validation",
+        message:
+          latestHandlersRef.current.staffCopy.remove.errors
+            .staleVersionConflict,
+      });
+      void refreshWorkspaceDetail(targetWorkspaceId);
+      setReloadNonce((n) => n + 1);
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        assignmentsRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          setAssignmentsState({ status: "not_found", pageData: null });
+          setStaffBanner({
+            kind: "not_found",
+            message:
+              latestHandlersRef.current.staffCopy.remove.errors.notFoundRemove,
+          });
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          setAssignmentsState({ status: "forbidden", pageData: null });
+          setStaffBanner({
+            kind: "forbidden",
+            message:
+              latestHandlersRef.current.staffCopy.remove.errors.forbiddenRemove,
+          });
+          return;
+        }
+      }
+      setStaffBanner({
+        kind: "remove_conflict_reload_failed",
+        message:
+          latestHandlersRef.current.staffCopy.remove.errors
+            .staleVersionReloadFailed,
+      });
+    } finally {
+      if (
+        assignmentsRequestSeqRef.current === reqId &&
+        openWorkspaceIdRef.current === targetWorkspaceId
+      ) {
+        setIsReloadingStaffStatus(false);
+      }
+    }
+  };
+
+  const handleReloadStatusAfterRemoveDisconnect = async () => {
+    if (!detailState.open || isRemoving || isAssigning || isReloadingStaffStatus) {
+      return;
+    }
+    const targetWorkspaceId = detailState.workspaceId;
+    const targetRemovedStaffId = lastDisconnectedRemoveStaffIdRef.current;
+    const reqId = assignmentsRequestSeqRef.current + 1;
+    assignmentsRequestSeqRef.current = reqId;
+    assignmentsAbortRef.current?.abort();
+    const controller = new AbortController();
+    assignmentsAbortRef.current = controller;
+    setIsReloadingStaffStatus(true);
+
+    const nextQuery = { page: 0, size: assignmentsQuery.size };
+    setAssignmentsQuery(nextQuery);
+
+    try {
+      const freshAssignments =
+        await latestHandlersRef.current.loadStaffAssignments(
+          targetWorkspaceId,
+          nextQuery,
+          { signal: controller.signal },
+        );
+      if (
+        assignmentsRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      applyConfirmedAssignmentsPage(targetWorkspaceId, freshAssignments, {
+        replaceConfirmedSet: true,
+      });
+      setAssignmentsState({
+        status: "ready",
+        pageData: freshAssignments,
+      });
+      setHistoryState({ status: "loading", pageData: null });
+      setHistoryQuery((prev) => ({ page: 0, size: prev.size }));
+      void refreshWorkspaceDetail(targetWorkspaceId);
+      setReloadNonce((n) => n + 1);
+
+      const isStillOnFirstPage =
+        Boolean(targetRemovedStaffId) &&
+        freshAssignments.items.some(
+          (i) => i.staffId === targetRemovedStaffId,
+        );
+      const isConfirmedAbsentEverywhere =
+        Boolean(targetRemovedStaffId) &&
+        !isStillOnFirstPage &&
+        freshAssignments.totalPages <= 1;
+
+      setStaffBanner({
+        kind: "info",
+        message: isStillOnFirstPage
+          ? latestHandlersRef.current.staffCopy.remove.notices
+              .reconnectedStillAssigned
+          : isConfirmedAbsentEverywhere
+            ? latestHandlersRef.current.staffCopy.remove.notices
+                .reconnectedRemoved
+            : latestHandlersRef.current.staffCopy.remove.notices
+                .reconnectedRefreshed,
+      });
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        assignmentsRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          setAssignmentsState({ status: "not_found", pageData: null });
+          setStaffBanner({
+            kind: "not_found",
+            message:
+              latestHandlersRef.current.staffCopy.remove.errors.notFoundRemove,
+          });
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          confirmedAssignmentsVersionRef.current = null;
+          setConfirmedAssignedStaffIds(new Set());
+          setAssignmentsState({ status: "forbidden", pageData: null });
+          setStaffBanner({
+            kind: "forbidden",
+            message:
+              latestHandlersRef.current.staffCopy.assigned.states.forbiddenDesc,
+          });
+          return;
+        }
+      }
+      setStaffBanner({
+        kind: "remove_network",
+        message:
+          latestHandlersRef.current.staffCopy.remove.errors.removeUnavailable,
+      });
+    } finally {
+      if (
+        assignmentsRequestSeqRef.current === reqId &&
+        openWorkspaceIdRef.current === targetWorkspaceId
+      ) {
+        setIsReloadingStaffStatus(false);
+      }
+    }
+  };
+
+  const handleConfirmRemoveStaff = async () => {
+    if (
+      isRemovingRef.current ||
+      isAssigningRef.current ||
+      isReloadingStaffStatus ||
+      !pendingRemoval ||
+      !detailState.open ||
+      detailState.workspaceId !== pendingRemoval.workspaceId
+    ) {
+      return;
+    }
+
+    const targetWorkspaceId = pendingRemoval.workspaceId;
+    const targetStaffId = pendingRemoval.staffId;
+    const submittedVersion = pendingRemoval.boundVersion;
+    const currentItemsCount = assignmentsState.pageData?.items.length ?? 0;
+    const currentPage = assignmentsQuery.page;
+    const currentSize = assignmentsQuery.size;
+
+    const reqId = removeRequestSeqRef.current + 1;
+    removeRequestSeqRef.current = reqId;
+    removeAbortRef.current?.abort();
+    const controller = new AbortController();
+    removeAbortRef.current = controller;
+    isRemovingRef.current = true;
+    setIsRemoving(true);
+    setStaffBanner(null);
+
+    try {
+      const result = await latestHandlersRef.current.removeStaff(
+        targetWorkspaceId,
+        {
+          staffId: targetStaffId,
+          version: submittedVersion,
+        },
+        { signal: controller.signal },
+      );
+
+      if (
+        removeRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+
+      isRemovingRef.current = false;
+      setIsRemoving(false);
+      setPendingRemoval(null);
+      lastDisconnectedRemoveStaffIdRef.current = null;
+
+      const wasAlreadyRemovedNoop =
+        result.workspaceVersion === submittedVersion;
+
+      confirmedAssignmentsVersionRef.current = result.workspaceVersion;
+      if (!result.assigned) {
+        setConfirmedAssignedStaffIds((prev) => {
+          if (!prev.has(result.staffId)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.delete(result.staffId);
+          return next;
+        });
+      }
+
+      observeWorkspaceVersion(targetWorkspaceId, result.workspaceVersion);
+
+      setHistoryState({ status: "loading", pageData: null });
+      setHistoryQuery((prev) => ({ page: 0, size: prev.size }));
+
+      setStaffBanner({
+        kind: "info",
+        message: wasAlreadyRemovedNoop
+          ? latestHandlersRef.current.staffCopy.remove.notices
+              .alreadyRemovedNoop
+          : latestHandlersRef.current.staffCopy.remove.notices.removedSuccess,
+      });
+
+      const nextPageAfterRemove =
+        !wasAlreadyRemovedNoop && currentItemsCount <= 1 && currentPage > 0
+          ? currentPage - 1
+          : currentPage;
+      const refreshedAssignmentsQuery = {
+        page: nextPageAfterRemove,
+        size: currentSize,
+      };
+      setAssignmentsQuery(refreshedAssignmentsQuery);
+      void executeAssignmentsLoad(
+        targetWorkspaceId,
+        refreshedAssignmentsQuery,
+        {
+          removedStaffId: result.staffId,
+        },
+      );
+
+      if (!wasAlreadyRemovedNoop) {
+        setReloadNonce((n) => n + 1);
+      }
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        removeRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+
+      isRemovingRef.current = false;
+      setIsRemoving(false);
+      setPendingRemoval(null);
+
+      const removeErrs = latestHandlersRef.current.staffCopy.remove.errors;
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "CONFLICT") {
+          void reloadAssignmentsAfterRemoveConflict(
+            targetWorkspaceId,
+            currentSize,
+          );
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          setStaffBanner({
+            kind: "forbidden",
+            message: removeErrs.forbiddenRemove,
+          });
+          return;
+        }
+        if (err.code === "CSRF_REJECTED") {
+          setStaffBanner({
+            kind: "csrf",
+            message: removeErrs.csrfRejected,
+          });
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          setAssignmentsState({ status: "not_found", pageData: null });
+          setStaffBanner({
+            kind: "not_found",
+            message: removeErrs.notFoundRemove,
+          });
+          return;
+        }
+        if (err.code === "VALIDATION_ERROR") {
+          setStaffBanner({
+            kind: "validation",
+            message: removeErrs.invalidRemove,
+          });
+          return;
+        }
+      }
+
+      lastDisconnectedRemoveStaffIdRef.current = targetStaffId;
+      setStaffBanner({
+        kind: "remove_network",
+        message: removeErrs.removeUnavailable,
       });
     }
   };
@@ -2487,6 +3071,7 @@ export function PlatformWorkspaceListView({
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
       assignAbortRef.current?.abort();
+      removeAbortRef.current?.abort();
     };
   }, [clearPendingDebounce, clearPendingEligibleDebounce]);
 
@@ -3228,7 +3813,10 @@ export function PlatformWorkspaceListView({
     }
     const isInfo = staffBanner.kind === "info";
     const showConflictReload = staffBanner.kind === "conflict_stale";
+    const showRemoveConflictReload =
+      staffBanner.kind === "remove_conflict_reload_failed";
     const showDisconnectReload = staffBanner.kind === "network";
+    const showRemoveDisconnectReload = staffBanner.kind === "remove_network";
     const showIneligibleRefresh = staffBanner.kind === "ineligible";
 
     return (
@@ -3247,14 +3835,42 @@ export function PlatformWorkspaceListView({
           <span>{staffBanner.message}</span>
         </div>
 
-        {(showConflictReload || showDisconnectReload || showIneligibleRefresh) && (
+        {(showConflictReload ||
+          showRemoveConflictReload ||
+          showDisconnectReload ||
+          showRemoveDisconnectReload ||
+          showIneligibleRefresh) && (
           <div className={styles.workspaceBannerActions}>
             {showConflictReload && (
               <button
                 type="button"
                 className={styles.btnSecondary}
                 onClick={() => void handleReloadAssignmentsAfterConflict()}
-                disabled={isAssigning || isReloadingStaffStatus}
+                disabled={isAssigning || isRemoving || isReloadingStaffStatus}
+                aria-busy={isReloadingStaffStatus}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>
+                  {isReloadingStaffStatus
+                    ? staffCopy.assign.reloadingAssignmentsBtn
+                    : staffCopy.assign.reloadAssignmentsBtn}
+                </span>
+              </button>
+            )}
+
+            {showRemoveConflictReload && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => {
+                  if (detailState.open) {
+                    void reloadAssignmentsAfterRemoveConflict(
+                      detailState.workspaceId,
+                      assignmentsQuery.size,
+                    );
+                  }
+                }}
+                disabled={isAssigning || isRemoving || isReloadingStaffStatus}
                 aria-busy={isReloadingStaffStatus}
               >
                 <RefreshCw size={14} aria-hidden="true" />
@@ -3271,7 +3887,24 @@ export function PlatformWorkspaceListView({
                 type="button"
                 className={styles.btnSecondary}
                 onClick={() => void handleReloadStatusAfterAssignDisconnect()}
-                disabled={isAssigning || isReloadingStaffStatus}
+                disabled={isAssigning || isRemoving || isReloadingStaffStatus}
+                aria-busy={isReloadingStaffStatus}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>
+                  {isReloadingStaffStatus
+                    ? staffCopy.assign.reloadingCurrentStatusBtn
+                    : staffCopy.assign.reloadCurrentStatusBtn}
+                </span>
+              </button>
+            )}
+
+            {showRemoveDisconnectReload && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => void handleReloadStatusAfterRemoveDisconnect()}
+                disabled={isAssigning || isRemoving || isReloadingStaffStatus}
                 aria-busy={isReloadingStaffStatus}
               >
                 <RefreshCw size={14} aria-hidden="true" />
@@ -3291,7 +3924,7 @@ export function PlatformWorkspaceListView({
                   handleRetryOrRefreshEligible();
                   handleRetryOrRefreshAssignments();
                 }}
-                disabled={isAssigning || isReloadingStaffStatus}
+                disabled={isAssigning || isRemoving || isReloadingStaffStatus}
               >
                 <RefreshCw size={14} aria-hidden="true" />
                 <span>{staffCopy.assign.refreshEligibleBtn}</span>
@@ -3318,6 +3951,7 @@ export function PlatformWorkspaceListView({
       hasLoadedAssignmentVersion &&
       Boolean(selectedStaffId) &&
       !isAssigning &&
+      !isRemoving &&
       !isReloadingStaffStatus;
 
     return (
@@ -3488,6 +4122,9 @@ export function PlatformWorkspaceListView({
                   const exactKnownLogin = knownStaffLoginsById.get(
                     assignment.staffId,
                   );
+                  const rowStaffDisplay = exactKnownLogin
+                    ? `${exactKnownLogin} (${assignment.staffId})`
+                    : assignment.staffId;
                   return (
                     <li
                       key={assignment.staffId}
@@ -3506,15 +4143,33 @@ export function PlatformWorkspaceListView({
                           </code>
                         </span>
                       </div>
-                      <div className={styles.workspaceStaffTimeBlock}>
-                        <span>{staffCopy.assigned.assignedAtLabel}</span>
-                        <span>
-                          {formatWorkspaceTimestamp(
-                            assignment.assignedAt,
-                            language,
-                            copy.emptyValue,
+                      <div className={styles.workspaceStaffAssignedRight}>
+                        <div className={styles.workspaceStaffTimeBlock}>
+                          <span>{staffCopy.assigned.assignedAtLabel}</span>
+                          <span>
+                            {formatWorkspaceTimestamp(
+                              assignment.assignedAt,
+                              language,
+                              copy.emptyValue,
+                            )}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.workspaceStaffRemoveBtn}
+                          aria-label={staffCopy.remove.removeAria.replace(
+                            "{staff}",
+                            rowStaffDisplay,
                           )}
-                        </span>
+                          aria-haspopup="dialog"
+                          disabled={
+                            isRemoving || isAssigning || isReloadingStaffStatus
+                          }
+                          onClick={() => handleOpenRemoveConfirm(assignment)}
+                        >
+                          <UserMinus size={14} aria-hidden="true" />
+                          <span>{staffCopy.remove.removeBtn}</span>
+                        </button>
                       </div>
                     </li>
                   );
@@ -3826,7 +4481,9 @@ export function PlatformWorkspaceListView({
                           className={styles.workspaceStaffRadioInput}
                           value={candidate.id}
                           checked={isSelected}
-                          disabled={isAssigning || isReloadingStaffStatus}
+                          disabled={
+                            isAssigning || isRemoving || isReloadingStaffStatus
+                          }
                           aria-label={staffCopy.assign.selectStaffAria
                             .replace("{loginName}", candidate.loginName)
                             .replace("{staffId}", candidate.id)}
@@ -4019,6 +4676,7 @@ export function PlatformWorkspaceListView({
               (isAssignmentsLoading ||
                 isEligibleLoading ||
                 isAssigning ||
+                isRemoving ||
                 isReloadingStaffStatus))
           }
           tabIndex={-1}
@@ -4919,6 +5577,15 @@ export function PlatformWorkspaceListView({
       </section>
 
       {renderDetailModal()}
+      {detailState.open && pendingRemoval && (
+        <StaffRemovalConfirmDialog
+          pendingRemoval={pendingRemoval}
+          isRemoving={isRemoving}
+          removeCopy={staffCopy.remove}
+          onCancel={handleCancelRemoveStaff}
+          onConfirm={() => void handleConfirmRemoveStaff()}
+        />
+      )}
     </div>
   );
 }

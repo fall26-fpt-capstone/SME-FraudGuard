@@ -17,6 +17,7 @@ import type {
   WorkspaceListQuery,
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
+  WorkspaceRemoveStaffPayload,
   WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
@@ -441,6 +442,51 @@ export function buildWorkspaceStaffAssignmentsMutationUpstreamPath(
 ): string {
   const basePath = buildWorkspaceDetailUpstreamPath(workspaceId);
   return `${basePath}/staff-assignments`;
+}
+
+export function validateWorkspaceVersionParam(
+  rawVersion: unknown,
+): { readonly ok: true; readonly version: number } | { readonly ok: false } {
+  if (typeof rawVersion === "number") {
+    if (Number.isSafeInteger(rawVersion) && rawVersion >= 0) {
+      return { ok: true, version: rawVersion };
+    }
+    return { ok: false };
+  }
+  if (typeof rawVersion === "string" && /^\d+$/.test(rawVersion)) {
+    const parsed = Number(rawVersion);
+    if (Number.isSafeInteger(parsed) && parsed >= 0) {
+      return { ok: true, version: parsed };
+    }
+  }
+  return { ok: false };
+}
+
+export function buildWorkspaceStaffRemoveUpstreamPath(
+  workspaceId: string,
+  staffId: string,
+  version: number,
+): string {
+  const basePath = buildWorkspaceDetailUpstreamPath(workspaceId);
+  const validStaffId = validateWorkspaceId(staffId);
+  if (!validStaffId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_STAFF_ID",
+    );
+  }
+  const validVersion = validateWorkspaceVersionParam(version);
+  if (!validVersion.ok) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_VERSION",
+    );
+  }
+  const params = new URLSearchParams();
+  params.set("version", String(validVersion.version));
+  return `${basePath}/staff-assignments/${encodeURIComponent(validStaffId)}?${params.toString()}`;
 }
 
 export function buildWorkspaceEligibleStaffUpstreamPath(
@@ -916,6 +962,11 @@ export interface HandleWorkspaceUpdateBridgeOptions
   readonly readBodyText: () => Promise<string>;
 }
 
+export interface HandleWorkspaceStaffRemoveBridgeOptions
+  extends HandleWorkspaceDetailBridgeOptions {
+  readonly staffId: string;
+}
+
 async function executeAuthenticatedWorkspaceUpstreamGet(
   options: HandleWorkspaceBridgeOptions,
   resolveUpstreamPath: (parsedUrl: URL) =>
@@ -1287,6 +1338,114 @@ export async function handleWorkspaceStaffAssignBridgeRequest(
   };
 }
 
+export async function handleWorkspaceStaffRemoveBridgeRequest(
+  options: HandleWorkspaceStaffRemoveBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, staffId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "DELETE") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  if (!validWorkspaceId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  const validStaffId = validateWorkspaceId(staffId);
+  if (!validStaffId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_STAFF_ID");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL.");
+  }
+
+  const versionCheck = validateWorkspaceVersionParam(
+    parsedUrl.searchParams.get("version"),
+  );
+  if (!versionCheck.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_VERSION");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamPath = buildWorkspaceStaffRemoveUpstreamPath(
+    validWorkspaceId,
+    validStaffId,
+    versionCheck.version,
+  );
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      upstreamPath,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const sanitizedResult = parseWorkspaceStaffAssignmentResult(
+    parsedUpstream.json,
+  );
+  if (!sanitizedResult) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace staff removal response format.",
+    );
+  }
+
+  return {
+    status: 200,
+    body: sanitizedResult as unknown as Record<string, unknown>,
+  };
+}
+
 export async function handleWorkspaceUpdateBridgeRequest(
   options: HandleWorkspaceUpdateBridgeOptions,
 ): Promise<BridgeResult> {
@@ -1440,7 +1599,7 @@ function isAbortError(err: unknown): boolean {
 async function fetchWorkspaceBridgeJson(
   url: string,
   options?: {
-    readonly method?: "GET" | "PUT" | "POST";
+    readonly method?: "GET" | "PUT" | "POST" | "DELETE";
     readonly body?: string;
     readonly csrf?: boolean;
     readonly signal?: AbortSignal;
@@ -1800,6 +1959,53 @@ export async function assignWorkspaceStaff(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace staff assignment result payload.",
+    );
+  }
+
+  return result;
+}
+
+export async function removeWorkspaceStaff(
+  workspaceId: string,
+  payload: WorkspaceRemoveStaffPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceStaffAssignmentResult> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+
+  const validated = validateWorkspaceAssignStaffInput(payload);
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.code);
+  }
+
+  const params = new URLSearchParams();
+  params.set("version", String(validated.payload.version));
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/staff-assignments/${encodeURIComponent(validated.payload.staffId)}?${params.toString()}`,
+    {
+      method: "DELETE",
+      csrf: true,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+
+  const result = parseWorkspaceStaffAssignmentResult(data);
+  if (!result) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace staff removal result payload.",
     );
   }
 
