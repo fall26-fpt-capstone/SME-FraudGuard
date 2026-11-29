@@ -46,6 +46,7 @@ const rawTranslations = {
       "ruleTesting": "Kiểm tra giao dịch thử",
       "onboarding": "Thiết lập Doanh nghiệp",
       "projects": "Dự án & Tích hợp",
+      "assignedWorkspaces": "Doanh nghiệp được phân công",
       "platformHealth": "Tình trạng hệ thống",
       "investigationHistory": "Lịch sử Thụ lý"
     }
@@ -1262,6 +1263,8 @@ const rawTranslations = {
   "platformWorkspaces": {
     "title": "Danh sách doanh nghiệp",
     "subtitle": "Tra cứu thông tin định danh, mã workspace và đầu mối liên hệ hành chính của các doanh nghiệp trên nền tảng.",
+    "staffTitle": "Doanh nghiệp được phân công",
+    "staffSubtitle": "Tra cứu thông tin hành chính và đọc đặc tả nghiệp vụ của các doanh nghiệp bạn đang được phân công phụ trách.",
     "refreshBtn": "Làm mới",
     "refreshingBtn": "Đang tải...",
     "searchLabel": "Tìm doanh nghiệp theo tên hoặc mã workspace",
@@ -1289,6 +1292,8 @@ const rawTranslations = {
       "loadingDesc": "Đang truy vấn dữ liệu không gian làm việc từ máy chủ...",
       "emptyTitle": "Chưa có doanh nghiệp nào trên hệ thống",
       "emptyDesc": "Danh mục không gian làm việc trên máy chủ hiện chưa có bản ghi nào.",
+      "staffEmptyTitle": "Bạn chưa được phân công phụ trách doanh nghiệp nào.",
+      "staffEmptyDesc": "Khi Quản trị nền tảng phân công bạn phụ trách một doanh nghiệp, hồ sơ sẽ xuất hiện tại đây.",
       "noMatchesTitle": "Không tìm thấy doanh nghiệp phù hợp",
       "noMatchesDesc": "Không có tên doanh nghiệp hoặc mã workspace nào khớp với từ khóa \"{query}\".",
       "forbiddenTitle": "Không có quyền xem danh sách doanh nghiệp",
@@ -1603,6 +1608,7 @@ const rawTranslations = {
       "ruleTesting": "Try sample transactions",
       "onboarding": "Onboarding & Handover",
       "projects": "Projects & Integrations",
+      "assignedWorkspaces": "Assigned enterprises",
       "platformHealth": "Platform Health & Tenants",
       "investigationHistory": "Investigation History"
     }
@@ -2819,6 +2825,8 @@ const rawTranslations = {
   "platformWorkspaces": {
     "title": "Enterprise Directory",
     "subtitle": "Search enterprise names, workspace keys, and administrative contacts registered on the platform.",
+    "staffTitle": "Assigned Enterprises",
+    "staffSubtitle": "View administrative details and submitted business specifications for enterprises assigned to you.",
     "refreshBtn": "Refresh",
     "refreshingBtn": "Loading...",
     "searchLabel": "Search enterprises by name or workspace key",
@@ -2846,6 +2854,8 @@ const rawTranslations = {
       "loadingDesc": "Requesting workspace records from the server...",
       "emptyTitle": "No enterprises registered yet",
       "emptyDesc": "The server workspace directory currently contains no enterprise records.",
+      "staffEmptyTitle": "You have not been assigned to any enterprises yet.",
+      "staffEmptyDesc": "Enterprises assigned to your account by a Platform Admin will appear here.",
       "noMatchesTitle": "No matching enterprises found",
       "noMatchesDesc": "No enterprise name or workspace key matched \"{query}\".",
       "forbiddenTitle": "Permission required to view enterprises",

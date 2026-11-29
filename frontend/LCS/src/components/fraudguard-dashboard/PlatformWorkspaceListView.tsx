@@ -76,6 +76,7 @@ const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 const DEFAULT_SEARCH_DEBOUNCE_MS = 250;
 
 export interface PlatformWorkspaceListViewProps {
+  readonly viewerRole?: "PLATFORM_ADMIN" | "IMPLEMENTATION_STAFF";
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadPage?: (
@@ -611,6 +612,7 @@ function draftFromItem(item: WorkspaceDirectoryItem): EditFormDraft {
 }
 
 export function PlatformWorkspaceListView({
+  viewerRole = "PLATFORM_ADMIN",
   onSessionExpired,
   onUnauthenticated,
   loadPage = fetchWorkspacePage,
@@ -625,7 +627,10 @@ export function PlatformWorkspaceListView({
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
+  const isAdminViewer = viewerRole === "PLATFORM_ADMIN";
   const copy = t.platformWorkspaces;
+  const pageTitle = isAdminViewer ? copy.title : copy.staffTitle;
+  const pageSubtitle = isAdminViewer ? copy.subtitle : copy.staffSubtitle;
   const detailCopy = copy.detail;
   const editCopy = detailCopy.edit;
   const historyCopy = detailCopy.history;
@@ -1217,6 +1222,9 @@ export function PlatformWorkspaceListView({
             return;
           }
           if (err.code === "FORBIDDEN") {
+            if (!isAdminViewer) {
+              loadedDetailRef.current = null;
+            }
             setSpecificationState({ status: "forbidden", item: null });
             return;
           }
@@ -1229,11 +1237,17 @@ export function PlatformWorkspaceListView({
               return;
             }
             if (notFoundReason === "WORKSPACE_NOT_FOUND") {
+              if (!isAdminViewer) {
+                loadedDetailRef.current = null;
+              }
               setSpecificationState({
                 status: "workspace_not_found",
                 item: null,
               });
               return;
+            }
+            if (!isAdminViewer) {
+              loadedDetailRef.current = null;
             }
             setSpecificationState({ status: "not_found", item: null });
             return;
@@ -1242,7 +1256,7 @@ export function PlatformWorkspaceListView({
         setSpecificationState({ status: "error", item: null });
       }
     },
-    [triggerAuthRedirect],
+    [isAdminViewer, triggerAuthRedirect],
   );
 
   const handleOpenDetail = useCallback(
@@ -1301,7 +1315,12 @@ export function PlatformWorkspaceListView({
   };
 
   const handleOpenHistory = () => {
-    if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
+    if (
+      !isAdminViewer ||
+      !detailState.open ||
+      detailState.status !== "ready" ||
+      !detailState.detail
+    ) {
       return;
     }
     specificationAbortRef.current?.abort();
@@ -1327,6 +1346,14 @@ export function PlatformWorkspaceListView({
   };
 
   const handleBackToDetailInfo = () => {
+    const shouldReverifyStaffAccess =
+      !isAdminViewer &&
+      detailState.open &&
+      modalMode === "specification" &&
+      (specificationState.status === "forbidden" ||
+        specificationState.status === "not_found" ||
+        specificationState.status === "workspace_not_found");
+
     specificationAbortRef.current?.abort();
     specificationAbortRef.current = null;
     specificationRequestSeqRef.current += 1;
@@ -1353,6 +1380,13 @@ export function PlatformWorkspaceListView({
     clearPendingEligibleDebounce();
     modalModeRef.current = "view";
     setModalMode("view");
+
+    if (shouldReverifyStaffAccess && detailState.open) {
+      void executeDetailLoad(
+        detailState.workspaceId,
+        detailState.detail?.enterpriseName ?? detailState.fallbackTitle,
+      );
+    }
   };
 
   const refreshWorkspaceDetail = useCallback(
@@ -1713,7 +1747,12 @@ export function PlatformWorkspaceListView({
   );
 
   const handleOpenStaff = () => {
-    if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
+    if (
+      !isAdminViewer ||
+      !detailState.open ||
+      detailState.status !== "ready" ||
+      !detailState.detail
+    ) {
       return;
     }
     specificationAbortRef.current?.abort();
@@ -2130,6 +2169,7 @@ export function PlatformWorkspaceListView({
 
   const handleAssignStaffSubmit = async () => {
     if (
+      !isAdminViewer ||
       isAssigningRef.current ||
       isRemovingRef.current ||
       isReloadingStaffStatus ||
@@ -2521,6 +2561,7 @@ export function PlatformWorkspaceListView({
 
   const handleConfirmRemoveStaff = async () => {
     if (
+      !isAdminViewer ||
       isRemovingRef.current ||
       isAssigningRef.current ||
       isReloadingStaffStatus ||
@@ -2760,6 +2801,7 @@ export function PlatformWorkspaceListView({
 
   const handleStartEdit = () => {
     if (
+      !isAdminViewer ||
       !detailState.open ||
       detailState.status !== "ready" ||
       !detailState.detail ||
@@ -5617,36 +5659,40 @@ export function PlatformWorkspaceListView({
                       <FileText size={14} aria-hidden="true" />
                       <span>{specificationCopy.openBtn}</span>
                     </button>
-                    <button
-                      type="button"
-                      className={styles.btnSecondary}
-                      onClick={handleOpenStaff}
-                    >
-                      <Users size={14} aria-hidden="true" />
-                      <span>{staffCopy.openBtn}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.btnSecondary}
-                      onClick={handleOpenHistory}
-                    >
-                      <History size={14} aria-hidden="true" />
-                      <span>{historyCopy.openBtn}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.btnPrimary}
-                      onClick={handleStartEdit}
-                      disabled={isPreparingEdit}
-                      aria-busy={isPreparingEdit}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                      <span>
-                        {isPreparingEdit
-                          ? editCopy.reloadingCurrentBtn
-                          : editCopy.editBtn}
-                      </span>
-                    </button>
+                    {isAdminViewer && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.btnSecondary}
+                          onClick={handleOpenStaff}
+                        >
+                          <Users size={14} aria-hidden="true" />
+                          <span>{staffCopy.openBtn}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.btnSecondary}
+                          onClick={handleOpenHistory}
+                        >
+                          <History size={14} aria-hidden="true" />
+                          <span>{historyCopy.openBtn}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.btnPrimary}
+                          onClick={handleStartEdit}
+                          disabled={isPreparingEdit}
+                          aria-busy={isPreparingEdit}
+                        >
+                          <Pencil size={14} aria-hidden="true" />
+                          <span>
+                            {isPreparingEdit
+                              ? editCopy.reloadingCurrentBtn
+                              : editCopy.editBtn}
+                          </span>
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -5662,8 +5708,8 @@ export function PlatformWorkspaceListView({
       <div className={styles.authWorkspaceStack}>
         <div className={styles.pageHeading}>
           <div>
-            <h1>{copy.title}</h1>
-            <p>{copy.subtitle}</p>
+            <h1>{pageTitle}</h1>
+            <p>{pageSubtitle}</p>
           </div>
         </div>
 
@@ -5690,8 +5736,8 @@ export function PlatformWorkspaceListView({
     <div className={styles.onboardingContainer}>
       <div className={styles.pageHeading}>
         <div>
-          <h1>{copy.title}</h1>
-          <p>{copy.subtitle}</p>
+          <h1>{pageTitle}</h1>
+          <p>{pageSubtitle}</p>
         </div>
         <div className={styles.workspaceDirectoryHeaderActions}>
           <button
@@ -5875,10 +5921,14 @@ export function PlatformWorkspaceListView({
                       <td colSpan={4} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
-                            {copy.states.emptyTitle}
+                            {isAdminViewer
+                              ? copy.states.emptyTitle
+                              : copy.states.staffEmptyTitle}
                           </strong>
                           <span className={styles.workspaceStateDesc}>
-                            {copy.states.emptyDesc}
+                            {isAdminViewer
+                              ? copy.states.emptyDesc
+                              : copy.states.staffEmptyDesc}
                           </span>
                         </div>
                       </td>
@@ -5982,7 +6032,7 @@ export function PlatformWorkspaceListView({
       </section>
 
       {renderDetailModal()}
-      {detailState.open && pendingRemoval && (
+      {isAdminViewer && detailState.open && pendingRemoval && (
         <StaffRemovalConfirmDialog
           pendingRemoval={pendingRemoval}
           isRemoving={isRemoving}

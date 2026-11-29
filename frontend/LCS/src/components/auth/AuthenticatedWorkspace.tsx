@@ -885,6 +885,12 @@ export function AuthenticatedWorkspaceContent({
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
+          ) : session.account.role === "IMPLEMENTATION_STAFF" && activeNavItem === "projects" ? (
+            <PlatformWorkspaceListView
+              viewerRole="IMPLEMENTATION_STAFF"
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : (
           <div className={styles.authWorkspaceStack}>
             <div className={styles.pageHeading}>
