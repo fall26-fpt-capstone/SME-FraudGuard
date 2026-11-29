@@ -38,7 +38,7 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
     { id: "onboarding", label: nav?.items.onboarding || "Onboarding", icon: FolderKanban },
     { id: "rule-templates", label: nav?.items.ruleTemplates || "Rule library", icon: Sliders },
     { id: "rule-testing", label: nav?.items.ruleTesting || "Sandbox", icon: TestTube2 },
-    { id: "projects", label: nav?.items.projects || "Projects", icon: FolderKanban },
+    { id: "projects", label: nav?.items.assignedWorkspaces || "Assigned enterprises", icon: Building2 },
     { id: "audit-trail", label: nav?.items.auditTrail || "Audit trail", icon: History },
   ] }];
 
