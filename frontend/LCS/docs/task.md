@@ -1,5 +1,10 @@
 # Kế hoạch hoàn thiện WF-01 đến WF-04
 
+## Platform Admin workspace specification (2026-11-29)
+
+- [x] View the enterprise specification. Accepted under the current backend contract. A generic `404` from `GET /api/v1/workspaces/{id}/specification` can mean either that no specification has been submitted or that the workspace is unavailable. The dashboard displays both possibilities.
+- Deferred decision for the backend owner: consider returning `200` with `{"specification": null}` when an authorized user reads an existing workspace with no specification, and retaining `404` for a missing workspace. If the contract changes, update the dashboard response parser, empty state and tests together.
+
 Ngày lập: 11/11/2026.
 
 Cập nhật yêu cầu WF-04: 15/11/2026 theo trao đổi với người dùng. Đây là cập nhật kế hoạch, chưa xác nhận đã triển khai code.

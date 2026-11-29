@@ -1527,6 +1527,33 @@ const rawTranslations = {
             "removeUnavailable": "Mất kết nối hoặc máy chủ không phản hồi sau khi gửi yêu cầu gỡ phân công. Hãy tải lại trạng thái hiện tại để kiểm tra kết quả trước khi thao tác tiếp."
           }
         }
+      },
+      "specification": {
+        "openBtn": "Đặc tả nghiệp vụ",
+        "backToInfoBtn": "Quay lại thông tin doanh nghiệp",
+        "refreshBtn": "Làm mới đặc tả",
+        "subtitle": "Đặc tả nghiệp vụ doanh nghiệp",
+        "fields": {
+          "businessSpecification": "Nội dung đặc tả nghiệp vụ",
+          "fieldDescriptions": "Mô tả các trường dữ liệu",
+          "knownAnomalyConditions": "Điều kiện bất thường đã biết",
+          "updatedAt": "Cập nhật lần cuối"
+        },
+        "states": {
+          "loadingTitle": "Đang tải đặc tả nghiệp vụ",
+          "loadingDesc": "Đang truy vấn nội dung đặc tả của doanh nghiệp từ máy chủ...",
+          "notSubmittedTitle": "Chưa có đặc tả nghiệp vụ",
+          "notSubmittedDesc": "Doanh nghiệp này hiện chưa gửi nội dung đặc tả nghiệp vụ trên hệ thống.",
+          "ambiguousNotFoundTitle": "Không tìm thấy đặc tả nghiệp vụ",
+          "ambiguousNotFoundDesc": "Không tìm thấy đặc tả hoặc doanh nghiệp hiện không còn khả dụng.",
+          "workspaceNotFoundTitle": "Không tìm thấy doanh nghiệp",
+          "workspaceNotFoundDesc": "Hồ sơ doanh nghiệp không tồn tại hoặc hiện không còn khả dụng.",
+          "forbiddenTitle": "Không có quyền xem đặc tả nghiệp vụ",
+          "forbiddenDesc": "Máy chủ từ chối quyền xem đặc tả nghiệp vụ của doanh nghiệp này đối với phiên hiện tại.",
+          "errorTitle": "Không thể tải đặc tả nghiệp vụ",
+          "errorDesc": "Mất kết nối hoặc dịch vụ quản lý workspace chưa phản hồi. Vui lòng thử lại.",
+          "retryBtn": "Thử lại"
+        }
       }
     }
   }
@@ -3056,6 +3083,33 @@ const rawTranslations = {
             "invalidRemove": "Invalid removal request. Refresh the assignments list and try again.",
             "removeUnavailable": "Connection failed after submitting the removal request. Reload the current status to verify the outcome before taking another action."
           }
+        }
+      },
+      "specification": {
+        "openBtn": "Business specification",
+        "backToInfoBtn": "Back to enterprise details",
+        "refreshBtn": "Refresh specification",
+        "subtitle": "Enterprise business specification",
+        "fields": {
+          "businessSpecification": "Business specification content",
+          "fieldDescriptions": "Data field descriptions",
+          "knownAnomalyConditions": "Known anomaly conditions",
+          "updatedAt": "Last updated"
+        },
+        "states": {
+          "loadingTitle": "Loading business specification",
+          "loadingDesc": "Requesting the enterprise's submitted specification from the server...",
+          "notSubmittedTitle": "No business specification yet",
+          "notSubmittedDesc": "This enterprise has not submitted a business specification yet.",
+          "ambiguousNotFoundTitle": "Business specification not found",
+          "ambiguousNotFoundDesc": "Specification not found, or this enterprise is no longer available.",
+          "workspaceNotFoundTitle": "Enterprise not found",
+          "workspaceNotFoundDesc": "This enterprise record does not exist or is no longer available.",
+          "forbiddenTitle": "Permission required to view specification",
+          "forbiddenDesc": "The server denied access to this enterprise's business specification for your current session.",
+          "errorTitle": "Unable to load business specification",
+          "errorDesc": "Connection failed or the workspace service did not respond. Please retry.",
+          "retryBtn": "Retry"
         }
       }
     }
