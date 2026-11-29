@@ -18,6 +18,8 @@ import type {
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
   WorkspaceRemoveStaffPayload,
+  WorkspaceSpecificationItem,
+  WorkspaceSpecificationNotFoundReason,
   WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
@@ -97,6 +99,22 @@ export function classifyWorkspaceConflict(
     return "DUPLICATE_NAME";
   }
   return "UNKNOWN";
+}
+
+export function classifyWorkspaceSpecificationNotFound(
+  detail?: string,
+): WorkspaceSpecificationNotFoundReason {
+  if (!detail) {
+    return "AMBIGUOUS";
+  }
+  const normalized = detail.trim().toLowerCase();
+  if (normalized.includes("specification not submitted")) {
+    return "NOT_SUBMITTED";
+  }
+  if (normalized.includes("workspace not found")) {
+    return "WORKSPACE_NOT_FOUND";
+  }
+  return "AMBIGUOUS";
 }
 
 export function validateWorkspaceId(rawId: unknown): string | null {
@@ -498,6 +516,13 @@ export function buildWorkspaceEligibleStaffUpstreamPath(
   return `${basePath}/eligible-staff?${qs}`;
 }
 
+export function buildWorkspaceSpecificationUpstreamPath(
+  workspaceId: string,
+): string {
+  const basePath = buildWorkspaceDetailUpstreamPath(workspaceId);
+  return `${basePath}/specification`;
+}
+
 export function parseWorkspaceDirectoryItem(
   value: unknown,
 ): WorkspaceDirectoryItem | null {
@@ -895,6 +920,62 @@ export function parseWorkspaceStaffAssignmentResult(
   };
 }
 
+export function parseWorkspaceSpecificationPayload(
+  value: unknown,
+  expectedWorkspaceId?: string,
+): WorkspaceSpecificationItem | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const workspaceId =
+    typeof record.workspaceId === "string" ? record.workspaceId.trim() : "";
+  const rawBusinessSpec = record.businessSpecification;
+  const rawFieldDescriptions = record.fieldDescriptions;
+  const rawAnomalyConditions = record.knownAnomalyConditions;
+  const version = record.version;
+  const updatedAt =
+    typeof record.updatedAt === "string" ? record.updatedAt.trim() : "";
+
+  if (
+    !UUID_PATTERN.test(workspaceId) ||
+    (expectedWorkspaceId !== undefined &&
+      workspaceId.toLowerCase() !== expectedWorkspaceId.trim().toLowerCase()) ||
+    typeof rawBusinessSpec !== "string" ||
+    rawBusinessSpec.trim().length === 0 ||
+    (rawFieldDescriptions !== null &&
+      rawFieldDescriptions !== undefined &&
+      typeof rawFieldDescriptions !== "string") ||
+    (rawAnomalyConditions !== null &&
+      rawAnomalyConditions !== undefined &&
+      typeof rawAnomalyConditions !== "string") ||
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 0 ||
+    !updatedAt ||
+    !Number.isFinite(Date.parse(updatedAt))
+  ) {
+    return null;
+  }
+
+  return {
+    workspaceId,
+    businessSpecification: rawBusinessSpec,
+    fieldDescriptions:
+      typeof rawFieldDescriptions === "string" &&
+      rawFieldDescriptions.trim().length > 0
+        ? rawFieldDescriptions
+        : null,
+    knownAnomalyConditions:
+      typeof rawAnomalyConditions === "string" &&
+      rawAnomalyConditions.trim().length > 0
+        ? rawAnomalyConditions
+        : null,
+    version,
+    updatedAt,
+  };
+}
+
 function workspaceErrorResult(
   status: number,
   errorCode: WorkspaceErrorCode,
@@ -1103,6 +1184,32 @@ export async function handleWorkspaceDetailBridgeRequest(
       return item ? (item as unknown as Record<string, unknown>) : null;
     },
     "Invalid workspace detail response format.",
+  );
+}
+
+export async function handleWorkspaceSpecificationBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  const validId = validateWorkspaceId(options.workspaceId);
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: buildWorkspaceSpecificationUpstreamPath(validId),
+      };
+    },
+    (json) => {
+      if (!validId) {
+        return null;
+      }
+      const item = parseWorkspaceSpecificationPayload(json, validId);
+      return item ? (item as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace specification response format.",
   );
 }
 
@@ -2010,4 +2117,37 @@ export async function removeWorkspaceStaff(
   }
 
   return result;
+}
+
+export async function fetchWorkspaceSpecification(
+  workspaceId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceSpecificationItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/specification`,
+    options,
+  );
+
+  const item = parseWorkspaceSpecificationPayload(data, validId);
+  if (!item) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace specification payload.",
+    );
+  }
+
+  return item;
 }

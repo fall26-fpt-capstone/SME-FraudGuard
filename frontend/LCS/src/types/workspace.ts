@@ -123,6 +123,20 @@ export interface WorkspaceStaffAssignmentResult {
   readonly workspaceVersion: number;
 }
 
+export interface WorkspaceSpecificationItem {
+  readonly workspaceId: string;
+  readonly businessSpecification: string;
+  readonly fieldDescriptions: string | null;
+  readonly knownAnomalyConditions: string | null;
+  readonly version: number;
+  readonly updatedAt: string;
+}
+
+export type WorkspaceSpecificationNotFoundReason =
+  | "NOT_SUBMITTED"
+  | "WORKSPACE_NOT_FOUND"
+  | "AMBIGUOUS";
+
 export type WorkspaceErrorCode =
   | "UNAUTHENTICATED"
   | "SESSION_EXPIRED"

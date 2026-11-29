@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  FileText,
   History,
   Pencil,
   RefreshCw,
@@ -40,6 +41,7 @@ import type {
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
   WorkspaceRemoveStaffPayload,
+  WorkspaceSpecificationItem,
   WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
@@ -57,10 +59,12 @@ import {
   WorkspaceServiceError,
   assignWorkspaceStaff,
   classifyWorkspaceConflict,
+  classifyWorkspaceSpecificationNotFound,
   fetchWorkspaceDetail,
   fetchWorkspaceEligibleStaff,
   fetchWorkspaceHistory,
   fetchWorkspacePage,
+  fetchWorkspaceSpecification,
   fetchWorkspaceStaffAssignments,
   removeWorkspaceStaff,
   updateWorkspaceMetadata,
@@ -82,6 +86,10 @@ export interface PlatformWorkspaceListViewProps {
     workspaceId: string,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceDirectoryItem>;
+  readonly loadSpecification?: (
+    workspaceId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceSpecificationItem>;
   readonly loadHistory?: (
     workspaceId: string,
     query: WorkspaceHistoryQuery,
@@ -124,7 +132,21 @@ type DetailModalStatus =
   | "not_found"
   | "error";
 
-type ModalPanelMode = "view" | "edit" | "history" | "staff";
+type ModalPanelMode = "view" | "edit" | "history" | "staff" | "specification";
+
+type SpecificationPanelStatus =
+  | "loading"
+  | "ready"
+  | "not_submitted"
+  | "not_found"
+  | "workspace_not_found"
+  | "forbidden"
+  | "error";
+
+interface SpecificationPanelState {
+  readonly status: SpecificationPanelStatus;
+  readonly item: WorkspaceSpecificationItem | null;
+}
 
 type DetailModalState =
   | { readonly open: false }
@@ -593,6 +615,7 @@ export function PlatformWorkspaceListView({
   onUnauthenticated,
   loadPage = fetchWorkspacePage,
   loadDetail = fetchWorkspaceDetail,
+  loadSpecification = fetchWorkspaceSpecification,
   loadHistory = fetchWorkspaceHistory,
   loadStaffAssignments = fetchWorkspaceStaffAssignments,
   loadEligibleStaff = fetchWorkspaceEligibleStaff,
@@ -607,6 +630,7 @@ export function PlatformWorkspaceListView({
   const editCopy = detailCopy.edit;
   const historyCopy = detailCopy.history;
   const staffCopy = detailCopy.staff;
+  const specificationCopy = detailCopy.specification;
 
   const [searchInput, setSearchInput] = useState("");
   const [searchError, setSearchError] = useState("");
@@ -658,6 +682,11 @@ export function PlatformWorkspaceListView({
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
+  const [specificationState, setSpecificationState] =
+    useState<SpecificationPanelState>({
+      status: "loading",
+      item: null,
+    });
 
   const [assignmentsQuery, setAssignmentsQuery] =
     useState<NormalizedWorkspaceStaffAssignmentsQuery>({
@@ -712,6 +741,8 @@ export function PlatformWorkspaceListView({
   const lastRefreshIntentEditRef = useRef(false);
   const modalModeRef = useRef<ModalPanelMode>("view");
   const saveAbortRef = useRef<AbortController | null>(null);
+  const specificationRequestSeqRef = useRef(0);
+  const specificationAbortRef = useRef<AbortController | null>(null);
   const historyRequestSeqRef = useRef(0);
   const historyAbortRef = useRef<AbortController | null>(null);
   const assignmentsRequestSeqRef = useRef(0);
@@ -743,6 +774,7 @@ export function PlatformWorkspaceListView({
   const latestHandlersRef = useRef({
     loadPage,
     loadDetail,
+    loadSpecification,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -758,6 +790,7 @@ export function PlatformWorkspaceListView({
   latestHandlersRef.current = {
     loadPage,
     loadDetail,
+    loadSpecification,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -789,6 +822,9 @@ export function PlatformWorkspaceListView({
     isRefreshingDetailRef.current = false;
     pendingEditOnRefreshRef.current = false;
     lastRefreshIntentEditRef.current = false;
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -828,6 +864,7 @@ export function PlatformWorkspaceListView({
     setHistoryQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
     setHistoryState({ status: "loading", pageData: null });
     setExpandedHistoryIds(new Set());
+    setSpecificationState({ status: "loading", item: null });
     setAssignmentsQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
     setAssignmentsState({ status: "loading", pageData: null });
     setEligibleSearchInput("");
@@ -861,6 +898,7 @@ export function PlatformWorkspaceListView({
       detailAbortRef.current?.abort();
       detailSyncAbortRef.current?.abort();
       saveAbortRef.current?.abort();
+      specificationAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -869,6 +907,7 @@ export function PlatformWorkspaceListView({
       clearPendingEligibleDebounce();
       detailRequestSeqRef.current += 1;
       detailSyncSeqRef.current += 1;
+      specificationRequestSeqRef.current += 1;
       historyRequestSeqRef.current += 1;
       assignmentsRequestSeqRef.current += 1;
       eligibleRequestSeqRef.current += 1;
@@ -1130,6 +1169,82 @@ export function PlatformWorkspaceListView({
     [triggerAuthRedirect],
   );
 
+  const executeSpecificationLoad = useCallback(
+    async (workspaceId: string) => {
+      specificationAbortRef.current?.abort();
+      const controller = new AbortController();
+      specificationAbortRef.current = controller;
+      const reqId = specificationRequestSeqRef.current + 1;
+      specificationRequestSeqRef.current = reqId;
+
+      setSpecificationState({
+        status: "loading",
+        item: null,
+      });
+
+      try {
+        const result = await latestHandlersRef.current.loadSpecification(
+          workspaceId,
+          { signal: controller.signal },
+        );
+        if (
+          specificationRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (result.workspaceId.trim().toLowerCase() !== workspaceId.trim().toLowerCase()) {
+          setSpecificationState({ status: "error", item: null });
+          return;
+        }
+        setSpecificationState({
+          status: "ready",
+          item: result,
+        });
+      } catch (err) {
+        if (
+          isAbortError(err) ||
+          specificationRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (isWorkspaceError(err)) {
+          if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+            triggerAuthRedirect(err.code);
+            return;
+          }
+          if (err.code === "FORBIDDEN") {
+            setSpecificationState({ status: "forbidden", item: null });
+            return;
+          }
+          if (err.code === "NOT_FOUND") {
+            const notFoundReason = classifyWorkspaceSpecificationNotFound(
+              err.detail,
+            );
+            if (notFoundReason === "NOT_SUBMITTED") {
+              setSpecificationState({ status: "not_submitted", item: null });
+              return;
+            }
+            if (notFoundReason === "WORKSPACE_NOT_FOUND") {
+              setSpecificationState({
+                status: "workspace_not_found",
+                item: null,
+              });
+              return;
+            }
+            setSpecificationState({ status: "not_found", item: null });
+            return;
+          }
+        }
+        setSpecificationState({ status: "error", item: null });
+      }
+    },
+    [triggerAuthRedirect],
+  );
+
   const handleOpenDetail = useCallback(
     (item: WorkspaceDirectoryItem) => {
       lastTriggerIdRef.current = item.id;
@@ -1145,10 +1260,53 @@ export function PlatformWorkspaceListView({
     void executeDetailLoad(detailState.workspaceId, detailState.fallbackTitle);
   }, [detailState, executeDetailLoad]);
 
+  const handleOpenSpecification = () => {
+    if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
+      return;
+    }
+    historyAbortRef.current?.abort();
+    historyAbortRef.current = null;
+    historyRequestSeqRef.current += 1;
+    assignmentsAbortRef.current?.abort();
+    assignmentsAbortRef.current = null;
+    assignmentsRequestSeqRef.current += 1;
+    eligibleAbortRef.current?.abort();
+    eligibleAbortRef.current = null;
+    eligibleRequestSeqRef.current += 1;
+    assignAbortRef.current?.abort();
+    assignAbortRef.current = null;
+    assignRequestSeqRef.current += 1;
+    removeAbortRef.current?.abort();
+    removeAbortRef.current = null;
+    removeRequestSeqRef.current += 1;
+    isAssigningRef.current = false;
+    isRemovingRef.current = false;
+    setIsAssigning(false);
+    setIsRemoving(false);
+    setPendingRemoval(null);
+    pendingEditOnRefreshRef.current = false;
+    setIsPreparingEdit(false);
+    clearPendingEligibleDebounce();
+    modalModeRef.current = "specification";
+    setModalMode("specification");
+    setSpecificationState({ status: "loading", item: null });
+    void executeSpecificationLoad(detailState.workspaceId);
+  };
+
+  const handleRetryOrRefreshSpecification = () => {
+    if (!detailState.open) {
+      return;
+    }
+    void executeSpecificationLoad(detailState.workspaceId);
+  };
+
   const handleOpenHistory = () => {
     if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
       return;
     }
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -1169,6 +1327,9 @@ export function PlatformWorkspaceListView({
   };
 
   const handleBackToDetailInfo = () => {
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -1555,6 +1716,9 @@ export function PlatformWorkspaceListView({
     if (!detailState.open || detailState.status !== "ready" || !detailState.detail) {
       return;
     }
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -3067,6 +3231,7 @@ export function PlatformWorkspaceListView({
       detailAbortRef.current?.abort();
       detailSyncAbortRef.current?.abort();
       saveAbortRef.current?.abort();
+      specificationAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -3234,6 +3399,7 @@ export function PlatformWorkspaceListView({
   const currentHistoryPage = historyPageData?.page ?? historyQuery.page;
   const currentHistorySize = historyPageData?.size ?? historyQuery.size;
   const isHistoryLoading = historyState.status === "loading";
+  const isSpecificationLoading = specificationState.status === "loading";
 
   const historyPaginationTokens = useMemo(
     () => buildPaginationTokens(currentHistoryPage, historyTotalPages),
@@ -3451,6 +3617,231 @@ export function PlatformWorkspaceListView({
           </div>
         )}
       </div>
+    );
+  };
+
+  const renderSpecificationText = (rawValue: string | null | undefined) => {
+    const hasContent =
+      typeof rawValue === "string" && rawValue.trim().length > 0;
+    if (!hasContent) {
+      return <span className={styles.muted}>{copy.emptyValue}</span>;
+    }
+    return <p className={styles.workspaceSpecContent}>{rawValue}</p>;
+  };
+
+  const renderSpecificationMode = () => {
+    const specItem =
+      specificationState.status === "ready" ? specificationState.item : null;
+
+    return (
+      <>
+        <div
+          className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
+        >
+          <div className={styles.workspaceHistoryToolbar}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={handleBackToDetailInfo}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>{specificationCopy.backToInfoBtn}</span>
+            </button>
+
+            <div className={styles.workspaceHistoryMetaGroup}>
+              <button
+                type="button"
+                className={styles.button}
+                onClick={handleRetryOrRefreshSpecification}
+                disabled={isSpecificationLoading}
+                aria-busy={isSpecificationLoading}
+                aria-label={specificationCopy.refreshBtn}
+                title={specificationCopy.refreshBtn}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {isSpecificationLoading && (
+            <div
+              className={styles.workspaceStateBox}
+              role="status"
+              aria-live="polite"
+            >
+              <strong className={styles.workspaceStateTitle}>
+                {specificationCopy.states.loadingTitle}
+              </strong>
+              <span className={styles.workspaceStateDesc}>
+                {specificationCopy.states.loadingDesc}
+              </span>
+            </div>
+          )}
+
+          {specificationState.status === "not_submitted" && (
+            <div className={styles.workspaceStateBox}>
+              <FileText
+                size={22}
+                color="var(--security-muted)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specificationCopy.states.notSubmittedTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specificationCopy.states.notSubmittedDesc}
+              </p>
+            </div>
+          )}
+
+          {specificationState.status === "not_found" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <AlertCircle
+                size={22}
+                color="var(--security-orange)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specificationCopy.states.ambiguousNotFoundTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specificationCopy.states.ambiguousNotFoundDesc}
+              </p>
+            </div>
+          )}
+
+          {specificationState.status === "workspace_not_found" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <AlertCircle
+                size={22}
+                color="var(--security-orange)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specificationCopy.states.workspaceNotFoundTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specificationCopy.states.workspaceNotFoundDesc}
+              </p>
+            </div>
+          )}
+
+          {specificationState.status === "forbidden" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <ShieldAlert
+                size={22}
+                color="var(--high-text)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specificationCopy.states.forbiddenTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specificationCopy.states.forbiddenDesc}
+              </p>
+            </div>
+          )}
+
+          {specificationState.status === "error" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <AlertCircle
+                size={22}
+                color="var(--critical-text)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specificationCopy.states.errorTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specificationCopy.states.errorDesc}
+              </p>
+              <div className={styles.workspaceStateActions}>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={handleRetryOrRefreshSpecification}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  <span>{specificationCopy.states.retryBtn}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {specItem && (
+            <>
+              <section className={styles.onboardingFormSection}>
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <FileText
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{specificationCopy.fields.businessSpecification}</span>
+                </h3>
+                {renderSpecificationText(specItem.businessSpecification)}
+              </section>
+
+              <section className={styles.onboardingFormSection}>
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <FileText
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{specificationCopy.fields.fieldDescriptions}</span>
+                </h3>
+                {renderSpecificationText(specItem.fieldDescriptions)}
+              </section>
+
+              <section className={styles.onboardingFormSection}>
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <FileText
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{specificationCopy.fields.knownAnomalyConditions}</span>
+                </h3>
+                {renderSpecificationText(specItem.knownAnomalyConditions)}
+              </section>
+
+              <section className={styles.onboardingFormSection}>
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <Clock
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{detailCopy.groups.timestamps}</span>
+                </h3>
+                <dl
+                  className={`${styles.onboardingInfoList} ${styles.workspaceDetailInfoList}`}
+                >
+                  <dt>{specificationCopy.fields.updatedAt}</dt>
+                  <dd className={styles.workspaceTimestampValue}>
+                    {formatWorkspaceTimestamp(
+                      specItem.updatedAt,
+                      language,
+                      copy.emptyValue,
+                    )}
+                  </dd>
+                </dl>
+              </section>
+            </>
+          )}
+        </div>
+
+        <div className={styles.onboardingModalFooter}>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            onClick={handleCloseDetail}
+          >
+            {detailCopy.closeBtn}
+          </button>
+        </div>
+      </>
     );
   };
 
@@ -4642,6 +5033,7 @@ export function PlatformWorkspaceListView({
     const isEditing = modalMode === "edit";
     const isHistory = modalMode === "history";
     const isStaff = modalMode === "staff";
+    const isSpecification = modalMode === "specification";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -4672,6 +5064,7 @@ export function PlatformWorkspaceListView({
             isPreparingEdit ||
             isSaving ||
             (isHistory && isHistoryLoading) ||
+            (isSpecification && isSpecificationLoading) ||
             (isStaff &&
               (isAssignmentsLoading ||
                 isEligibleLoading ||
@@ -4700,7 +5093,9 @@ export function PlatformWorkspaceListView({
                     ? historyCopy.subtitle
                     : isStaff
                       ? staffCopy.subtitle
-                      : detailCopy.subtitle}
+                      : isSpecification
+                        ? specificationCopy.subtitle
+                        : detailCopy.subtitle}
                 </p>
               </div>
             </div>
@@ -4718,6 +5113,8 @@ export function PlatformWorkspaceListView({
             renderHistoryMode()
           ) : isStaff ? (
             renderStaffMode()
+          ) : isSpecification ? (
+            renderSpecificationMode()
           ) : isEditing &&
             detailState.status === "ready" &&
             detailState.detail ? (
@@ -5212,6 +5609,14 @@ export function PlatformWorkspaceListView({
                 </button>
                 {canShowReadyActions && (
                   <>
+                    <button
+                      type="button"
+                      className={styles.btnSecondary}
+                      onClick={handleOpenSpecification}
+                    >
+                      <FileText size={14} aria-hidden="true" />
+                      <span>{specificationCopy.openBtn}</span>
+                    </button>
                     <button
                       type="button"
                       className={styles.btnSecondary}

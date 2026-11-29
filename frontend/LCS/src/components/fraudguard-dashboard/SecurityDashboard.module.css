@@ -6696,3 +6696,12 @@
     min-height: 44px;
   }
 }
+
+.workspaceSpecContent {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--security-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
