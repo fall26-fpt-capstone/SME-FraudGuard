@@ -1558,6 +1558,43 @@ const rawTranslations = {
           "errorTitle": "Không thể tải đặc tả nghiệp vụ",
           "errorDesc": "Mất kết nối hoặc dịch vụ quản lý workspace chưa phản hồi. Vui lòng thử lại.",
           "retryBtn": "Thử lại"
+        },
+        "create": {
+          "openBtn": "Tạo đặc tả",
+          "checkingAccessBtn": "Đang kiểm tra quyền truy cập...",
+          "subtitle": "Lập bản đặc tả nghiệp vụ đầu tiên",
+          "targetEnterpriseLabel": "Doanh nghiệp áp dụng",
+          "charLimitCount": "{count} / {max} ký tự",
+          "businessSpecPlaceholder": "Nhập nội dung đặc tả nghiệp vụ đã làm rõ với doanh nghiệp (hỗ trợ xuống dòng)...",
+          "fieldDescriptionsPlaceholder": "Mô tả ý nghĩa, đơn vị hoặc định dạng của các trường dữ liệu giao dịch...",
+          "anomalyConditionsPlaceholder": "Ghi nhận các dấu hiệu hoặc ngưỡng bất thường doanh nghiệp đã biết...",
+          "viewExistingBtn": "Xem bản hiện có",
+          "viewingExistingBtn": "Đang tải bản hiện có...",
+          "closeComparisonBtn": "Đóng phần so sánh",
+          "discardDraftBtn": "Bỏ bản nháp",
+          "existingServerHeading": "Bản đặc tả hiện có trên máy chủ",
+          "draftComparisonHeading": "Nội dung bạn vừa nhập (giữ để đối chiếu hoặc sao chép)",
+          "reloadStatusBtn": "Tải lại trạng thái hiện tại",
+          "reloadingStatusBtn": "Đang kiểm tra...",
+          "notices": {
+            "createdSuccess": "Đã lưu bản đặc tả nghiệp vụ đầu tiên.",
+            "reconnectedExistingNeutral": "Đã tìm thấy một bản đặc tả trên hệ thống. Bạn có thể đối chiếu với bản vừa nhập.",
+            "reconnectedNotSaved": "Đã kết nối lại: máy chủ xác nhận chưa có đặc tả nào được lưu. Bạn có thể kiểm tra nội dung bên dưới và bấm Lưu để gửi lại.",
+            "loadedExistingForComparison": "Đã tải bản đặc tả hiện có trên máy chủ bên trên. Nội dung bạn vừa nhập vẫn được giữ bên dưới để đối chiếu hoặc sao chép."
+          },
+          "errors": {
+            "accessCheckUnavailable": "Không thể kiểm tra quyền truy cập doanh nghiệp lúc này. Vui lòng thử lại trước khi lập đặc tả.",
+            "businessSpecRequired": "Vui lòng nhập nội dung đặc tả nghiệp vụ (không được để trống hoặc chỉ chứa khoảng trắng).",
+            "businessSpecTooLong": "Nội dung đặc tả nghiệp vụ không được vượt quá 10.000 ký tự.",
+            "fieldDescriptionsTooLong": "Mô tả các trường dữ liệu không được vượt quá 10.000 ký tự.",
+            "anomalyConditionsTooLong": "Điều kiện bất thường đã biết không được vượt quá 10.000 ký tự.",
+            "validationFailed": "Dữ liệu đặc tả chưa hợp lệ. Vui lòng kiểm tra trường bắt buộc và giới hạn 10.000 ký tự mỗi trường.",
+            "csrfRejected": "Yêu cầu bị từ chối do không khớp nguồn gửi của ứng dụng. Hãy tải lại trang và thử lại.",
+            "alreadyExistsConflict": "Một người dùng khác đã tạo bản đặc tả cho doanh nghiệp này trước đó. Nội dung bạn vừa nhập vẫn được giữ bên dưới để đối chiếu hoặc sao chép; bấm Xem bản hiện có để đọc nội dung trên máy chủ.",
+            "loadExistingFailed": "Chưa thể tải bản đặc tả hiện có từ máy chủ. Nội dung bạn vừa nhập vẫn được giữ nguyên; vui lòng thử lại.",
+            "saveUnavailable": "Mất kết nối hoặc máy chủ không phản hồi sau khi bấm Lưu nên kết quả ghi chưa xác định. Nội dung bạn vừa nhập vẫn được giữ; hãy bấm Tải lại trạng thái hiện tại để kiểm tra trước khi gửi lại.",
+            "checkStatusFailed": "Chưa thể tải lại trạng thái hiện tại từ máy chủ. Nội dung bạn vừa nhập vẫn được giữ nguyên; vui lòng thử lại."
+          }
         }
       }
     }
@@ -3120,6 +3157,43 @@ const rawTranslations = {
           "errorTitle": "Unable to load business specification",
           "errorDesc": "Connection failed or the workspace service did not respond. Please retry.",
           "retryBtn": "Retry"
+        },
+        "create": {
+          "openBtn": "Create specification",
+          "checkingAccessBtn": "Checking access...",
+          "subtitle": "Create initial business specification",
+          "targetEnterpriseLabel": "Target enterprise",
+          "charLimitCount": "{count} / {max} characters",
+          "businessSpecPlaceholder": "Enter the normalized business specification agreed with the enterprise (line breaks supported)...",
+          "fieldDescriptionsPlaceholder": "Describe transaction data fields, units, or expected formats...",
+          "anomalyConditionsPlaceholder": "Record known anomaly patterns or thresholds provided by the enterprise...",
+          "viewExistingBtn": "View existing specification",
+          "viewingExistingBtn": "Loading existing...",
+          "closeComparisonBtn": "Close comparison",
+          "discardDraftBtn": "Discard draft",
+          "existingServerHeading": "Existing specification on server",
+          "draftComparisonHeading": "Your entered draft (kept for comparison or copying)",
+          "reloadStatusBtn": "Reload current status",
+          "reloadingStatusBtn": "Checking...",
+          "notices": {
+            "createdSuccess": "Saved initial business specification.",
+            "reconnectedExistingNeutral": "Found an existing specification on the system. You can compare it with your entered draft.",
+            "reconnectedNotSaved": "Reconnected: no specification is stored on the server yet. Review your draft below and click Save to submit again.",
+            "loadedExistingForComparison": "Loaded the server's existing specification above. Your entered draft remains below for comparison or copying."
+          },
+          "errors": {
+            "accessCheckUnavailable": "Unable to verify access to this enterprise right now. Please retry before creating a specification.",
+            "businessSpecRequired": "Enter the business specification content (cannot be empty or whitespace only).",
+            "businessSpecTooLong": "Business specification content must be 10,000 characters or fewer.",
+            "fieldDescriptionsTooLong": "Data field descriptions must be 10,000 characters or fewer.",
+            "anomalyConditionsTooLong": "Known anomaly conditions must be 10,000 characters or fewer.",
+            "validationFailed": "Invalid specification input. Check the required field and the 10,000-character limit per field.",
+            "csrfRejected": "Request rejected due to origin verification failure. Reload the page and try again.",
+            "alreadyExistsConflict": "Another user created a specification for this enterprise first. Your entered text is kept below for comparison or copying; click View existing specification to load the server record.",
+            "loadExistingFailed": "Unable to load the existing specification from the server. Your draft remains intact; please retry.",
+            "saveUnavailable": "Connection failed after clicking Save, leaving the write outcome undetermined. Your draft is preserved; click Reload current status to check the server before submitting again.",
+            "checkStatusFailed": "Unable to reload the current status from the server. Your draft remains intact; please retry."
+          }
         }
       }
     }
