@@ -41,6 +41,7 @@ import type {
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
   WorkspaceRemoveStaffPayload,
+  WorkspaceSpecificationCreatePayload,
   WorkspaceSpecificationItem,
   WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
@@ -53,13 +54,17 @@ import {
   MAX_CONTACT_NAME_LENGTH,
   MAX_CONTACT_PHONE_LENGTH,
   MAX_ENTERPRISE_NAME_LENGTH,
+  MAX_SPECIFICATION_FIELD_LENGTH,
   MAX_WORKSPACE_SEARCH_LENGTH,
   type WorkspaceMetadataField,
   type WorkspaceMetadataValidationCode,
+  type WorkspaceSpecificationField,
+  type WorkspaceSpecificationValidationCode,
   WorkspaceServiceError,
   assignWorkspaceStaff,
   classifyWorkspaceConflict,
   classifyWorkspaceSpecificationNotFound,
+  createWorkspaceSpecification,
   fetchWorkspaceDetail,
   fetchWorkspaceEligibleStaff,
   fetchWorkspaceHistory,
@@ -69,6 +74,7 @@ import {
   removeWorkspaceStaff,
   updateWorkspaceMetadata,
   validateWorkspaceMetadataInput,
+  validateWorkspaceSpecificationCreateInput,
 } from "@/services/workspaces";
 import styles from "./SecurityDashboard.module.css";
 
@@ -89,6 +95,11 @@ export interface PlatformWorkspaceListViewProps {
   ) => Promise<WorkspaceDirectoryItem>;
   readonly loadSpecification?: (
     workspaceId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceSpecificationItem>;
+  readonly createSpecification?: (
+    workspaceId: string,
+    payload: WorkspaceSpecificationCreatePayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceSpecificationItem>;
   readonly loadHistory?: (
@@ -147,6 +158,25 @@ type SpecificationPanelStatus =
 interface SpecificationPanelState {
   readonly status: SpecificationPanelStatus;
   readonly item: WorkspaceSpecificationItem | null;
+}
+
+interface SpecificationFormDraft {
+  readonly businessSpecification: string;
+  readonly fieldDescriptions: string;
+  readonly knownAnomalyConditions: string;
+}
+
+type SpecificationBannerKind =
+  | "info"
+  | "reconnected_existing"
+  | "validation"
+  | "csrf"
+  | "conflict"
+  | "network";
+
+interface SpecificationBannerState {
+  readonly kind: SpecificationBannerKind;
+  readonly message: string;
 }
 
 type DetailModalState =
@@ -618,6 +648,7 @@ export function PlatformWorkspaceListView({
   loadPage = fetchWorkspacePage,
   loadDetail = fetchWorkspaceDetail,
   loadSpecification = fetchWorkspaceSpecification,
+  createSpecification = createWorkspaceSpecification,
   loadHistory = fetchWorkspaceHistory,
   loadStaffAssignments = fetchWorkspaceStaffAssignments,
   loadEligibleStaff = fetchWorkspaceEligibleStaff,
@@ -692,6 +723,25 @@ export function PlatformWorkspaceListView({
       status: "loading",
       item: null,
     });
+  const [isCreatingSpecification, setIsCreatingSpecification] = useState(false);
+  const [isCheckingSpecCreateAccess, setIsCheckingSpecCreateAccess] =
+    useState(false);
+  const [specAccessCheckError, setSpecAccessCheckError] = useState("");
+  const [specDraft, setSpecDraft] = useState<SpecificationFormDraft>({
+    businessSpecification: "",
+    fieldDescriptions: "",
+    knownAnomalyConditions: "",
+  });
+  const [specFieldErrors, setSpecFieldErrors] = useState<
+    Partial<Record<WorkspaceSpecificationField, string>>
+  >({});
+  const [specBanner, setSpecBanner] =
+    useState<SpecificationBannerState | null>(null);
+  const [specViewNotice, setSpecViewNotice] = useState("");
+  const [conflictExistingSpec, setConflictExistingSpec] =
+    useState<WorkspaceSpecificationItem | null>(null);
+  const [isSavingSpec, setIsSavingSpec] = useState(false);
+  const [isCheckingSpecStatus, setIsCheckingSpecStatus] = useState(false);
 
   const [assignmentsQuery, setAssignmentsQuery] =
     useState<NormalizedWorkspaceStaffAssignmentsQuery>({
@@ -748,6 +798,12 @@ export function PlatformWorkspaceListView({
   const saveAbortRef = useRef<AbortController | null>(null);
   const specificationRequestSeqRef = useRef(0);
   const specificationAbortRef = useRef<AbortController | null>(null);
+  const specSaveRequestSeqRef = useRef(0);
+  const specSaveAbortRef = useRef<AbortController | null>(null);
+  const specCheckRequestSeqRef = useRef(0);
+  const specCheckAbortRef = useRef<AbortController | null>(null);
+  const isSavingSpecRef = useRef(false);
+  const isCheckingSpecStatusRef = useRef(false);
   const historyRequestSeqRef = useRef(0);
   const historyAbortRef = useRef<AbortController | null>(null);
   const assignmentsRequestSeqRef = useRef(0);
@@ -780,6 +836,7 @@ export function PlatformWorkspaceListView({
     loadPage,
     loadDetail,
     loadSpecification,
+    createSpecification,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -791,11 +848,13 @@ export function PlatformWorkspaceListView({
     searchTooLongError: copy.states.searchTooLongError,
     editCopy,
     staffCopy,
+    specificationCopy,
   });
   latestHandlersRef.current = {
     loadPage,
     loadDetail,
     loadSpecification,
+    createSpecification,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -807,6 +866,7 @@ export function PlatformWorkspaceListView({
     searchTooLongError: copy.states.searchTooLongError,
     editCopy,
     staffCopy,
+    specificationCopy,
   };
 
   const clearPendingEligibleDebounce = useCallback(() => {
@@ -830,6 +890,14 @@ export function PlatformWorkspaceListView({
     specificationAbortRef.current?.abort();
     specificationAbortRef.current = null;
     specificationRequestSeqRef.current += 1;
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isSavingSpecRef.current = false;
+    isCheckingSpecStatusRef.current = false;
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -870,6 +938,20 @@ export function PlatformWorkspaceListView({
     setHistoryState({ status: "loading", pageData: null });
     setExpandedHistoryIds(new Set());
     setSpecificationState({ status: "loading", item: null });
+    setIsCreatingSpecification(false);
+    setIsCheckingSpecCreateAccess(false);
+    setSpecAccessCheckError("");
+    setSpecDraft({
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    });
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+    setSpecViewNotice("");
+    setConflictExistingSpec(null);
+    setIsSavingSpec(false);
+    setIsCheckingSpecStatus(false);
     setAssignmentsQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
     setAssignmentsState({ status: "loading", pageData: null });
     setEligibleSearchInput("");
@@ -904,6 +986,8 @@ export function PlatformWorkspaceListView({
       detailSyncAbortRef.current?.abort();
       saveAbortRef.current?.abort();
       specificationAbortRef.current?.abort();
+      specSaveAbortRef.current?.abort();
+      specCheckAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -913,6 +997,8 @@ export function PlatformWorkspaceListView({
       detailRequestSeqRef.current += 1;
       detailSyncSeqRef.current += 1;
       specificationRequestSeqRef.current += 1;
+      specSaveRequestSeqRef.current += 1;
+      specCheckRequestSeqRef.current += 1;
       historyRequestSeqRef.current += 1;
       assignmentsRequestSeqRef.current += 1;
       eligibleRequestSeqRef.current += 1;
@@ -927,6 +1013,8 @@ export function PlatformWorkspaceListView({
       isRemovingRef.current = false;
       lastDisconnectedRemoveStaffIdRef.current = null;
       isSavingRef.current = false;
+      isSavingSpecRef.current = false;
+      isCheckingSpecStatusRef.current = false;
       openWorkspaceIdRef.current = null;
       modalModeRef.current = "view";
       setIsSaving(false);
@@ -937,6 +1025,10 @@ export function PlatformWorkspaceListView({
       setIsRemoving(false);
       setPendingRemoval(null);
       setIsReloadingStaffStatus(false);
+      setIsCreatingSpecification(false);
+      setIsCheckingSpecCreateAccess(false);
+      setIsSavingSpec(false);
+      setIsCheckingSpecStatus(false);
       setModalMode("view");
       setDetailState({ open: false });
       if (
@@ -1182,6 +1274,8 @@ export function PlatformWorkspaceListView({
       const reqId = specificationRequestSeqRef.current + 1;
       specificationRequestSeqRef.current = reqId;
 
+      setSpecAccessCheckError("");
+      setSpecViewNotice("");
       setSpecificationState({
         status: "loading",
         item: null,
@@ -1301,6 +1395,28 @@ export function PlatformWorkspaceListView({
     pendingEditOnRefreshRef.current = false;
     setIsPreparingEdit(false);
     clearPendingEligibleDebounce();
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isSavingSpecRef.current = false;
+    isCheckingSpecStatusRef.current = false;
+    setIsCreatingSpecification(false);
+    setIsCheckingSpecCreateAccess(false);
+    setSpecAccessCheckError("");
+    setSpecDraft({
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    });
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+    setSpecViewNotice("");
+    setConflictExistingSpec(null);
+    setIsSavingSpec(false);
+    setIsCheckingSpecStatus(false);
     modalModeRef.current = "specification";
     setModalMode("specification");
     setSpecificationState({ status: "loading", item: null });
@@ -1312,6 +1428,758 @@ export function PlatformWorkspaceListView({
       return;
     }
     void executeSpecificationLoad(detailState.workspaceId);
+  };
+
+  const revokeStaffWorkspaceAccess = useCallback(
+    (
+      workspaceId: string,
+      fallbackTitle: string,
+      nextStatus: "forbidden" | "not_found",
+    ) => {
+      specSaveAbortRef.current?.abort();
+      specSaveAbortRef.current = null;
+      specSaveRequestSeqRef.current += 1;
+      specCheckAbortRef.current?.abort();
+      specCheckAbortRef.current = null;
+      specCheckRequestSeqRef.current += 1;
+      specificationAbortRef.current?.abort();
+      specificationAbortRef.current = null;
+      specificationRequestSeqRef.current += 1;
+      isSavingSpecRef.current = false;
+      isCheckingSpecStatusRef.current = false;
+      loadedDetailRef.current = null;
+      setIsCreatingSpecification(false);
+      setIsCheckingSpecCreateAccess(false);
+      setSpecAccessCheckError("");
+      setSpecDraft({
+        businessSpecification: "",
+        fieldDescriptions: "",
+        knownAnomalyConditions: "",
+      });
+      setSpecFieldErrors({});
+      setSpecBanner(null);
+      setSpecViewNotice("");
+      setConflictExistingSpec(null);
+      setIsSavingSpec(false);
+      setIsCheckingSpecStatus(false);
+      setSpecificationState({
+        status: nextStatus === "forbidden" ? "forbidden" : "workspace_not_found",
+        item: null,
+      });
+      modalModeRef.current = "view";
+      setModalMode("view");
+      setDetailState({
+        open: true,
+        workspaceId,
+        fallbackTitle,
+        status: nextStatus,
+        detail: null,
+      });
+    },
+    [],
+  );
+
+  const mapSpecificationFieldMessage = useCallback(
+    (code: WorkspaceSpecificationValidationCode): string => {
+      const errs = latestHandlersRef.current.specificationCopy.create.errors;
+      switch (code) {
+        case "BUSINESS_SPECIFICATION_REQUIRED":
+          return errs.businessSpecRequired;
+        case "BUSINESS_SPECIFICATION_TOO_LONG":
+          return errs.businessSpecTooLong;
+        case "FIELD_DESCRIPTIONS_TOO_LONG":
+          return errs.fieldDescriptionsTooLong;
+        case "KNOWN_ANOMALY_CONDITIONS_TOO_LONG":
+          return errs.anomalyConditionsTooLong;
+        default:
+          return errs.validationFailed;
+      }
+    },
+    [],
+  );
+
+  const handleSpecDraftFieldChange = (
+    field: WorkspaceSpecificationField,
+    nextValue: string,
+  ) => {
+    setSpecDraft((prev) => ({
+      ...prev,
+      [field]: nextValue,
+    }));
+    setSpecFieldErrors((prev) => {
+      if (!prev[field]) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (
+      specBanner?.kind === "validation" ||
+      specBanner?.kind === "csrf" ||
+      specBanner?.kind === "info"
+    ) {
+      setSpecBanner(null);
+    }
+  };
+
+  const openFreshSpecificationCreateForm = () => {
+    setSpecAccessCheckError("");
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+    setSpecViewNotice("");
+    setConflictExistingSpec(null);
+    setSpecDraft({
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    });
+    setIsCreatingSpecification(true);
+  };
+
+  const handleStartCreateSpecification = async () => {
+    if (
+      isAdminViewer ||
+      !detailState.open ||
+      modalModeRef.current !== "specification" ||
+      isCheckingSpecCreateAccess ||
+      isSavingSpecRef.current
+    ) {
+      return;
+    }
+
+    if (specificationState.status === "not_submitted") {
+      openFreshSpecificationCreateForm();
+      return;
+    }
+
+    if (specificationState.status !== "not_found") {
+      return;
+    }
+
+    const targetWorkspaceId = detailState.workspaceId;
+    const fallbackTitle =
+      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+
+    specCheckAbortRef.current?.abort();
+    const controller = new AbortController();
+    specCheckAbortRef.current = controller;
+    const checkId = specCheckRequestSeqRef.current + 1;
+    specCheckRequestSeqRef.current = checkId;
+
+    setSpecAccessCheckError("");
+    setIsCheckingSpecCreateAccess(true);
+
+    try {
+      const freshDetail = await latestHandlersRef.current.loadDetail(
+        targetWorkspaceId,
+        { signal: controller.signal },
+      );
+      if (
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+      if (
+        freshDetail.id.trim().toLowerCase() !==
+        targetWorkspaceId.trim().toLowerCase()
+      ) {
+        setIsCheckingSpecCreateAccess(false);
+        setSpecAccessCheckError(
+          latestHandlersRef.current.specificationCopy.create.errors
+            .accessCheckUnavailable,
+        );
+        return;
+      }
+      commitCompleteWorkspaceDetail(targetWorkspaceId, freshDetail);
+      setIsCheckingSpecCreateAccess(false);
+      openFreshSpecificationCreateForm();
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+      setIsCheckingSpecCreateAccess(false);
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "forbidden");
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "not_found");
+          return;
+        }
+      }
+      setSpecAccessCheckError(
+        latestHandlersRef.current.specificationCopy.create.errors
+          .accessCheckUnavailable,
+      );
+    }
+  };
+
+  const handleCancelCreateSpecification = () => {
+    if (isSavingSpecRef.current) {
+      return;
+    }
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isCheckingSpecStatusRef.current = false;
+    setIsCheckingSpecStatus(false);
+    setIsCreatingSpecification(false);
+    setSpecDraft({
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    });
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+    setConflictExistingSpec(null);
+  };
+
+  const handleCloseSpecComparison = () => {
+    if (isSavingSpecRef.current || isCheckingSpecStatusRef.current) {
+      return;
+    }
+    setConflictExistingSpec(null);
+    if (specBanner?.kind === "reconnected_existing") {
+      setSpecBanner(null);
+    }
+  };
+
+  const handleCreateSpecificationSubmit = async (event: {
+    preventDefault: () => void;
+  }) => {
+    event.preventDefault();
+    if (
+      isAdminViewer ||
+      isSavingSpecRef.current ||
+      isCheckingSpecStatusRef.current ||
+      !detailState.open ||
+      modalModeRef.current !== "specification" ||
+      !isCreatingSpecification
+    ) {
+      return;
+    }
+
+    const validated = validateWorkspaceSpecificationCreateInput({
+      businessSpecification: specDraft.businessSpecification,
+      fieldDescriptions: specDraft.fieldDescriptions,
+      knownAnomalyConditions: specDraft.knownAnomalyConditions,
+    });
+    if (!validated.ok) {
+      const mapped: Partial<Record<WorkspaceSpecificationField, string>> = {};
+      for (const fieldKey of [
+        "businessSpecification",
+        "fieldDescriptions",
+        "knownAnomalyConditions",
+      ] as const) {
+        const code = validated.fieldErrors[fieldKey];
+        if (code) {
+          mapped[fieldKey] = mapSpecificationFieldMessage(code);
+        }
+      }
+      setSpecFieldErrors(mapped);
+      setSpecBanner(null);
+      return;
+    }
+
+    const targetWorkspaceId = detailState.workspaceId;
+    const fallbackTitle =
+      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+
+    specSaveAbortRef.current?.abort();
+    const controller = new AbortController();
+    specSaveAbortRef.current = controller;
+    const reqId = specSaveRequestSeqRef.current + 1;
+    specSaveRequestSeqRef.current = reqId;
+    isSavingSpecRef.current = true;
+    setIsSavingSpec(true);
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+
+    try {
+      const created = await latestHandlersRef.current.createSpecification(
+        targetWorkspaceId,
+        validated.payload,
+        { signal: controller.signal },
+      );
+
+      if (
+        specSaveRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+
+      isSavingSpecRef.current = false;
+      setIsSavingSpec(false);
+
+      if (
+        created.workspaceId.trim().toLowerCase() !==
+        targetWorkspaceId.trim().toLowerCase()
+      ) {
+        setSpecBanner({
+          kind: "network",
+          message:
+            latestHandlersRef.current.specificationCopy.create.errors
+              .saveUnavailable,
+        });
+        return;
+      }
+
+      setIsCreatingSpecification(false);
+      setSpecDraft({
+        businessSpecification: "",
+        fieldDescriptions: "",
+        knownAnomalyConditions: "",
+      });
+      setSpecFieldErrors({});
+      setSpecBanner(null);
+      setConflictExistingSpec(null);
+      setSpecificationState({
+        status: "ready",
+        item: created,
+      });
+      setSpecViewNotice(
+        latestHandlersRef.current.specificationCopy.create.notices
+          .createdSuccess,
+      );
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        specSaveRequestSeqRef.current !== reqId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+
+      isSavingSpecRef.current = false;
+      setIsSavingSpec(false);
+
+      const createErrs =
+        latestHandlersRef.current.specificationCopy.create.errors;
+
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "forbidden");
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "not_found");
+          return;
+        }
+        if (err.code === "CSRF_REJECTED") {
+          setSpecBanner({
+            kind: "csrf",
+            message: createErrs.csrfRejected,
+          });
+          return;
+        }
+        if (err.code === "CONFLICT") {
+          setSpecBanner({
+            kind: "conflict",
+            message: createErrs.alreadyExistsConflict,
+          });
+          return;
+        }
+        if (err.code === "VALIDATION_ERROR") {
+          const detailCode = err.detail as
+            | WorkspaceSpecificationValidationCode
+            | undefined;
+          if (
+            detailCode === "BUSINESS_SPECIFICATION_REQUIRED" ||
+            detailCode === "BUSINESS_SPECIFICATION_TOO_LONG"
+          ) {
+            const msg = mapSpecificationFieldMessage(detailCode);
+            setSpecFieldErrors({ businessSpecification: msg });
+            setSpecBanner({ kind: "validation", message: msg });
+            return;
+          }
+          if (detailCode === "FIELD_DESCRIPTIONS_TOO_LONG") {
+            const msg = mapSpecificationFieldMessage(detailCode);
+            setSpecFieldErrors({ fieldDescriptions: msg });
+            setSpecBanner({ kind: "validation", message: msg });
+            return;
+          }
+          if (detailCode === "KNOWN_ANOMALY_CONDITIONS_TOO_LONG") {
+            const msg = mapSpecificationFieldMessage(detailCode);
+            setSpecFieldErrors({ knownAnomalyConditions: msg });
+            setSpecBanner({ kind: "validation", message: msg });
+            return;
+          }
+          setSpecBanner({
+            kind: "validation",
+            message: createErrs.validationFailed,
+          });
+          return;
+        }
+      }
+
+      setSpecBanner({
+        kind: "network",
+        message: createErrs.saveUnavailable,
+      });
+    }
+  };
+
+  const handleViewExistingSpecAfterConflict = async () => {
+    if (
+      isAdminViewer ||
+      isSavingSpecRef.current ||
+      isCheckingSpecStatusRef.current ||
+      !detailState.open ||
+      modalModeRef.current !== "specification"
+    ) {
+      return;
+    }
+
+    const targetWorkspaceId = detailState.workspaceId;
+    const fallbackTitle =
+      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+
+    specCheckAbortRef.current?.abort();
+    const controller = new AbortController();
+    specCheckAbortRef.current = controller;
+    const checkId = specCheckRequestSeqRef.current + 1;
+    specCheckRequestSeqRef.current = checkId;
+    isCheckingSpecStatusRef.current = true;
+    setIsCheckingSpecStatus(true);
+
+    try {
+      const existing = await latestHandlersRef.current.loadSpecification(
+        targetWorkspaceId,
+        { signal: controller.signal },
+      );
+      if (
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+      isCheckingSpecStatusRef.current = false;
+      setIsCheckingSpecStatus(false);
+
+      if (
+        existing.workspaceId.trim().toLowerCase() !==
+        targetWorkspaceId.trim().toLowerCase()
+      ) {
+        setSpecBanner({
+          kind: "conflict",
+          message:
+            latestHandlersRef.current.specificationCopy.create.errors
+              .loadExistingFailed,
+        });
+        return;
+      }
+
+      setSpecificationState({ status: "ready", item: existing });
+      setConflictExistingSpec(existing);
+      setSpecBanner({
+        kind: "conflict",
+        message:
+          latestHandlersRef.current.specificationCopy.create.notices
+            .loadedExistingForComparison,
+      });
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+      isCheckingSpecStatusRef.current = false;
+      setIsCheckingSpecStatus(false);
+
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "forbidden");
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          const reason = classifyWorkspaceSpecificationNotFound(err.detail);
+          if (reason === "WORKSPACE_NOT_FOUND") {
+            revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "not_found");
+            return;
+          }
+          if (reason === "AMBIGUOUS") {
+            try {
+              const detail = await latestHandlersRef.current.loadDetail(
+                targetWorkspaceId,
+                { signal: controller.signal },
+              );
+              if (
+                specCheckRequestSeqRef.current !== checkId ||
+                controller.signal.aborted ||
+                openWorkspaceIdRef.current !== targetWorkspaceId
+              ) {
+                return;
+              }
+              commitCompleteWorkspaceDetail(targetWorkspaceId, detail);
+            } catch (detailErr) {
+              if (isWorkspaceError(detailErr)) {
+                if (
+                  detailErr.code === "SESSION_EXPIRED" ||
+                  detailErr.code === "UNAUTHENTICATED"
+                ) {
+                  triggerAuthRedirect(detailErr.code);
+                  return;
+                }
+                if (detailErr.code === "FORBIDDEN") {
+                  revokeStaffWorkspaceAccess(
+                    targetWorkspaceId,
+                    fallbackTitle,
+                    "forbidden",
+                  );
+                  return;
+                }
+                if (detailErr.code === "NOT_FOUND") {
+                  revokeStaffWorkspaceAccess(
+                    targetWorkspaceId,
+                    fallbackTitle,
+                    "not_found",
+                  );
+                  return;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      setSpecBanner({
+        kind: "conflict",
+        message:
+          latestHandlersRef.current.specificationCopy.create.errors
+            .loadExistingFailed,
+      });
+    }
+  };
+
+  const handleCheckStatusAfterSpecDisconnect = async () => {
+    if (
+      isAdminViewer ||
+      isSavingSpecRef.current ||
+      isCheckingSpecStatusRef.current ||
+      !detailState.open ||
+      modalModeRef.current !== "specification"
+    ) {
+      return;
+    }
+
+    const targetWorkspaceId = detailState.workspaceId;
+    const fallbackTitle =
+      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+
+    specCheckAbortRef.current?.abort();
+    const controller = new AbortController();
+    specCheckAbortRef.current = controller;
+    const checkId = specCheckRequestSeqRef.current + 1;
+    specCheckRequestSeqRef.current = checkId;
+    isCheckingSpecStatusRef.current = true;
+    setIsCheckingSpecStatus(true);
+
+    try {
+      const existing = await latestHandlersRef.current.loadSpecification(
+        targetWorkspaceId,
+        { signal: controller.signal },
+      );
+      if (
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+      isCheckingSpecStatusRef.current = false;
+      setIsCheckingSpecStatus(false);
+
+      if (
+        existing.workspaceId.trim().toLowerCase() !==
+        targetWorkspaceId.trim().toLowerCase()
+      ) {
+        setSpecBanner({
+          kind: "network",
+          message:
+            latestHandlersRef.current.specificationCopy.create.errors
+              .checkStatusFailed,
+        });
+        return;
+      }
+
+      setSpecificationState({ status: "ready", item: existing });
+      setConflictExistingSpec(existing);
+      setSpecBanner({
+        kind: "reconnected_existing",
+        message:
+          latestHandlersRef.current.specificationCopy.create.notices
+            .reconnectedExistingNeutral,
+      });
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        specCheckRequestSeqRef.current !== checkId ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId ||
+        modalModeRef.current !== "specification"
+      ) {
+        return;
+      }
+
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          isCheckingSpecStatusRef.current = false;
+          setIsCheckingSpecStatus(false);
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "FORBIDDEN") {
+          isCheckingSpecStatusRef.current = false;
+          setIsCheckingSpecStatus(false);
+          revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "forbidden");
+          return;
+        }
+        if (err.code === "NOT_FOUND") {
+          const reason = classifyWorkspaceSpecificationNotFound(err.detail);
+          if (reason === "WORKSPACE_NOT_FOUND") {
+            isCheckingSpecStatusRef.current = false;
+            setIsCheckingSpecStatus(false);
+            revokeStaffWorkspaceAccess(targetWorkspaceId, fallbackTitle, "not_found");
+            return;
+          }
+          if (reason === "NOT_SUBMITTED") {
+            isCheckingSpecStatusRef.current = false;
+            setIsCheckingSpecStatus(false);
+            setSpecBanner({
+              kind: "info",
+              message:
+                latestHandlersRef.current.specificationCopy.create.notices
+                  .reconnectedNotSaved,
+            });
+            return;
+          }
+          try {
+            const detail = await latestHandlersRef.current.loadDetail(
+              targetWorkspaceId,
+              { signal: controller.signal },
+            );
+            if (
+              specCheckRequestSeqRef.current !== checkId ||
+              controller.signal.aborted ||
+              openWorkspaceIdRef.current !== targetWorkspaceId ||
+              modalModeRef.current !== "specification"
+            ) {
+              return;
+            }
+            isCheckingSpecStatusRef.current = false;
+            setIsCheckingSpecStatus(false);
+            if (
+              detail.id.trim().toLowerCase() !==
+              targetWorkspaceId.trim().toLowerCase()
+            ) {
+              setSpecBanner({
+                kind: "network",
+                message:
+                  latestHandlersRef.current.specificationCopy.create.errors
+                    .checkStatusFailed,
+              });
+              return;
+            }
+            commitCompleteWorkspaceDetail(targetWorkspaceId, detail);
+            setSpecBanner({
+              kind: "info",
+              message:
+                latestHandlersRef.current.specificationCopy.create.notices
+                  .reconnectedNotSaved,
+            });
+            return;
+          } catch (detailErr) {
+            if (
+              isAbortError(detailErr) ||
+              specCheckRequestSeqRef.current !== checkId ||
+              controller.signal.aborted ||
+              openWorkspaceIdRef.current !== targetWorkspaceId ||
+              modalModeRef.current !== "specification"
+            ) {
+              return;
+            }
+            isCheckingSpecStatusRef.current = false;
+            setIsCheckingSpecStatus(false);
+            if (isWorkspaceError(detailErr)) {
+              if (
+                detailErr.code === "SESSION_EXPIRED" ||
+                detailErr.code === "UNAUTHENTICATED"
+              ) {
+                triggerAuthRedirect(detailErr.code);
+                return;
+              }
+              if (detailErr.code === "FORBIDDEN") {
+                revokeStaffWorkspaceAccess(
+                  targetWorkspaceId,
+                  fallbackTitle,
+                  "forbidden",
+                );
+                return;
+              }
+              if (detailErr.code === "NOT_FOUND") {
+                revokeStaffWorkspaceAccess(
+                  targetWorkspaceId,
+                  fallbackTitle,
+                  "not_found",
+                );
+                return;
+              }
+            }
+            setSpecBanner({
+              kind: "network",
+              message:
+                latestHandlersRef.current.specificationCopy.create.errors
+                  .checkStatusFailed,
+            });
+            return;
+          }
+        }
+      }
+
+      isCheckingSpecStatusRef.current = false;
+      setIsCheckingSpecStatus(false);
+      setSpecBanner({
+        kind: "network",
+        message:
+          latestHandlersRef.current.specificationCopy.create.errors
+            .checkStatusFailed,
+      });
+    }
   };
 
   const handleOpenHistory = () => {
@@ -1326,6 +2194,14 @@ export function PlatformWorkspaceListView({
     specificationAbortRef.current?.abort();
     specificationAbortRef.current = null;
     specificationRequestSeqRef.current += 1;
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isSavingSpecRef.current = false;
+    isCheckingSpecStatusRef.current = false;
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -1357,6 +2233,14 @@ export function PlatformWorkspaceListView({
     specificationAbortRef.current?.abort();
     specificationAbortRef.current = null;
     specificationRequestSeqRef.current += 1;
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isSavingSpecRef.current = false;
+    isCheckingSpecStatusRef.current = false;
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -1377,6 +2261,20 @@ export function PlatformWorkspaceListView({
     setIsAssigning(false);
     setIsRemoving(false);
     setPendingRemoval(null);
+    setIsCreatingSpecification(false);
+    setIsCheckingSpecCreateAccess(false);
+    setSpecAccessCheckError("");
+    setSpecDraft({
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    });
+    setSpecFieldErrors({});
+    setSpecBanner(null);
+    setSpecViewNotice("");
+    setConflictExistingSpec(null);
+    setIsSavingSpec(false);
+    setIsCheckingSpecStatus(false);
     clearPendingEligibleDebounce();
     modalModeRef.current = "view";
     setModalMode("view");
@@ -1758,6 +2656,14 @@ export function PlatformWorkspaceListView({
     specificationAbortRef.current?.abort();
     specificationAbortRef.current = null;
     specificationRequestSeqRef.current += 1;
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isSavingSpecRef.current = false;
+    isCheckingSpecStatusRef.current = false;
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -3274,6 +4180,8 @@ export function PlatformWorkspaceListView({
       detailSyncAbortRef.current?.abort();
       saveAbortRef.current?.abort();
       specificationAbortRef.current?.abort();
+      specSaveAbortRef.current?.abort();
+      specCheckAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -3671,9 +4579,384 @@ export function PlatformWorkspaceListView({
     return <p className={styles.workspaceSpecContent}>{rawValue}</p>;
   };
 
+  const renderSpecificationBanner = () => {
+    if (!specBanner) {
+      return null;
+    }
+    const isNeutralNotice =
+      specBanner.kind === "info" || specBanner.kind === "reconnected_existing";
+    const isConflict = specBanner.kind === "conflict";
+    const isNetwork = specBanner.kind === "network";
+    const showComparisonControls =
+      Boolean(conflictExistingSpec) &&
+      (isConflict || specBanner.kind === "reconnected_existing");
+
+    return (
+      <div
+        className={
+          isNeutralNotice
+            ? styles.workspaceNoticeBanner
+            : styles.workspaceEditErrorBanner
+        }
+        role={isNeutralNotice ? "status" : "alert"}
+      >
+        <div className={styles.workspaceBannerRow}>
+          {isNeutralNotice ? (
+            <CheckCircle2 size={16} aria-hidden="true" />
+          ) : (
+            <AlertCircle size={16} aria-hidden="true" />
+          )}
+          <span>{specBanner.message}</span>
+        </div>
+
+        {(isConflict || isNetwork || showComparisonControls) && (
+          <div className={styles.workspaceBannerActions}>
+            {isConflict && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => void handleViewExistingSpecAfterConflict()}
+                disabled={isSavingSpec || isCheckingSpecStatus}
+                aria-busy={isCheckingSpecStatus}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>
+                  {isCheckingSpecStatus
+                    ? specificationCopy.create.viewingExistingBtn
+                    : specificationCopy.create.viewExistingBtn}
+                </span>
+              </button>
+            )}
+
+            {showComparisonControls && (
+              <>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={handleCloseSpecComparison}
+                  disabled={isSavingSpec || isCheckingSpecStatus}
+                >
+                  <X size={14} aria-hidden="true" />
+                  <span>{specificationCopy.create.closeComparisonBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={handleCancelCreateSpecification}
+                  disabled={isSavingSpec || isCheckingSpecStatus}
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  <span>{specificationCopy.create.discardDraftBtn}</span>
+                </button>
+              </>
+            )}
+
+            {isNetwork && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => void handleCheckStatusAfterSpecDisconnect()}
+                disabled={isSavingSpec || isCheckingSpecStatus}
+                aria-busy={isCheckingSpecStatus}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>
+                  {isCheckingSpecStatus
+                    ? specificationCopy.create.reloadingStatusBtn
+                    : specificationCopy.create.reloadStatusBtn}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderSpecificationMode = () => {
     const specItem =
       specificationState.status === "ready" ? specificationState.item : null;
+    const modalEnterpriseTitle = detailState.open
+      ? (detailState.detail?.enterpriseName ?? detailState.fallbackTitle)
+      : "";
+    const modalWorkspaceKey = detailState.open
+      ? (detailState.detail?.workspaceKey ?? null)
+      : null;
+
+    if (!isAdminViewer && isCreatingSpecification) {
+      return (
+        <form
+          className={styles.workspaceDetailEditForm}
+          onSubmit={handleCreateSpecificationSubmit}
+          noValidate
+        >
+          <div
+            className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
+          >
+            {renderSpecificationBanner()}
+
+            <section className={styles.onboardingFormSection}>
+              <h3 className={styles.onboardingFormSectionTitle}>
+                <Building2
+                  size={15}
+                  style={{ color: "var(--security-blue)" }}
+                  aria-hidden="true"
+                />
+                <span>{detailCopy.groups.enterprise}</span>
+              </h3>
+              <dl
+                className={`${styles.onboardingInfoList} ${styles.workspaceDetailInfoList}`}
+              >
+                <dt>{specificationCopy.create.targetEnterpriseLabel}</dt>
+                <dd>{modalEnterpriseTitle}</dd>
+                {modalWorkspaceKey && (
+                  <>
+                    <dt>{detailCopy.fields.workspaceKey}</dt>
+                    <dd>
+                      <code className={styles.workspaceKeyCode}>
+                        {modalWorkspaceKey}
+                      </code>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </section>
+
+            {conflictExistingSpec && (
+              <section className={styles.onboardingFormSection}>
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <FileText
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{specificationCopy.create.existingServerHeading}</span>
+                </h3>
+                <dl
+                  className={`${styles.onboardingInfoList} ${styles.workspaceDetailInfoList}`}
+                >
+                  <dt>{specificationCopy.fields.businessSpecification}</dt>
+                  <dd>
+                    {renderSpecificationText(
+                      conflictExistingSpec.businessSpecification,
+                    )}
+                  </dd>
+                  <dt>{specificationCopy.fields.fieldDescriptions}</dt>
+                  <dd>
+                    {renderSpecificationText(
+                      conflictExistingSpec.fieldDescriptions,
+                    )}
+                  </dd>
+                  <dt>{specificationCopy.fields.knownAnomalyConditions}</dt>
+                  <dd>
+                    {renderSpecificationText(
+                      conflictExistingSpec.knownAnomalyConditions,
+                    )}
+                  </dd>
+                  <dt>{specificationCopy.fields.updatedAt}</dt>
+                  <dd className={styles.workspaceTimestampValue}>
+                    {formatWorkspaceTimestamp(
+                      conflictExistingSpec.updatedAt,
+                      language,
+                      copy.emptyValue,
+                    )}
+                  </dd>
+                </dl>
+              </section>
+            )}
+
+            <section className={styles.onboardingFormSection}>
+              {conflictExistingSpec && (
+                <h3 className={styles.onboardingFormSectionTitle}>
+                  <Pencil
+                    size={15}
+                    style={{ color: "var(--security-blue)" }}
+                    aria-hidden="true"
+                  />
+                  <span>{specificationCopy.create.draftComparisonHeading}</span>
+                </h3>
+              )}
+
+              <div className={styles.onboardingFormField}>
+                <div className={styles.workspaceSpecFieldHeader}>
+                  <label
+                    htmlFor="workspace-spec-business"
+                    className={styles.onboardingFormLabel}
+                  >
+                    <span>{specificationCopy.fields.businessSpecification}</span>
+                    <span style={{ color: "var(--critical-text)" }}>*</span>
+                  </label>
+                  <span className={styles.workspaceSpecCharCount}>
+                    {specificationCopy.create.charLimitCount
+                      .replace(
+                        "{count}",
+                        String(specDraft.businessSpecification.length),
+                      )
+                      .replace("{max}", String(MAX_SPECIFICATION_FIELD_LENGTH))}
+                  </span>
+                </div>
+                <textarea
+                  id="workspace-spec-business"
+                  name="businessSpecification"
+                  rows={6}
+                  className={`${styles.onboardingFormInput} ${styles.workspaceSpecTextarea}`}
+                  placeholder={specificationCopy.create.businessSpecPlaceholder}
+                  value={specDraft.businessSpecification}
+                  disabled={isSavingSpec}
+                  onChange={(e) =>
+                    handleSpecDraftFieldChange(
+                      "businessSpecification",
+                      e.target.value,
+                    )
+                  }
+                  aria-invalid={Boolean(specFieldErrors.businessSpecification)}
+                  aria-describedby={
+                    specFieldErrors.businessSpecification
+                      ? "workspace-spec-business-error"
+                      : undefined
+                  }
+                  required
+                />
+                {specFieldErrors.businessSpecification && (
+                  <p
+                    id="workspace-spec-business-error"
+                    className={styles.authFieldError}
+                    role="alert"
+                  >
+                    {specFieldErrors.businessSpecification}
+                  </p>
+                )}
+              </div>
+
+              <div className={styles.onboardingFormField}>
+                <div className={styles.workspaceSpecFieldHeader}>
+                  <label
+                    htmlFor="workspace-spec-fields"
+                    className={styles.onboardingFormLabel}
+                  >
+                    <span>{specificationCopy.fields.fieldDescriptions}</span>
+                    <span className={styles.muted}>{editCopy.optionalHint}</span>
+                  </label>
+                  <span className={styles.workspaceSpecCharCount}>
+                    {specificationCopy.create.charLimitCount
+                      .replace(
+                        "{count}",
+                        String(specDraft.fieldDescriptions.length),
+                      )
+                      .replace("{max}", String(MAX_SPECIFICATION_FIELD_LENGTH))}
+                  </span>
+                </div>
+                <textarea
+                  id="workspace-spec-fields"
+                  name="fieldDescriptions"
+                  rows={4}
+                  className={`${styles.onboardingFormInput} ${styles.workspaceSpecTextarea}`}
+                  placeholder={
+                    specificationCopy.create.fieldDescriptionsPlaceholder
+                  }
+                  value={specDraft.fieldDescriptions}
+                  disabled={isSavingSpec}
+                  onChange={(e) =>
+                    handleSpecDraftFieldChange(
+                      "fieldDescriptions",
+                      e.target.value,
+                    )
+                  }
+                  aria-invalid={Boolean(specFieldErrors.fieldDescriptions)}
+                  aria-describedby={
+                    specFieldErrors.fieldDescriptions
+                      ? "workspace-spec-fields-error"
+                      : undefined
+                  }
+                />
+                {specFieldErrors.fieldDescriptions && (
+                  <p
+                    id="workspace-spec-fields-error"
+                    className={styles.authFieldError}
+                    role="alert"
+                  >
+                    {specFieldErrors.fieldDescriptions}
+                  </p>
+                )}
+              </div>
+
+              <div className={styles.onboardingFormField}>
+                <div className={styles.workspaceSpecFieldHeader}>
+                  <label
+                    htmlFor="workspace-spec-anomalies"
+                    className={styles.onboardingFormLabel}
+                  >
+                    <span>
+                      {specificationCopy.fields.knownAnomalyConditions}
+                    </span>
+                    <span className={styles.muted}>{editCopy.optionalHint}</span>
+                  </label>
+                  <span className={styles.workspaceSpecCharCount}>
+                    {specificationCopy.create.charLimitCount
+                      .replace(
+                        "{count}",
+                        String(specDraft.knownAnomalyConditions.length),
+                      )
+                      .replace("{max}", String(MAX_SPECIFICATION_FIELD_LENGTH))}
+                  </span>
+                </div>
+                <textarea
+                  id="workspace-spec-anomalies"
+                  name="knownAnomalyConditions"
+                  rows={4}
+                  className={`${styles.onboardingFormInput} ${styles.workspaceSpecTextarea}`}
+                  placeholder={
+                    specificationCopy.create.anomalyConditionsPlaceholder
+                  }
+                  value={specDraft.knownAnomalyConditions}
+                  disabled={isSavingSpec}
+                  onChange={(e) =>
+                    handleSpecDraftFieldChange(
+                      "knownAnomalyConditions",
+                      e.target.value,
+                    )
+                  }
+                  aria-invalid={Boolean(specFieldErrors.knownAnomalyConditions)}
+                  aria-describedby={
+                    specFieldErrors.knownAnomalyConditions
+                      ? "workspace-spec-anomalies-error"
+                      : undefined
+                  }
+                />
+                {specFieldErrors.knownAnomalyConditions && (
+                  <p
+                    id="workspace-spec-anomalies-error"
+                    className={styles.authFieldError}
+                    role="alert"
+                  >
+                    {specFieldErrors.knownAnomalyConditions}
+                  </p>
+                )}
+              </div>
+            </section>
+          </div>
+
+          <div className={styles.onboardingModalFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={handleCancelCreateSpecification}
+              disabled={isSavingSpec}
+            >
+              {editCopy.cancelBtn}
+            </button>
+            <button
+              type="submit"
+              className={styles.btnPrimary}
+              disabled={isSavingSpec || isCheckingSpecStatus}
+              aria-busy={isSavingSpec}
+            >
+              <span>{isSavingSpec ? editCopy.savingBtn : editCopy.saveBtn}</span>
+            </button>
+          </div>
+        </form>
+      );
+    }
 
     return (
       <>
@@ -3695,7 +4978,7 @@ export function PlatformWorkspaceListView({
                 type="button"
                 className={styles.button}
                 onClick={handleRetryOrRefreshSpecification}
-                disabled={isSpecificationLoading}
+                disabled={isSpecificationLoading || isCheckingSpecCreateAccess}
                 aria-busy={isSpecificationLoading}
                 aria-label={specificationCopy.refreshBtn}
                 title={specificationCopy.refreshBtn}
@@ -3704,6 +4987,24 @@ export function PlatformWorkspaceListView({
               </button>
             </div>
           </div>
+
+          {specViewNotice && (
+            <div className={styles.workspaceNoticeBanner} role="status">
+              <div className={styles.workspaceBannerRow}>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>{specViewNotice}</span>
+              </div>
+            </div>
+          )}
+
+          {specAccessCheckError && (
+            <div className={styles.workspaceEditErrorBanner} role="alert">
+              <div className={styles.workspaceBannerRow}>
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{specAccessCheckError}</span>
+              </div>
+            </div>
+          )}
 
           {isSpecificationLoading && (
             <div
@@ -3733,6 +5034,18 @@ export function PlatformWorkspaceListView({
               <p className={styles.workspaceStateDesc}>
                 {specificationCopy.states.notSubmittedDesc}
               </p>
+              {!isAdminViewer && (
+                <div className={styles.workspaceStateActions}>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => void handleStartCreateSpecification()}
+                  >
+                    <FileText size={14} aria-hidden="true" />
+                    <span>{specificationCopy.create.openBtn}</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -3749,6 +5062,24 @@ export function PlatformWorkspaceListView({
               <p className={styles.workspaceStateDesc}>
                 {specificationCopy.states.ambiguousNotFoundDesc}
               </p>
+              {!isAdminViewer && (
+                <div className={styles.workspaceStateActions}>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => void handleStartCreateSpecification()}
+                    disabled={isCheckingSpecCreateAccess}
+                    aria-busy={isCheckingSpecCreateAccess}
+                  >
+                    <FileText size={14} aria-hidden="true" />
+                    <span>
+                      {isCheckingSpecCreateAccess
+                        ? specificationCopy.create.checkingAccessBtn
+                        : specificationCopy.create.openBtn}
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -5106,7 +6437,11 @@ export function PlatformWorkspaceListView({
             isPreparingEdit ||
             isSaving ||
             (isHistory && isHistoryLoading) ||
-            (isSpecification && isSpecificationLoading) ||
+            (isSpecification &&
+              (isSpecificationLoading ||
+                isCheckingSpecCreateAccess ||
+                isSavingSpec ||
+                isCheckingSpecStatus)) ||
             (isStaff &&
               (isAssignmentsLoading ||
                 isEligibleLoading ||
@@ -5136,7 +6471,9 @@ export function PlatformWorkspaceListView({
                     : isStaff
                       ? staffCopy.subtitle
                       : isSpecification
-                        ? specificationCopy.subtitle
+                        ? isCreatingSpecification
+                          ? specificationCopy.create.subtitle
+                          : specificationCopy.subtitle
                         : detailCopy.subtitle}
                 </p>
               </div>

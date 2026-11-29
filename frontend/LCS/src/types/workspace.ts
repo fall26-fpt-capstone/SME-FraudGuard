@@ -132,6 +132,12 @@ export interface WorkspaceSpecificationItem {
   readonly updatedAt: string;
 }
 
+export interface WorkspaceSpecificationCreatePayload {
+  readonly businessSpecification: string;
+  readonly fieldDescriptions: string | null;
+  readonly knownAnomalyConditions: string | null;
+}
+
 export type WorkspaceSpecificationNotFoundReason =
   | "NOT_SUBMITTED"
   | "WORKSPACE_NOT_FOUND"
