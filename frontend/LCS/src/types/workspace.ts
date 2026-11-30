@@ -138,6 +138,11 @@ export interface WorkspaceSpecificationCreatePayload {
   readonly knownAnomalyConditions: string | null;
 }
 
+export interface WorkspaceSpecificationUpdatePayload {
+  readonly version: number;
+  readonly specification: WorkspaceSpecificationCreatePayload;
+}
+
 export type WorkspaceSpecificationNotFoundReason =
   | "NOT_SUBMITTED"
   | "WORKSPACE_NOT_FOUND"

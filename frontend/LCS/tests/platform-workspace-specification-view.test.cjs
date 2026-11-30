@@ -1500,8 +1500,18 @@ test('Edge states & races: generic 404 vs explicit Not Submitted 404, 403 forbid
     'Specification BFF route must preserve GET handler'
   );
   assert.equal(
-    /export\s+async\s+function\s+(PUT|PATCH|DELETE)/.test(specRouteSrc),
+    /export\s+async\s+function\s+POST/.test(specRouteSrc),
+    true,
+    'Specification BFF route must preserve POST handler'
+  );
+  assert.equal(
+    /export\s+async\s+function\s+PUT/.test(specRouteSrc),
+    true,
+    'Specification BFF route must preserve PUT handler'
+  );
+  assert.equal(
+    /export\s+async\s+function\s+(PATCH|DELETE)/.test(specRouteSrc),
     false,
-    'Specification BFF route must not expose PUT/PATCH/DELETE in create scope'
+    'Specification BFF route must not expose PATCH/DELETE'
   );
 });
