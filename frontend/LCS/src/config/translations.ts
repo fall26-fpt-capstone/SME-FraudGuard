@@ -1612,6 +1612,33 @@ const rawTranslations = {
             "accessCheckAfterSaveFailedTitle": "Chưa thể xác minh quyền truy cập doanh nghiệp",
             "accessCheckAfterSaveFailedDesc": "Mất kết nối hoặc máy chủ chưa phản hồi khi kiểm tra quyền truy cập. Bản nháp vẫn được giữ tạm ẩn; bấm Thử lại để kiểm tra lại."
           }
+        },
+        "history": {
+          "openBtn": "Lịch sử đặc tả",
+          "backToSpecBtn": "Quay lại đặc tả nghiệp vụ",
+          "refreshBtn": "Làm mới lịch sử đặc tả",
+          "subtitle": "Lịch sử thay đổi đặc tả nghiệp vụ",
+          "columns": {
+            "event": "Sự kiện",
+            "actor": "Thực hiện bởi",
+            "occurredAt": "Ngày/giờ"
+          },
+          "specVersionLabel": "Phiên bản đặc tả",
+          "specVersionTransition": "{before} → {after}",
+          "clearedEmptyText": "Trống (đã xóa)",
+          "states": {
+            "loadingTitle": "Đang tải lịch sử đặc tả",
+            "loadingDesc": "Đang truy vấn nhật ký thay đổi đặc tả của doanh nghiệp từ máy chủ...",
+            "emptyTitle": "Chưa có lịch sử đặc tả",
+            "emptyDesc": "Doanh nghiệp này hiện chưa ghi nhận lần tạo hoặc cập nhật đặc tả nào trên hệ thống.",
+            "forbiddenTitle": "Không có quyền xem lịch sử đặc tả",
+            "forbiddenDesc": "Máy chủ từ chối quyền xem lịch sử đặc tả của doanh nghiệp này đối với phiên hiện tại.",
+            "notFoundTitle": "Không tìm thấy lịch sử đặc tả",
+            "notFoundDesc": "Hồ sơ doanh nghiệp không tồn tại hoặc hiện không còn được phân công cho bạn.",
+            "errorTitle": "Không thể tải lịch sử đặc tả",
+            "errorDesc": "Mất kết nối hoặc dịch vụ quản lý workspace chưa phản hồi. Vui lòng thử lại.",
+            "retryBtn": "Thử lại"
+          }
         }
       }
     }
@@ -3227,6 +3254,33 @@ const rawTranslations = {
             "saveNotFoundDraftPreserved": "Unable to save the specification. You can copy your entered text or discard the draft.",
             "accessCheckAfterSaveFailedTitle": "Unable to verify enterprise access",
             "accessCheckAfterSaveFailedDesc": "Connection failed or the server did not respond while verifying access. Your draft remains hidden in memory; click Retry to check again."
+          }
+        },
+        "history": {
+          "openBtn": "Specification history",
+          "backToSpecBtn": "Back to specification",
+          "refreshBtn": "Refresh specification history",
+          "subtitle": "Business specification change history",
+          "columns": {
+            "event": "Event",
+            "actor": "Performed by",
+            "occurredAt": "Date/time"
+          },
+          "specVersionLabel": "Specification version",
+          "specVersionTransition": "{before} → {after}",
+          "clearedEmptyText": "Empty (cleared)",
+          "states": {
+            "loadingTitle": "Loading specification history",
+            "loadingDesc": "Requesting specification change events from the server...",
+            "emptyTitle": "No specification history yet",
+            "emptyDesc": "No specification creation or update events have been recorded for this enterprise yet.",
+            "forbiddenTitle": "Permission required to view specification history",
+            "forbiddenDesc": "The server denied access to this enterprise's specification history for your current session.",
+            "notFoundTitle": "Specification history not found",
+            "notFoundDesc": "This enterprise record does not exist or is no longer assigned to you.",
+            "errorTitle": "Unable to load specification history",
+            "errorDesc": "Connection failed or the workspace service did not respond. Please retry.",
+            "retryBtn": "Retry"
           }
         }
       }

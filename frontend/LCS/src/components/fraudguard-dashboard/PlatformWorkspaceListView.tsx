@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -71,6 +71,7 @@ import {
   fetchWorkspaceHistory,
   fetchWorkspacePage,
   fetchWorkspaceSpecification,
+  fetchWorkspaceSpecificationHistory,
   fetchWorkspaceStaffAssignments,
   removeWorkspaceStaff,
   updateWorkspaceMetadata,
@@ -109,6 +110,11 @@ export interface PlatformWorkspaceListViewProps {
     payload: WorkspaceSpecificationUpdatePayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceSpecificationItem>;
+  readonly loadSpecificationHistory?: (
+    workspaceId: string,
+    query: WorkspaceHistoryQuery,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceHistoryPageResponse>;
   readonly loadHistory?: (
     workspaceId: string,
     query: WorkspaceHistoryQuery,
@@ -151,7 +157,13 @@ type DetailModalStatus =
   | "not_found"
   | "error";
 
-type ModalPanelMode = "view" | "edit" | "history" | "staff" | "specification";
+type ModalPanelMode =
+  | "view"
+  | "edit"
+  | "history"
+  | "staff"
+  | "specification"
+  | "specification_history";
 
 type SpecificationPanelStatus =
   | "loading"
@@ -378,6 +390,7 @@ export interface DescribedWorkspaceHistoryEvent {
     readonly staffLoginName?: string;
   };
   readonly specBlocks?: readonly FormattedSpecBlock[];
+  readonly specVersionText?: string;
   readonly hasLongChangeText: boolean;
 }
 
@@ -389,6 +402,12 @@ function asPlainObject(value: unknown): Record<string, unknown> | null {
 
 function normalizeOptionalText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function readNonNegativeInt(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : null;
 }
 
 export function describeWorkspaceHistoryEvent(
@@ -512,21 +531,23 @@ export function describeWorkspaceHistoryEvent(
 
   if (event.action === "SPECIFICATION_CREATED") {
     const specBlocks: FormattedSpecBlock[] = [];
+    const createdVersion = details ? readNonNegativeInt(details.version) : null;
     if (details) {
       for (const fieldDef of specFieldDefs) {
         const val = normalizeOptionalText(details[fieldDef.key]);
-        if (val || fieldDef.key === "businessSpecification") {
-          specBlocks.push({
-            label: fieldDef.label,
-            after: val || null,
-          });
-        }
+        specBlocks.push({
+          label: fieldDef.label,
+          after: val || null,
+        });
       }
     }
     return {
       title: historyCopy.actions.specificationCreated,
       summaryLines: [historyCopy.summaries.specCreatedSummary],
       ...(specBlocks.length > 0 ? { specBlocks } : {}),
+      ...(createdVersion !== null
+        ? { specVersionText: String(createdVersion) }
+        : {}),
       hasLongChangeText: specBlocks.length > 0,
     };
   }
@@ -536,27 +557,43 @@ export function describeWorkspaceHistoryEvent(
     const afterObj = asPlainObject(details?.after);
     const changedLabels: string[] = [];
     const specBlocks: FormattedSpecBlock[] = [];
+    const beforeVersion = beforeObj ? readNonNegativeInt(beforeObj.version) : null;
+    const afterVersion = afterObj ? readNonNegativeInt(afterObj.version) : null;
+    const specVersionText =
+      beforeVersion !== null && afterVersion !== null
+        ? detailCopy.specification.history.specVersionTransition
+            .replace("{before}", String(beforeVersion))
+            .replace("{after}", String(afterVersion))
+        : afterVersion !== null
+          ? String(afterVersion)
+          : undefined;
+
+    const rawString = (v: unknown): string => (typeof v === "string" ? v : "");
 
     if (beforeObj && afterObj) {
       for (const fieldDef of specFieldDefs) {
-        const beforeVal = normalizeOptionalText(beforeObj[fieldDef.key]);
-        const afterVal = normalizeOptionalText(afterObj[fieldDef.key]);
-        if (beforeVal !== afterVal) {
+        const rawBefore = rawString(beforeObj[fieldDef.key]);
+        const rawAfter = rawString(afterObj[fieldDef.key]);
+        const beforeTrim = rawBefore.trim();
+        const afterTrim = rawAfter.trim();
+        // Compare BE strings verbatim so whitespace-only edits still count; trim only picks the "Empty" label.
+        if (rawBefore !== rawAfter) {
           changedLabels.push(fieldDef.label);
           specBlocks.push({
             label: fieldDef.label,
-            before: beforeVal || null,
-            after: afterVal || null,
+            before: beforeTrim ? rawBefore : null,
+            after: afterTrim ? rawAfter : null,
           });
         }
       }
     } else if (afterObj) {
       for (const fieldDef of specFieldDefs) {
-        const afterVal = normalizeOptionalText(afterObj[fieldDef.key]);
-        if (afterVal) {
+        const rawAfter = rawString(afterObj[fieldDef.key]);
+        const afterTrim = rawAfter.trim();
+        if (afterTrim) {
           specBlocks.push({
             label: fieldDef.label,
-            after: afterVal,
+            after: rawAfter,
           });
         }
       }
@@ -574,6 +611,7 @@ export function describeWorkspaceHistoryEvent(
       title: historyCopy.actions.specificationUpdated,
       summaryLines: [summaryLine],
       ...(specBlocks.length > 0 ? { specBlocks } : {}),
+      ...(specVersionText !== undefined ? { specVersionText } : {}),
       hasLongChangeText: specBlocks.length > 0,
     };
   }
@@ -670,6 +708,7 @@ export function PlatformWorkspaceListView({
   loadSpecification = fetchWorkspaceSpecification,
   createSpecification = createWorkspaceSpecification,
   saveSpecification = updateWorkspaceSpecification,
+  loadSpecificationHistory = fetchWorkspaceSpecificationHistory,
   loadHistory = fetchWorkspaceHistory,
   loadStaffAssignments = fetchWorkspaceStaffAssignments,
   loadEligibleStaff = fetchWorkspaceEligibleStaff,
@@ -764,6 +803,18 @@ export function PlatformWorkspaceListView({
     useState<WorkspaceSpecificationItem | null>(null);
   const [isSavingSpec, setIsSavingSpec] = useState(false);
   const [isCheckingSpecStatus, setIsCheckingSpecStatus] = useState(false);
+  const [specHistoryQuery, setSpecHistoryQuery] =
+    useState<NormalizedWorkspaceHistoryQuery>({
+      page: 0,
+      size: DEFAULT_WORKSPACE_PAGE_SIZE,
+    });
+  const [specHistoryState, setSpecHistoryState] = useState<HistoryPanelState>({
+    status: "loading",
+    pageData: null,
+  });
+  const [expandedSpecHistoryIds, setExpandedSpecHistoryIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
 
   const [assignmentsQuery, setAssignmentsQuery] =
     useState<NormalizedWorkspaceStaffAssignmentsQuery>({
@@ -827,6 +878,8 @@ export function PlatformWorkspaceListView({
   const specEditorRef = useRef<SpecificationEditorState | null>(null);
   const isSavingSpecRef = useRef(false);
   const isCheckingSpecStatusRef = useRef(false);
+  const specHistoryRequestSeqRef = useRef(0);
+  const specHistoryAbortRef = useRef<AbortController | null>(null);
   const historyRequestSeqRef = useRef(0);
   const historyAbortRef = useRef<AbortController | null>(null);
   const assignmentsRequestSeqRef = useRef(0);
@@ -862,6 +915,7 @@ export function PlatformWorkspaceListView({
     loadSpecification,
     createSpecification,
     saveSpecification,
+    loadSpecificationHistory,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -881,6 +935,7 @@ export function PlatformWorkspaceListView({
     loadSpecification,
     createSpecification,
     saveSpecification,
+    loadSpecificationHistory,
     loadHistory,
     loadStaffAssignments,
     loadEligibleStaff,
@@ -922,6 +977,9 @@ export function PlatformWorkspaceListView({
     specCheckAbortRef.current?.abort();
     specCheckAbortRef.current = null;
     specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
     historyAbortRef.current?.abort();
@@ -979,6 +1037,9 @@ export function PlatformWorkspaceListView({
     setConflictExistingSpec(null);
     setIsSavingSpec(false);
     setIsCheckingSpecStatus(false);
+    setSpecHistoryQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
+    setSpecHistoryState({ status: "loading", pageData: null });
+    setExpandedSpecHistoryIds(new Set());
     setAssignmentsQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
     setAssignmentsState({ status: "loading", pageData: null });
     setEligibleSearchInput("");
@@ -1015,6 +1076,7 @@ export function PlatformWorkspaceListView({
       specificationAbortRef.current?.abort();
       specSaveAbortRef.current?.abort();
       specCheckAbortRef.current?.abort();
+      specHistoryAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -1026,6 +1088,7 @@ export function PlatformWorkspaceListView({
       specificationRequestSeqRef.current += 1;
       specSaveRequestSeqRef.current += 1;
       specCheckRequestSeqRef.current += 1;
+      specHistoryRequestSeqRef.current += 1;
       historyRequestSeqRef.current += 1;
       assignmentsRequestSeqRef.current += 1;
       eligibleRequestSeqRef.current += 1;
@@ -1294,6 +1357,91 @@ export function PlatformWorkspaceListView({
     [triggerAuthRedirect],
   );
 
+  const executeSpecHistoryLoad = useCallback(
+    async (
+      workspaceId: string,
+      targetQuery: NormalizedWorkspaceHistoryQuery,
+    ) => {
+      specHistoryAbortRef.current?.abort();
+      const controller = new AbortController();
+      specHistoryAbortRef.current = controller;
+      const reqId = specHistoryRequestSeqRef.current + 1;
+      specHistoryRequestSeqRef.current = reqId;
+
+      setExpandedSpecHistoryIds(new Set());
+      setSpecHistoryState({
+        status: "loading",
+        pageData: null,
+      });
+
+      try {
+        const result =
+          await latestHandlersRef.current.loadSpecificationHistory(
+            workspaceId,
+            targetQuery,
+            { signal: controller.signal },
+          );
+        if (
+          specHistoryRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (
+          result.items.length === 0 &&
+          result.totalElements > 0 &&
+          result.totalPages > 0 &&
+          targetQuery.page >= result.totalPages
+        ) {
+          const clampedQuery = {
+            page: Math.max(0, result.totalPages - 1),
+            size: targetQuery.size,
+          };
+          setSpecHistoryQuery(clampedQuery);
+          void executeSpecHistoryLoad(workspaceId, clampedQuery);
+          return;
+        }
+        setSpecHistoryState({
+          status: "ready",
+          pageData: result,
+        });
+      } catch (err) {
+        if (
+          isAbortError(err) ||
+          specHistoryRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (isWorkspaceError(err)) {
+          if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+            triggerAuthRedirect(err.code);
+            return;
+          }
+          if (err.code === "FORBIDDEN") {
+            loadedDetailRef.current = null;
+            setExpandedSpecHistoryIds(new Set());
+            setSpecificationState({ status: "forbidden", item: null });
+            setSpecHistoryState({ status: "forbidden", pageData: null });
+            return;
+          }
+          if (err.code === "NOT_FOUND") {
+            loadedDetailRef.current = null;
+            setExpandedSpecHistoryIds(new Set());
+            setSpecificationState({ status: "workspace_not_found", item: null });
+            setSpecHistoryState({ status: "not_found", pageData: null });
+            return;
+          }
+        }
+        setExpandedSpecHistoryIds(new Set());
+        setSpecHistoryState({ status: "error", pageData: null });
+      }
+    },
+    [triggerAuthRedirect],
+  );
+
   const executeSpecificationLoad = useCallback(
     async (workspaceId: string) => {
       specificationAbortRef.current?.abort();
@@ -1429,6 +1577,9 @@ export function PlatformWorkspaceListView({
     specCheckAbortRef.current?.abort();
     specCheckAbortRef.current = null;
     specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
     specEditorRef.current = null;
@@ -1471,6 +1622,9 @@ export function PlatformWorkspaceListView({
       specCheckAbortRef.current?.abort();
       specCheckAbortRef.current = null;
       specCheckRequestSeqRef.current += 1;
+      specHistoryAbortRef.current?.abort();
+      specHistoryAbortRef.current = null;
+      specHistoryRequestSeqRef.current += 1;
       specificationAbortRef.current?.abort();
       specificationAbortRef.current = null;
       specificationRequestSeqRef.current += 1;
@@ -1492,6 +1646,9 @@ export function PlatformWorkspaceListView({
       setConflictExistingSpec(null);
       setIsSavingSpec(false);
       setIsCheckingSpecStatus(false);
+      setSpecHistoryQuery({ page: 0, size: DEFAULT_WORKSPACE_PAGE_SIZE });
+      setSpecHistoryState({ status: "loading", pageData: null });
+      setExpandedSpecHistoryIds(new Set());
       setSpecificationState({
         status: nextStatus === "forbidden" ? "forbidden" : "workspace_not_found",
         item: null,
@@ -2008,6 +2165,9 @@ export function PlatformWorkspaceListView({
         status: "ready",
         item: saved,
       });
+      setSpecHistoryQuery((prev) => ({ page: 0, size: prev.size }));
+      setSpecHistoryState({ status: "loading", pageData: null });
+      setExpandedSpecHistoryIds(new Set());
       setSpecViewNotice(
         isEditMode
           ? latestHandlersRef.current.specificationCopy.edit.notices
@@ -2490,6 +2650,9 @@ export function PlatformWorkspaceListView({
     specCheckAbortRef.current?.abort();
     specCheckAbortRef.current = null;
     specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
     removeAbortRef.current?.abort();
@@ -2529,6 +2692,9 @@ export function PlatformWorkspaceListView({
     specCheckAbortRef.current?.abort();
     specCheckAbortRef.current = null;
     specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
     historyAbortRef.current?.abort();
@@ -2953,6 +3119,9 @@ export function PlatformWorkspaceListView({
     specCheckAbortRef.current?.abort();
     specCheckAbortRef.current = null;
     specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
     removeAbortRef.current?.abort();
@@ -3969,6 +4138,95 @@ export function PlatformWorkspaceListView({
     });
   };
 
+  const handleOpenSpecificationHistory = () => {
+    if (
+      isAdminViewer ||
+      !detailState.open ||
+      modalModeRef.current !== "specification" ||
+      isSavingSpecRef.current
+    ) {
+      return;
+    }
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    isCheckingSpecStatusRef.current = false;
+    setIsCheckingSpecStatus(false);
+
+    const nextQuery: NormalizedWorkspaceHistoryQuery = {
+      page: 0,
+      size: specHistoryQuery.size,
+    };
+    modalModeRef.current = "specification_history";
+    setModalMode("specification_history");
+    setSpecHistoryQuery(nextQuery);
+    setExpandedSpecHistoryIds(new Set());
+    setSpecHistoryState({ status: "loading", pageData: null });
+    void executeSpecHistoryLoad(detailState.workspaceId, nextQuery);
+  };
+
+  const handleBackFromSpecificationHistory = () => {
+    if (!detailState.open) {
+      return;
+    }
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
+    setExpandedSpecHistoryIds(new Set());
+    modalModeRef.current = "specification";
+    setModalMode("specification");
+  };
+
+  const handleSpecHistoryPageChange = (nextZeroBasedPage: number) => {
+    if (
+      !detailState.open ||
+      nextZeroBasedPage < 0 ||
+      nextZeroBasedPage === specHistoryQuery.page
+    ) {
+      return;
+    }
+    const nextQuery = {
+      page: nextZeroBasedPage,
+      size: specHistoryQuery.size,
+    };
+    setSpecHistoryQuery(nextQuery);
+    void executeSpecHistoryLoad(detailState.workspaceId, nextQuery);
+  };
+
+  const handleSpecHistoryPageSizeChange = (nextSize: number) => {
+    if (!detailState.open) {
+      return;
+    }
+    const nextQuery = {
+      page: 0,
+      size: nextSize,
+    };
+    setSpecHistoryQuery(nextQuery);
+    void executeSpecHistoryLoad(detailState.workspaceId, nextQuery);
+  };
+
+  const handleRetryOrRefreshSpecHistory = () => {
+    if (!detailState.open) {
+      return;
+    }
+    void executeSpecHistoryLoad(detailState.workspaceId, specHistoryQuery);
+  };
+
+  const toggleSpecHistoryItemExpanded = (eventId: string) => {
+    setExpandedSpecHistoryIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(eventId)) {
+        next.delete(eventId);
+      } else {
+        next.add(eventId);
+      }
+      return next;
+    });
+  };
+
   const mapMetadataFieldMessage = useCallback(
     (code: WorkspaceMetadataValidationCode): string => {
       const errs = latestHandlersRef.current.editCopy.errors;
@@ -4473,6 +4731,7 @@ export function PlatformWorkspaceListView({
       specificationAbortRef.current?.abort();
       specSaveAbortRef.current?.abort();
       specCheckAbortRef.current?.abort();
+      specHistoryAbortRef.current?.abort();
       historyAbortRef.current?.abort();
       assignmentsAbortRef.current?.abort();
       eligibleAbortRef.current?.abort();
@@ -4669,6 +4928,51 @@ export function PlatformWorkspaceListView({
       .replace("{totalPages}", String(Math.max(1, historyPageData.totalPages)));
     return `${showing} · ${pagePart}`;
   }, [copy.pagination.pageStatus, historyCopy.showingRange, historyPageData]);
+
+  const specHistoryPageData = specHistoryState.pageData;
+  const specHistoryTotalElements = specHistoryPageData?.totalElements ?? 0;
+  const specHistoryTotalPages = specHistoryPageData?.totalPages ?? 0;
+  const currentSpecHistoryPage =
+    specHistoryPageData?.page ?? specHistoryQuery.page;
+  const currentSpecHistorySize =
+    specHistoryPageData?.size ?? specHistoryQuery.size;
+  const isSpecHistoryLoading = specHistoryState.status === "loading";
+
+  const specHistoryPaginationTokens = useMemo(
+    () => buildPaginationTokens(currentSpecHistoryPage, specHistoryTotalPages),
+    [currentSpecHistoryPage, specHistoryTotalPages],
+  );
+
+  const specHistoryRangeText = useMemo(() => {
+    if (
+      !specHistoryPageData ||
+      specHistoryPageData.totalElements === 0 ||
+      specHistoryPageData.items.length === 0
+    ) {
+      return "";
+    }
+    const from = specHistoryPageData.page * specHistoryPageData.size + 1;
+    const to = Math.min(
+      specHistoryPageData.page * specHistoryPageData.size +
+        specHistoryPageData.items.length,
+      specHistoryPageData.totalElements,
+    );
+    const showing = historyCopy.showingRange
+      .replace("{from}", String(from))
+      .replace("{to}", String(to))
+      .replace("{total}", String(specHistoryPageData.totalElements));
+    const pagePart = copy.pagination.pageStatus
+      .replace("{page}", String(specHistoryPageData.page + 1))
+      .replace(
+        "{totalPages}",
+        String(Math.max(1, specHistoryPageData.totalPages)),
+      );
+    return `${showing} · ${pagePart}`;
+  }, [
+    copy.pagination.pageStatus,
+    historyCopy.showingRange,
+    specHistoryPageData,
+  ]);
 
   const assignmentsPageData = assignmentsState.pageData;
   const assignmentsTotalElements = assignmentsPageData?.totalElements ?? 0;
@@ -5600,6 +5904,19 @@ export function PlatformWorkspaceListView({
           >
             {detailCopy.closeBtn}
           </button>
+          {!isAdminViewer &&
+            specificationState.status !== "forbidden" &&
+            specificationState.status !== "workspace_not_found" && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleOpenSpecificationHistory}
+                disabled={isSpecificationLoading || isCheckingSpecCreateAccess}
+              >
+                <History size={14} aria-hidden="true" />
+                <span>{specificationCopy.history.openBtn}</span>
+              </button>
+            )}
           {!isAdminViewer && specItem && (
             <button
               type="button"
@@ -5611,6 +5928,443 @@ export function PlatformWorkspaceListView({
               <span>{editCopy.editBtn}</span>
             </button>
           )}
+        </div>
+      </>
+    );
+  };
+
+  const renderSpecificationHistoryMode = () => {
+    const specHistoryCopy = specificationCopy.history;
+    const specHistoryItems =
+      specHistoryState.status === "ready" && specHistoryPageData
+        ? specHistoryPageData.items
+        : [];
+
+    return (
+      <>
+        <div
+          className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
+        >
+          <div className={styles.workspaceHistoryToolbar}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={handleBackFromSpecificationHistory}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>{specHistoryCopy.backToSpecBtn}</span>
+            </button>
+
+            <div className={styles.workspaceHistoryMetaGroup}>
+              {specHistoryState.status === "ready" && specHistoryPageData && (
+                <span className={styles.tabCount}>
+                  {historyCopy.totalBadge.replace(
+                    "{count}",
+                    String(specHistoryTotalElements),
+                  )}
+                </span>
+              )}
+              <select
+                className={styles.control}
+                aria-label={historyCopy.pageSizeAria}
+                value={currentSpecHistorySize}
+                onChange={(e) =>
+                  handleSpecHistoryPageSizeChange(Number(e.target.value))
+                }
+                disabled={isSpecHistoryLoading}
+              >
+                {PAGE_SIZE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt} {historyCopy.perPageSuffix}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={styles.button}
+                onClick={handleRetryOrRefreshSpecHistory}
+                disabled={isSpecHistoryLoading}
+                aria-busy={isSpecHistoryLoading}
+                aria-label={specHistoryCopy.refreshBtn}
+                title={specHistoryCopy.refreshBtn}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {isSpecHistoryLoading && (
+            <div
+              className={styles.workspaceStateBox}
+              role="status"
+              aria-live="polite"
+            >
+              <strong className={styles.workspaceStateTitle}>
+                {specHistoryCopy.states.loadingTitle}
+              </strong>
+              <span className={styles.workspaceStateDesc}>
+                {specHistoryCopy.states.loadingDesc}
+              </span>
+            </div>
+          )}
+
+          {specHistoryState.status === "forbidden" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <ShieldAlert
+                size={22}
+                color="var(--high-text)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specHistoryCopy.states.forbiddenTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specHistoryCopy.states.forbiddenDesc}
+              </p>
+            </div>
+          )}
+
+          {specHistoryState.status === "not_found" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <AlertCircle
+                size={22}
+                color="var(--security-orange)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specHistoryCopy.states.notFoundTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specHistoryCopy.states.notFoundDesc}
+              </p>
+            </div>
+          )}
+
+          {specHistoryState.status === "error" && (
+            <div className={styles.workspaceStateBox} role="alert">
+              <AlertCircle
+                size={22}
+                color="var(--critical-text)"
+                aria-hidden="true"
+              />
+              <h3 className={styles.workspaceStateTitle}>
+                {specHistoryCopy.states.errorTitle}
+              </h3>
+              <p className={styles.workspaceStateDesc}>
+                {specHistoryCopy.states.errorDesc}
+              </p>
+              <div className={styles.workspaceStateActions}>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={handleRetryOrRefreshSpecHistory}
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  <span>{specHistoryCopy.states.retryBtn}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {specHistoryState.status === "ready" && specHistoryItems.length === 0 && (
+            <div className={styles.workspaceStateBox}>
+              <strong className={styles.workspaceStateTitle}>
+                {specHistoryCopy.states.emptyTitle}
+              </strong>
+              <span className={styles.workspaceStateDesc}>
+                {specHistoryCopy.states.emptyDesc}
+              </span>
+            </div>
+          )}
+
+          {specHistoryState.status === "ready" && specHistoryItems.length > 0 && (
+            <div
+              className={`${styles.tableScroll} ${styles.workspaceSpecHistoryTableWrap}`}
+            >
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">{specHistoryCopy.columns.event}</th>
+                    <th scope="col">{specHistoryCopy.columns.actor}</th>
+                    <th scope="col">{specHistoryCopy.columns.occurredAt}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {specHistoryItems.map((eventItem) => {
+                    const described = describeWorkspaceHistoryEvent(
+                      eventItem,
+                      detailCopy,
+                    );
+                    const isExpanded = expandedSpecHistoryIds.has(eventItem.id);
+                    const detailRowId = `spec-history-detail-${eventItem.id}`;
+
+                    return (
+                      <Fragment key={eventItem.id}>
+                        <tr>
+                          <td className={styles.workspaceSpecHistoryEventCell}>
+                            <div
+                              className={styles.workspaceSpecHistoryEventStack}
+                            >
+                              <strong
+                                className={styles.workspaceHistoryActionTitle}
+                              >
+                                {described.title}
+                              </strong>
+                              <ul className={styles.workspaceHistorySummaryList}>
+                                {described.summaryLines.map((line, idx) => (
+                                  <li
+                                    key={idx}
+                                    className={
+                                      !isExpanded && described.hasLongChangeText
+                                        ? styles.workspaceHistorySummaryClamp
+                                        : styles.workspaceHistorySummaryLine
+                                    }
+                                  >
+                                    {line}
+                                  </li>
+                                ))}
+                              </ul>
+                              <button
+                                type="button"
+                                className={styles.workspaceHistoryToggleBtn}
+                                aria-expanded={isExpanded}
+                                aria-controls={detailRowId}
+                                onClick={() =>
+                                  toggleSpecHistoryItemExpanded(eventItem.id)
+                                }
+                              >
+                                <span>
+                                  {isExpanded
+                                    ? historyCopy.collapseBtn
+                                    : historyCopy.expandBtn}
+                                </span>
+                                {isExpanded ? (
+                                  <ChevronUp size={14} aria-hidden="true" />
+                                ) : (
+                                  <ChevronDown size={14} aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
+                          </td>
+                          <td className={styles.workspaceSpecHistoryActorCell}>
+                            <code className={styles.workspaceKeyCode}>
+                              {eventItem.actorId}
+                            </code>
+                          </td>
+                          <td className={styles.workspaceSpecHistoryTimeCell}>
+                            {formatWorkspaceTimestamp(
+                              eventItem.occurredAt,
+                              language,
+                              copy.emptyValue,
+                            )}
+                          </td>
+                        </tr>
+
+                        {isExpanded && (
+                          <tr
+                            id={detailRowId}
+                            className={styles.workspaceSpecHistoryDetailRow}
+                          >
+                            <td
+                              colSpan={3}
+                              className={styles.workspaceSpecHistoryDetailCell}
+                            >
+                              <div className={styles.workspaceHistoryDetailBox}>
+                                {described.specVersionText !== undefined && (
+                                  <div
+                                    className={styles.workspaceHistoryMetaRow}
+                                  >
+                                    <span
+                                      className={
+                                        styles.workspaceHistoryMetaLabel
+                                      }
+                                    >
+                                      {specHistoryCopy.specVersionLabel}:
+                                    </span>
+                                    <span
+                                      className={styles.workspaceTimestampValue}
+                                    >
+                                      {described.specVersionText}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {described.specBlocks &&
+                                  described.specBlocks.map((block, bIdx) => (
+                                    <div
+                                      key={bIdx}
+                                      className={
+                                        styles.workspaceHistorySpecSection
+                                      }
+                                    >
+                                      <strong
+                                        className={
+                                          styles.workspaceHistorySpecLabel
+                                        }
+                                      >
+                                        {block.label}
+                                      </strong>
+                                      {block.before !== undefined ? (
+                                        <div
+                                          className={
+                                            styles.workspaceHistorySpecDiffGrid
+                                          }
+                                        >
+                                          <div
+                                            className={
+                                              styles.workspaceHistorySpecPane
+                                            }
+                                          >
+                                            <span
+                                              className={
+                                                styles.workspaceHistoryMetaLabel
+                                              }
+                                            >
+                                              {
+                                                historyCopy.specFields
+                                                  .beforeLabel
+                                              }
+                                            </span>
+                                            <p
+                                              className={`${styles.workspaceHistorySpecText} ${
+                                                !block.before ? styles.muted : ""
+                                              }`}
+                                            >
+                                              {block.before ||
+                                                historyCopy.specFields.emptyText}
+                                            </p>
+                                          </div>
+                                          <div
+                                            className={
+                                              styles.workspaceHistorySpecPane
+                                            }
+                                          >
+                                            <span
+                                              className={
+                                                styles.workspaceHistoryMetaLabel
+                                              }
+                                            >
+                                              {
+                                                historyCopy.specFields
+                                                  .afterLabel
+                                              }
+                                            </span>
+                                            <p
+                                              className={`${styles.workspaceHistorySpecText} ${
+                                                !block.after ? styles.muted : ""
+                                              }`}
+                                            >
+                                              {block.after ||
+                                                (block.before
+                                                  ? specHistoryCopy.clearedEmptyText
+                                                  : historyCopy.specFields
+                                                      .emptyText)}
+                                            </p>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <p
+                                          className={`${styles.workspaceHistorySpecText} ${
+                                            !block.after ? styles.muted : ""
+                                          }`}
+                                        >
+                                          {block.after ||
+                                            historyCopy.specFields.emptyText}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ))}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {specHistoryState.status === "ready" && specHistoryTotalElements > 0 && (
+            <div
+              className={`${styles.pagination} ${styles.workspaceHistoryPagination}`}
+            >
+              <span className={styles.paginationInfo}>
+                {specHistoryRangeText}
+              </span>
+              <div className={styles.paginationControls}>
+                <button
+                  type="button"
+                  className={styles.paginationBtn}
+                  onClick={() =>
+                    handleSpecHistoryPageChange(currentSpecHistoryPage - 1)
+                  }
+                  disabled={isSpecHistoryLoading || currentSpecHistoryPage <= 0}
+                >
+                  {copy.pagination.previous}
+                </button>
+
+                {specHistoryPaginationTokens.map((token) =>
+                  typeof token === "number" ? (
+                    <button
+                      key={token}
+                      type="button"
+                      className={`${styles.paginationBtn} ${
+                        token === currentSpecHistoryPage
+                          ? styles.paginationBtnActive
+                          : ""
+                      }`}
+                      aria-label={copy.pagination.goToPageAria.replace(
+                        "{page}",
+                        String(token + 1),
+                      )}
+                      aria-current={
+                        token === currentSpecHistoryPage ? "page" : undefined
+                      }
+                      onClick={() => handleSpecHistoryPageChange(token)}
+                      disabled={isSpecHistoryLoading}
+                    >
+                      {token + 1}
+                    </button>
+                  ) : (
+                    <span
+                      key={token}
+                      className={styles.workspacePaginationEllipsis}
+                      aria-hidden="true"
+                    >
+                      ...
+                    </span>
+                  ),
+                )}
+
+                <button
+                  type="button"
+                  className={styles.paginationBtn}
+                  onClick={() =>
+                    handleSpecHistoryPageChange(currentSpecHistoryPage + 1)
+                  }
+                  disabled={
+                    isSpecHistoryLoading ||
+                    specHistoryTotalPages === 0 ||
+                    currentSpecHistoryPage + 1 >= specHistoryTotalPages
+                  }
+                >
+                  {copy.pagination.next}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.onboardingModalFooter}>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            onClick={handleCloseDetail}
+          >
+            {detailCopy.closeBtn}
+          </button>
         </div>
       </>
     );
@@ -6805,6 +7559,7 @@ export function PlatformWorkspaceListView({
     const isHistory = modalMode === "history";
     const isStaff = modalMode === "staff";
     const isSpecification = modalMode === "specification";
+    const isSpecificationHistory = modalMode === "specification_history";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -6835,6 +7590,7 @@ export function PlatformWorkspaceListView({
             isPreparingEdit ||
             isSaving ||
             (isHistory && isHistoryLoading) ||
+            (isSpecificationHistory && isSpecHistoryLoading) ||
             (isSpecification &&
               (isSpecificationLoading ||
                 isCheckingSpecCreateAccess ||
@@ -6868,13 +7624,15 @@ export function PlatformWorkspaceListView({
                     ? historyCopy.subtitle
                     : isStaff
                       ? staffCopy.subtitle
-                      : isSpecification
-                        ? specEditorState
-                          ? specEditorState.mode === "edit"
-                            ? specificationCopy.edit.subtitle
-                            : specificationCopy.create.subtitle
-                          : specificationCopy.subtitle
-                        : detailCopy.subtitle}
+                      : isSpecificationHistory
+                        ? specificationCopy.history.subtitle
+                        : isSpecification
+                          ? specEditorState
+                            ? specEditorState.mode === "edit"
+                              ? specificationCopy.edit.subtitle
+                              : specificationCopy.create.subtitle
+                            : specificationCopy.subtitle
+                          : detailCopy.subtitle}
                 </p>
               </div>
             </div>
@@ -6892,6 +7650,8 @@ export function PlatformWorkspaceListView({
             renderHistoryMode()
           ) : isStaff ? (
             renderStaffMode()
+          ) : isSpecificationHistory ? (
+            renderSpecificationHistoryMode()
           ) : isSpecification ? (
             renderSpecificationMode()
           ) : isEditing &&
