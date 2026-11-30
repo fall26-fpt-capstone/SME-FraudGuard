@@ -2,6 +2,7 @@
 
 import { PlatformHealthOverview } from "../fraudguard-dashboard/PlatformHealthOverview";
 import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorkspaceListView";
+import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -888,6 +889,11 @@ export function AuthenticatedWorkspaceContent({
           ) : session.account.role === "IMPLEMENTATION_STAFF" && activeNavItem === "projects" ? (
             <PlatformWorkspaceListView
               viewerRole="IMPLEMENTATION_STAFF"
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : session.account.role === "SME_ADMIN" && activeNavItem === "members" ? (
+            <EnterpriseMembersView
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />

@@ -1260,7 +1260,7 @@ export interface HandleWorkspaceStaffRemoveBridgeOptions
   readonly staffId: string;
 }
 
-async function executeAuthenticatedWorkspaceUpstreamGet(
+export async function executeAuthenticatedWorkspaceUpstreamGet(
   options: HandleWorkspaceBridgeOptions,
   resolveUpstreamPath: (parsedUrl: URL) =>
     | { readonly ok: true; readonly path: string }
@@ -2233,7 +2233,7 @@ function isAbortError(err: unknown): boolean {
   );
 }
 
-async function fetchWorkspaceBridgeJson(
+export async function fetchWorkspaceBridgeJson(
   url: string,
   options?: {
     readonly method?: "GET" | "PUT" | "POST" | "DELETE";
