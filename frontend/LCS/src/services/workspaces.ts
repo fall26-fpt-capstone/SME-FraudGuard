@@ -21,6 +21,7 @@ import type {
   WorkspaceSpecificationCreatePayload,
   WorkspaceSpecificationItem,
   WorkspaceSpecificationNotFoundReason,
+  WorkspaceSpecificationUpdatePayload,
   WorkspaceStaffAssignmentItem,
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
@@ -70,6 +71,11 @@ const ALLOWED_SPECIFICATION_CREATE_KEYS = new Set([
   "businessSpecification",
   "fieldDescriptions",
   "knownAnomalyConditions",
+]);
+
+const ALLOWED_SPECIFICATION_UPDATE_KEYS = new Set([
+  "version",
+  "specification",
 ]);
 
 export class WorkspaceServiceError extends Error {
@@ -356,6 +362,92 @@ export function validateWorkspaceSpecificationCreateInput(input: {
       businessSpecification,
       fieldDescriptions,
       knownAnomalyConditions,
+    },
+  };
+}
+
+export type WorkspaceSpecificationUpdateField =
+  | "version"
+  | "specification"
+  | WorkspaceSpecificationField;
+
+export type WorkspaceSpecificationUpdateValidationCode =
+  | "INVALID_VERSION"
+  | "INVALID_SPECIFICATION_OBJECT"
+  | "UNKNOWN_SPECIFICATION_PROPERTY"
+  | WorkspaceSpecificationValidationCode;
+
+export type WorkspaceSpecificationUpdateValidationResult =
+  | { readonly ok: true; readonly payload: WorkspaceSpecificationUpdatePayload }
+  | {
+      readonly ok: false;
+      readonly field: WorkspaceSpecificationUpdateField;
+      readonly code: WorkspaceSpecificationUpdateValidationCode;
+      readonly fieldErrors: Partial<
+        Record<
+          WorkspaceSpecificationUpdateField,
+          WorkspaceSpecificationUpdateValidationCode
+        >
+      >;
+    };
+
+export function validateWorkspaceSpecificationUpdateInput(input: {
+  readonly version: unknown;
+  readonly specification: unknown;
+}): WorkspaceSpecificationUpdateValidationResult {
+  const version = input.version;
+  if (
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 0
+  ) {
+    return {
+      ok: false,
+      field: "version",
+      code: "INVALID_VERSION",
+      fieldErrors: { version: "INVALID_VERSION" },
+    };
+  }
+
+  if (
+    !input.specification ||
+    typeof input.specification !== "object" ||
+    Array.isArray(input.specification)
+  ) {
+    return {
+      ok: false,
+      field: "specification",
+      code: "INVALID_SPECIFICATION_OBJECT",
+      fieldErrors: { specification: "INVALID_SPECIFICATION_OBJECT" },
+    };
+  }
+
+  const rawSpec = input.specification as Record<string, unknown>;
+  for (const key of Object.keys(rawSpec)) {
+    if (!ALLOWED_SPECIFICATION_CREATE_KEYS.has(key)) {
+      return {
+        ok: false,
+        field: "specification",
+        code: "UNKNOWN_SPECIFICATION_PROPERTY",
+        fieldErrors: { specification: "UNKNOWN_SPECIFICATION_PROPERTY" },
+      };
+    }
+  }
+
+  const innerValidated = validateWorkspaceSpecificationCreateInput({
+    businessSpecification: rawSpec.businessSpecification,
+    fieldDescriptions: rawSpec.fieldDescriptions,
+    knownAnomalyConditions: rawSpec.knownAnomalyConditions,
+  });
+  if (!innerValidated.ok) {
+    return innerValidated;
+  }
+
+  return {
+    ok: true,
+    payload: {
+      version,
+      specification: innerValidated.payload,
     },
   };
 }
@@ -1464,6 +1556,151 @@ export async function handleWorkspaceSpecificationCreateBridgeRequest(
   };
 }
 
+export async function handleWorkspaceSpecificationUpdateBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, requestUrl, headers, readBodyText } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "PUT") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  const contentType = headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "JSON request body is required.",
+    );
+  }
+
+  let parsedBody: Record<string, unknown>;
+  try {
+    const rawText = await readBodyText();
+    const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "Invalid JSON payload.",
+      );
+    }
+    parsedBody = candidate as Record<string, unknown>;
+  } catch {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Malformed JSON payload.",
+    );
+  }
+
+  for (const key of Object.keys(parsedBody)) {
+    if (!ALLOWED_SPECIFICATION_UPDATE_KEYS.has(key)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "UNKNOWN_SPECIFICATION_UPDATE_PROPERTY",
+      );
+    }
+  }
+
+  const validated = validateWorkspaceSpecificationUpdateInput({
+    version: parsedBody.version,
+    specification: parsedBody.specification,
+  });
+  if (!validated.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", validated.code);
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamPath = buildWorkspaceSpecificationUpstreamPath(validId);
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      upstreamPath,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          version: validated.payload.version,
+          specification: {
+            businessSpecification:
+              validated.payload.specification.businessSpecification,
+            fieldDescriptions:
+              validated.payload.specification.fieldDescriptions,
+            knownAnomalyConditions:
+              validated.payload.specification.knownAnomalyConditions,
+          },
+        }),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const sanitizedItem = parseWorkspaceSpecificationPayload(
+    parsedUpstream.json,
+    validId,
+  );
+  if (!sanitizedItem) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace specification update response format.",
+    );
+  }
+
+  return {
+    status: 200,
+    body: sanitizedItem as unknown as Record<string, unknown>,
+  };
+}
+
 export async function handleWorkspaceHistoryBridgeRequest(
   options: HandleWorkspaceDetailBridgeOptions,
 ): Promise<BridgeResult> {
@@ -2446,6 +2683,60 @@ export async function createWorkspaceSpecification(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace specification create payload.",
+    );
+  }
+
+  return item;
+}
+
+export async function updateWorkspaceSpecification(
+  workspaceId: string,
+  payload: WorkspaceSpecificationUpdatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceSpecificationItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+
+  const validated = validateWorkspaceSpecificationUpdateInput(payload);
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.code);
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/specification`,
+    {
+      method: "PUT",
+      csrf: true,
+      body: JSON.stringify({
+        version: validated.payload.version,
+        specification: {
+          businessSpecification:
+            validated.payload.specification.businessSpecification,
+          fieldDescriptions: validated.payload.specification.fieldDescriptions,
+          knownAnomalyConditions:
+            validated.payload.specification.knownAnomalyConditions,
+        },
+      }),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+
+  const item = parseWorkspaceSpecificationPayload(data, validId);
+  if (!item) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace specification update payload.",
     );
   }
 

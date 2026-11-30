@@ -1542,6 +1542,7 @@ const rawTranslations = {
           "businessSpecification": "Nội dung đặc tả nghiệp vụ",
           "fieldDescriptions": "Mô tả các trường dữ liệu",
           "knownAnomalyConditions": "Điều kiện bất thường đã biết",
+          "version": "Phiên bản đặc tả",
           "updatedAt": "Cập nhật lần cuối"
         },
         "states": {
@@ -1594,6 +1595,22 @@ const rawTranslations = {
             "loadExistingFailed": "Chưa thể tải bản đặc tả hiện có từ máy chủ. Nội dung bạn vừa nhập vẫn được giữ nguyên; vui lòng thử lại.",
             "saveUnavailable": "Mất kết nối hoặc máy chủ không phản hồi sau khi bấm Lưu nên kết quả ghi chưa xác định. Nội dung bạn vừa nhập vẫn được giữ; hãy bấm Tải lại trạng thái hiện tại để kiểm tra trước khi gửi lại.",
             "checkStatusFailed": "Chưa thể tải lại trạng thái hiện tại từ máy chủ. Nội dung bạn vừa nhập vẫn được giữ nguyên; vui lòng thử lại."
+          }
+        },
+        "edit": {
+          "subtitle": "Chỉnh sửa đặc tả nghiệp vụ",
+          "editingVersionLabel": "Phiên bản đang chỉnh sửa",
+          "clearOptionalHint": "Xóa trắng trường này nếu muốn gỡ nội dung tùy chọn đã lưu.",
+          "checkingAccessAfterSaveDesc": "Đang xác minh quyền truy cập doanh nghiệp trước khi hiển thị lại bản nháp...",
+          "notices": {
+            "updatedSuccess": "Đã cập nhật đặc tả nghiệp vụ.",
+            "reconnectedAbsentWarning": "Đã kết nối lại: máy chủ hiện không có đặc tả cho doanh nghiệp này. Bản nháp vẫn được giữ bên dưới; hệ thống không tự chuyển sang tạo mới."
+          },
+          "errors": {
+            "staleVersionConflict": "Bản đặc tả này vừa được cập nhật ở phiên làm việc khác nên phiên bản bạn đang sửa đã cũ. Nội dung bạn vừa nhập vẫn được giữ bên dưới để đối chiếu hoặc sao chép; bấm Xem bản hiện có để tải phiên bản mới nhất trên máy chủ.",
+            "saveNotFoundDraftPreserved": "Chưa lưu được đặc tả. Bạn có thể sao chép nội dung vừa nhập hoặc bỏ bản nháp.",
+            "accessCheckAfterSaveFailedTitle": "Chưa thể xác minh quyền truy cập doanh nghiệp",
+            "accessCheckAfterSaveFailedDesc": "Mất kết nối hoặc máy chủ chưa phản hồi khi kiểm tra quyền truy cập. Bản nháp vẫn được giữ tạm ẩn; bấm Thử lại để kiểm tra lại."
           }
         }
       }
@@ -3141,6 +3158,7 @@ const rawTranslations = {
           "businessSpecification": "Business specification content",
           "fieldDescriptions": "Data field descriptions",
           "knownAnomalyConditions": "Known anomaly conditions",
+          "version": "Specification version",
           "updatedAt": "Last updated"
         },
         "states": {
@@ -3193,6 +3211,22 @@ const rawTranslations = {
             "loadExistingFailed": "Unable to load the existing specification from the server. Your draft remains intact; please retry.",
             "saveUnavailable": "Connection failed after clicking Save, leaving the write outcome undetermined. Your draft is preserved; click Reload current status to check the server before submitting again.",
             "checkStatusFailed": "Unable to reload the current status from the server. Your draft remains intact; please retry."
+          }
+        },
+        "edit": {
+          "subtitle": "Edit business specification",
+          "editingVersionLabel": "Editing version",
+          "clearOptionalHint": "Clear this field to remove a previously saved optional value.",
+          "checkingAccessAfterSaveDesc": "Verifying access to this enterprise before displaying your draft...",
+          "notices": {
+            "updatedSuccess": "Updated business specification.",
+            "reconnectedAbsentWarning": "Reconnected: no specification was found on the server for this enterprise. Your draft remains below; the form will not switch to initial creation automatically."
+          },
+          "errors": {
+            "staleVersionConflict": "This specification was updated in another session and the version you opened is out of date. Your entered text is kept below for comparison or copying; click View existing specification to load the latest server version.",
+            "saveNotFoundDraftPreserved": "Unable to save the specification. You can copy your entered text or discard the draft.",
+            "accessCheckAfterSaveFailedTitle": "Unable to verify enterprise access",
+            "accessCheckAfterSaveFailedDesc": "Connection failed or the server did not respond while verifying access. Your draft remains hidden in memory; click Retry to check again."
           }
         }
       }

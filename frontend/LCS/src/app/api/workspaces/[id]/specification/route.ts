@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   handleWorkspaceSpecificationBridgeRequest,
   handleWorkspaceSpecificationCreateBridgeRequest,
+  handleWorkspaceSpecificationUpdateBridgeRequest,
 } from "@/services/workspaces";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,21 @@ export async function POST(
   const { id } = await context.params;
   const result = await handleWorkspaceSpecificationCreateBridgeRequest({
     method: "POST",
+    workspaceId: id,
+    requestUrl: request.url,
+    headers: request.headers,
+    readBodyText: () => request.text(),
+  });
+  return toNextResponse(result);
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  const { id } = await context.params;
+  const result = await handleWorkspaceSpecificationUpdateBridgeRequest({
+    method: "PUT",
     workspaceId: id,
     requestUrl: request.url,
     headers: request.headers,

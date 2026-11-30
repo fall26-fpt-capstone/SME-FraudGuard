@@ -1163,9 +1163,9 @@ test('2. Luồng đọc của Staff: tải đặc tả theo nhu cầu, quay lạ
     );
     assert.equal(specHtml.includes('>-<'), true); // fieldDescriptions === null renders "-"
     assert.equal(specHtml.includes('Nhiều thiết bị lạ đăng nhập cùng tài khoản.'), true);
-    assert.equal(specHtml.includes('Chỉnh sửa'), false);
+    assert.equal(specHtml.includes('Chỉnh sửa'), true);
 
-    // Click "Quay lại thông tin doanh nghiệp" after 200 OK -> returns to detail info with 0 extra network requests
+    // Click "Quay lại thông tin doanh nghiệp" after 200 OK -> returns to detail info with 0 extra network requests (and no enterprise metadata Chỉnh sửa button)
     const reqCountBeforeBack = upstream.receivedRequests.length;
     const backBtn = findNodes(
       dialog,
@@ -1176,7 +1176,9 @@ test('2. Luồng đọc của Staff: tải đặc tả theo nhu cầu, quay lạ
     tree = renderView();
     assert.equal(upstream.receivedRequests.length, reqCountBeforeBack);
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    assert.equal(renderNodeHtml(dialog).includes('Lê Hoàng Đông'), true);
+    const backDetailHtml = renderNodeHtml(dialog);
+    assert.equal(backDetailHtml.includes('Lê Hoàng Đông'), true);
+    assert.equal(backDetailHtml.includes('Chỉnh sửa'), false);
 
     // Close modal -> open "Công ty Bán Lẻ Nam Việt" (assigned, but has NO specification -> 404)
     findNodes(dialog, (n) => n.type === 'button' && n.props.children === 'Đóng')[0].props.onClick();
