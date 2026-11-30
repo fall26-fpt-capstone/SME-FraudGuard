@@ -726,6 +726,15 @@ export function buildWorkspaceSpecificationUpstreamPath(
   return `${basePath}/specification`;
 }
 
+export function buildWorkspaceSpecificationHistoryUpstreamPath(
+  workspaceId: string,
+  query: NormalizedWorkspaceHistoryQuery,
+): string {
+  const specPath = buildWorkspaceSpecificationUpstreamPath(workspaceId);
+  const qs = buildWorkspaceHistoryQueryParams(query).toString();
+  return `${specPath}/history?${qs}`;
+}
+
 export function parseWorkspaceDirectoryItem(
   value: unknown,
 ): WorkspaceDirectoryItem | null {
@@ -1731,6 +1740,39 @@ export async function handleWorkspaceHistoryBridgeRequest(
   );
 }
 
+export async function handleWorkspaceSpecificationHistoryBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (parsedUrl) => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      const validated = validateWorkspaceHistoryQuery({
+        page: parsedUrl.searchParams.get("page"),
+        size: parsedUrl.searchParams.get("size"),
+      });
+      if (!validated.ok) {
+        return { ok: false, detail: validated.detail };
+      }
+      return {
+        ok: true,
+        path: buildWorkspaceSpecificationHistoryUpstreamPath(
+          validId,
+          validated.query,
+        ),
+      };
+    },
+    (json) => {
+      const page = parseWorkspaceHistoryPagePayload(json);
+      return page ? (page as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace specification history response format.",
+  );
+}
+
 export async function handleWorkspaceStaffAssignmentsBridgeRequest(
   options: HandleWorkspaceDetailBridgeOptions,
 ): Promise<BridgeResult> {
@@ -2368,6 +2410,49 @@ export async function fetchWorkspaceHistory(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace history payload.",
+    );
+  }
+
+  return pageResponse;
+}
+
+export async function fetchWorkspaceSpecificationHistory(
+  workspaceId: string,
+  query: WorkspaceHistoryQuery = {},
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceHistoryPageResponse> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+
+  const validated = validateWorkspaceHistoryQuery({
+    page: query.page,
+    size: query.size,
+  });
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.detail);
+  }
+
+  const qs = buildWorkspaceHistoryQueryParams(validated.query).toString();
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/specification/history?${qs}`,
+    options,
+  );
+
+  const pageResponse = parseWorkspaceHistoryPagePayload(data);
+  if (!pageResponse) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace specification history payload.",
     );
   }
 
