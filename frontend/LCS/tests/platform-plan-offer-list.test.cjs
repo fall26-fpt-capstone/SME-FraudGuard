@@ -24,13 +24,35 @@ vm.runInNewContext(compiled, {
     WorkspaceServiceError: class extends Error {},
     validateWorkspaceId: (id) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : null,
     fetchWorkspaceBridgeJson: async (url) => { upstreamPaths.push(url); return url.includes('/api/plan-offers/') ? page.items[0] : page; },
-    executeAuthenticatedWorkspaceUpstreamGet: async (options, resolve, parse) => {
+    executeAuthenticatedWorkspaceUpstreamGet: async (options, resolve, parse, _, mutation) => {
       const target = resolve(new URL(options.requestUrl));
       if (!target.ok) return { status: 400 };
+      if (mutation) await mutation.readBodyText();
       upstreamPaths.push(target.path);
-      return { status: 200, body: parse(target.path.includes('/api/v1/plan-offers/') ? page.items[0] : page) };
+      return { status: mutation?.method === 'POST' && target.path === '/api/v1/plan-offers' ? 201 : 200,
+        body: parse(target.path.includes('/history') ? { ...page, items: [{ actorId: page.items[0].id, action: 'CREATED', changedAt: page.items[0].createdAt, offer: page.items[0] }] } : target.path.includes('/api/v1/plan-offers/') || mutation ? page.items[0] : page) };
     },
   }),
+});
+
+test('create, update, retire and history use the backend paths and versioned payloads', async () => {
+  const id = page.items[0].id;
+  const offer = { name: 'Standard', description: 'Test', planType: 'SUBSCRIPTION', monthlyPrice: 100, annualPrice: 1000, currency: 'VND', taxTreatment: 'Test' };
+  const cases = [
+    ['create', 'POST', undefined, { ...offer, available: true }, '/api/v1/plan-offers', 201],
+    ['update', 'PUT', id, { version: 0, offer }, `/api/v1/plan-offers/${id}`, 200],
+    ['retire', 'POST', id, { version: 0 }, `/api/v1/plan-offers/${id}/retire`, 200],
+  ];
+  for (const [action, method, offerId, body, path, status] of cases) {
+    const result = await moduleExports.handlePlanOfferMutationBridgeRequest({ action, method, offerId,
+      requestUrl: 'http://localhost/api/plan-offers', readBodyText: async () => JSON.stringify(body) });
+    assert.equal(result.status, status);
+    assert.equal(result.body.id, id);
+    assert.equal(upstreamPaths.at(-1), path);
+  }
+  const history = await moduleExports.handlePlanOfferHistoryBridgeRequest({ offerId: id, requestUrl: 'http://localhost/api/plan-offers/' + id + '/history?page=0' });
+  assert.equal(history.body.items[0].offer.id, id);
+  assert.equal(upstreamPaths.at(-1), `/api/v1/plan-offers/${id}/history?page=0&size=20`);
 });
 
 test('plan filters and pagination map to the backend contract', async () => {
@@ -38,7 +60,7 @@ test('plan filters and pagination map to the backend contract', async () => {
   const result = await moduleExports.handlePlanOfferListBridgeRequest({ requestUrl: `http://localhost/api/plan-offers?${query}` });
   assert.equal(result.status, 200);
   assert.equal(result.body.items[0].name, 'Standard');
-  assert.equal(upstreamPaths[0], `/api/v1/plan-offers?search=Standard&page=0&size=20&planType=SUBSCRIPTION&available=true`);
+  assert.equal(upstreamPaths.at(-1), `/api/v1/plan-offers?search=Standard&page=0&size=20&planType=SUBSCRIPTION&available=true`);
   const client = await moduleExports.fetchPlanOfferPage({ search: 'Standard', planType: 'SUBSCRIPTION', available: 'true', page: 0 });
   assert.equal(client.totalElements, 1);
 });
