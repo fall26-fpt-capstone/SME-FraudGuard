@@ -4,6 +4,7 @@ import {
   fetchWorkspaceBridgeJson,
   WorkspaceServiceError,
   type HandleWorkspaceBridgeOptions,
+  validateWorkspaceId,
 } from "@/services/workspaces";
 
 export interface PlanOffer {
@@ -102,6 +103,22 @@ export function handlePlanOfferListBridgeRequest(options: HandleWorkspaceBridgeO
   "Invalid plan offer list response format.");
 }
 
+export function handlePlanOfferDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly offerId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const id = validateWorkspaceId(options.offerId);
+      return id
+        ? { ok: true, path: `/api/v1/plan-offers/${id}` }
+        : { ok: false, detail: "Invalid plan offer ID." };
+    },
+    (json) => parseOffer(json) as unknown as Record<string, unknown> | null,
+    "Invalid plan offer detail response format.",
+  );
+}
+
 export async function fetchPlanOfferPage(query: PlanOfferQuery, signal?: AbortSignal): Promise<PlanOfferPage> {
   const params = queryString(query);
   if (!params) throw new WorkspaceServiceError("VALIDATION_ERROR", 400);
@@ -109,4 +126,13 @@ export async function fetchPlanOfferPage(query: PlanOfferQuery, signal?: AbortSi
   const page = parsePage(response);
   if (!page) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502);
   return page;
+}
+
+export async function fetchPlanOfferDetail(id: string, signal?: AbortSignal): Promise<PlanOffer> {
+  const offerId = validateWorkspaceId(id);
+  if (!offerId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400);
+  const response = await fetchWorkspaceBridgeJson(`/api/plan-offers/${offerId}`, { signal });
+  const offer = parseOffer(response);
+  if (!offer) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502);
+  return offer;
 }
