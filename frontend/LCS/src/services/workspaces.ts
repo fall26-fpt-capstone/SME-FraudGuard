@@ -1269,12 +1269,13 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
     json: Record<string, unknown> | null,
   ) => Record<string, unknown> | null,
   invalidFormatMessage: string,
+  mutation?: { readonly method: "POST" | "PUT"; readonly readBodyText: () => Promise<string> },
 ): Promise<BridgeResult> {
   const { method, requestUrl, headers } = options;
   const fetchImpl = options.fetchImpl ?? fetch;
   const env = options.env ?? process.env;
 
-  if (method !== "GET") {
+  if (method !== (mutation?.method ?? "GET")) {
     return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
   }
 
@@ -1283,7 +1284,14 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
     return workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected.");
   }
 
-  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const { secure, origin } = resolveExpectedOrigin(headers, requestUrl);
+  if (mutation) {
+    const check = verifySameOriginMutation(headers, origin);
+    if (!check.ok) return workspaceErrorResult(403, "CSRF_REJECTED", check.detail);
+    if (!headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+      return workspaceErrorResult(400, "VALIDATION_ERROR");
+    }
+  }
   const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
   if (!token) {
     return workspaceErrorResult(401, "UNAUTHENTICATED");
@@ -1299,6 +1307,19 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
   const target = resolveUpstreamPath(parsedUrl);
   if (!target.ok) {
     return workspaceErrorResult(400, "VALIDATION_ERROR", target.detail);
+  }
+
+  let body: string | undefined;
+  if (mutation) {
+    try {
+      body = await mutation.readBodyText();
+      const parsed: unknown = JSON.parse(body);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return workspaceErrorResult(400, "VALIDATION_ERROR");
+      }
+    } catch {
+      return workspaceErrorResult(400, "VALIDATION_ERROR");
+    }
   }
 
   let baseUrl: string;
@@ -1317,11 +1338,13 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
       baseUrl,
       target.path,
       {
-        method: "GET",
+        method,
         headers: {
           Accept: "application/json",
+          ...(mutation ? { "Content-Type": "application/json" } : {}),
           Authorization: `Bearer ${token}`,
         },
+        body,
       },
       fetchImpl,
     );
@@ -1344,7 +1367,7 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
   }
 
   return {
-    status: 200,
+    status: upstreamRes.status,
     body: sanitizedBody,
   };
 }
