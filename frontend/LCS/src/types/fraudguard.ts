@@ -161,6 +161,7 @@ export interface RuleTemplate {
 /* ── View types ── */
 
 export type SecondaryView =
+  | "plan-offers"
   | "members"
   | "risk-overview"
   | "recent-alerts"
