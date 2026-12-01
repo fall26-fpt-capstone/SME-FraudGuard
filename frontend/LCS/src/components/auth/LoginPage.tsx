@@ -131,9 +131,7 @@ export function LoginPageContent({
     if (error instanceof AuthServiceError) {
       switch (error.code) {
         case "INVALID_CREDENTIALS":
-          return isEnterprise
-            ? errors.invalidEnterpriseCredentials
-            : errors.invalidPlatformCredentials;
+          return errors.invalidCredentials;
         case "BACKEND_UNAVAILABLE":
           return errors.backendUnavailable;
         case "CSRF_REJECTED":

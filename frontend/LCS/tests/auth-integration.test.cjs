@@ -649,6 +649,19 @@ test('Server auth bridge enforces CSRF/SSRF protections, strips tokens from brow
     assert.equal(badLogin.setCookie, undefined);
     assert.equal(JSON.stringify(badLogin.body).includes('Wrong-password-999'), false);
 
+    const enterpriseHost = 'acme-retail.localhost:3000';
+    for (const loginName of ['platform-admin', 'unknown-login']) {
+      const denied = await handleAuthBridgeRequest({
+        method: 'POST', action: 'login', requestUrl: `http://${enterpriseHost}/api/auth/login`,
+        headers: makeBridgeHeaders({ origin: `http://${enterpriseHost}`, extra: { host: enterpriseHost } }),
+        readBodyText: async () => JSON.stringify({ loginName, password: 'Initial-password-123', portal: 'ENTERPRISE' }),
+        env,
+      });
+      assert.equal(denied.status, badLogin.status);
+      assert.deepEqual(denied.body, badLogin.body);
+      assert.equal(denied.setCookie, undefined);
+    }
+
     // 4) Valid Platform Admin login sets HttpOnly SameSite=Strict cookie and strips accessToken from JSON
     const okLogin = await handleAuthBridgeRequest({
       method: 'POST',
