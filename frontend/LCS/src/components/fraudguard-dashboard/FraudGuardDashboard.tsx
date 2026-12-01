@@ -1625,6 +1625,7 @@ function FraudGuardDashboardContent({
         return t.nav.items.myCases;
     }
     const navTitleMap: Record<SecondaryView, string> = {
+      "plan-offers": language === "vi" ? "Gói dịch vụ" : "Plan offers",
       members: language === "vi" ? "Thành viên doanh nghiệp" : "Enterprise members",
       "risk-overview": t.nav.items.riskOverview,
       "recent-alerts": t.nav.items.recentAlerts,
