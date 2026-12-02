@@ -132,11 +132,26 @@ const questions = [
   ],
 ];
 
+function resolveEnterpriseLoginUrl(): string {
+  const configuredLogin = process.env.NEXT_PUBLIC_FRAUDGUARD_LOGIN_URL?.trim();
+  if (configuredLogin) return configuredLogin;
+  const configuredDashboard = process.env.NEXT_PUBLIC_FRAUDGUARD_DASHBOARD_URL?.trim();
+  if (configuredDashboard) {
+    try {
+      return new URL('/login', configuredDashboard).toString();
+    } catch {
+      return '/login';
+    }
+  }
+  return 'http://localhost:3000/login';
+}
+
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [motionReady, setMotionReady] = useState(false);
   const [step, setStep] = useState(0);
   const [source, setSource] = useState<'AI' | 'RULE' | 'RULE_FALLBACK'>('AI');
 
@@ -147,11 +162,143 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const sections = Array.from(root.querySelectorAll<HTMLElement>('[data-scroll-section]'));
+    const revealItems = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+
+    if (typeof IntersectionObserver === 'undefined') {
+      sections.forEach(el => el.classList.add(s.inView));
+      revealItems.forEach(el => {
+        el.setAttribute('data-revealed', 'true');
+        el.setAttribute('data-reveal-settled', 'true');
+      });
+      return;
+    }
+
+    setMotionReady(true);
+    const settleTimers = new Map<HTMLElement, number>();
+
+    const clearSettleTimer = (el: HTMLElement) => {
+      const id = settleTimers.get(el);
+      if (id !== undefined) {
+        window.clearTimeout(id);
+        settleTimers.delete(el);
+      }
+    };
+
+    const scheduleSettle = (el: HTMLElement) => {
+      if (el.getAttribute('data-reveal-settled') === 'true' || settleTimers.has(el)) return;
+      const id = window.setTimeout(() => {
+        settleTimers.delete(el);
+        if (el.getAttribute('data-revealed') === 'true') {
+          el.setAttribute('data-reveal-settled', 'true');
+        }
+      }, 1100);
+      settleTimers.set(el, id);
+    };
+
+    const revealElement = (el: HTMLElement, immediateSettle = false) => {
+      if (el.getAttribute('data-revealed') !== 'true') {
+        el.setAttribute('data-revealed', 'true');
+      }
+      if (immediateSettle) {
+        clearSettleTimer(el);
+        el.setAttribute('data-reveal-settled', 'true');
+      } else {
+        scheduleSettle(el);
+      }
+    };
+
+    const resetElement = (el: HTMLElement) => {
+      clearSettleTimer(el);
+      el.removeAttribute('data-revealed');
+      el.removeAttribute('data-reveal-settled');
+    };
+
+    const syncByViewport = () => {
+      const vh = window.innerHeight;
+      sections.forEach(sec => {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top <= vh * 0.94) {
+          sec.classList.add(s.inView);
+        } else {
+          sec.classList.remove(s.inView);
+        }
+      });
+      revealItems.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < 0) {
+          revealElement(el, true);
+        } else if (rect.top <= vh * 0.92) {
+          revealElement(el, false);
+        } else if (rect.top > vh * 0.96) {
+          resetElement(el);
+        }
+      });
+    };
+
+    let rafId = 0;
+    const requestSync = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncByViewport();
+      });
+    };
+
+    const sectionObserver = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
+            entry.target.classList.add(s.inView);
+          } else if (entry.boundingClientRect.top > window.innerHeight * 0.94) {
+            entry.target.classList.remove(s.inView);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -4% 0px', threshold: [0, 0.05] }
+    );
+
+    const itemObserver = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          const el = entry.target as HTMLElement;
+          if (entry.isIntersecting) {
+            revealElement(el, false);
+          } else if (entry.boundingClientRect.bottom < 0) {
+            revealElement(el, true);
+          } else if (entry.boundingClientRect.top > window.innerHeight * 0.96) {
+            resetElement(el);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: [0, 0.08] }
+    );
+
+    sections.forEach(el => sectionObserver.observe(el));
+    revealItems.forEach(el => itemObserver.observe(el));
+    syncByViewport();
+    window.addEventListener('scroll', requestSync, { passive: true });
+    window.addEventListener('resize', requestSync, { passive: true });
+
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', requestSync);
+      window.removeEventListener('resize', requestSync);
+      settleTimers.forEach(id => window.clearTimeout(id));
+      settleTimers.clear();
+      sectionObserver.disconnect();
+      itemObserver.disconnect();
+    };
+  }, []);
+
   const currentStep = steps[step];
   const currentDetection = detectionModes[source];
 
   return (
-    <div ref={rootRef} className={s.pageRoot}>
+    <div ref={rootRef} className={`${s.pageRoot} ${motionReady ? s.motionReady : ''}`}>
       <a className={s.skip} href="#main">Đến nội dung chính</a>
 
       {/* Floating Island Header */}
@@ -188,6 +335,9 @@ export default function Landing() {
             ].map(([label, href]) => (
               <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>
             ))}
+            <a href={resolveEnterpriseLoginUrl()} onClick={() => setMenuOpen(false)}>
+              Đăng nhập
+            </a>
             <a className={s.navCta} href="#lien-he" onClick={() => setMenuOpen(false)}>
               Liên hệ tư vấn <Arrow />
             </a>
@@ -274,9 +424,9 @@ export default function Landing() {
         </div>
 
         {/* Section 01: Apple Bento Grid */}
-        <section className={`${s.section} ${s.sectionSurface}`} id="tinh-nang" aria-labelledby="features-heading">
+        <section className={`${s.section} ${s.sectionSurface} ${s.scrollSection}`} data-scroll-section id="tinh-nang" aria-labelledby="features-heading">
           <div className={s.container}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>01 / QUY TRÌNH KIỂM SOÁT RỦI RO</p>
               <h2 id="features-heading">
                 Đánh giá chuẩn xác,<br />
@@ -289,7 +439,7 @@ export default function Landing() {
 
             <div className={s.bentoGrid}>
               {/* Card 1 (Span 8) */}
-              <article className={`${s.bentoCard} ${s.bentoCol8}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol8} ${s.revealSlideLeft}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>TIÊU CHUẨN ĐÁNH GIÁ</span>
                   <h3>Phân loại kết quả giao dịch rõ ràng</h3>
@@ -305,7 +455,7 @@ export default function Landing() {
               </article>
 
               {/* Card 2 (Span 4) */}
-              <article className={`${s.bentoCard} ${s.bentoCol4}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol4} ${s.revealSlideRight} ${s.delay1}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>BẢO MẬT DỮ LIỆU</span>
                   <h3>Hồ sơ doanh nghiệp riêng biệt</h3>
@@ -320,7 +470,7 @@ export default function Landing() {
               </article>
 
               {/* Card 3 (Span 4) */}
-              <article className={`${s.bentoCard} ${s.bentoCol4}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol4} ${s.revealSlideLeft}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>KIỂM THỬ AN TOÀN</span>
                   <h3>Chạy thử an toàn trước khi áp dụng</h3>
@@ -335,7 +485,7 @@ export default function Landing() {
               </article>
 
               {/* Card 4 (Span 8) */}
-              <article className={`${s.bentoCard} ${s.bentoCol8}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol8} ${s.revealSlideRight} ${s.delay1}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>PHÂN ĐỊNH TRÁCH NHIỆM</span>
                   <h3>Quy trình xác minh và phê duyệt hai bước</h3>
@@ -353,7 +503,7 @@ export default function Landing() {
               </article>
 
               {/* Card 5 (Span 4) */}
-              <article className={`${s.bentoCard} ${s.bentoCol4}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol4} ${s.revealSlideLeft}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>LỊCH SỬ MINH BẠCH</span>
                   <h3>Ghi nhận lịch sử xử lý đầy đủ</h3>
@@ -368,7 +518,7 @@ export default function Landing() {
               </article>
 
               {/* Card 6 (Span 8) */}
-              <article className={`${s.bentoCard} ${s.bentoCol8}`}>
+              <article className={`${s.bentoCard} ${s.bentoCol8} ${s.revealSlideRight} ${s.delay1}`} data-reveal>
                 <div>
                   <span className={s.bentoBadge}>ĐỘNG CƠ KÉP THÔNG MINH</span>
                   <h3>Kết hợp AI và bộ quy tắc linh hoạt</h3>
@@ -387,9 +537,9 @@ export default function Landing() {
         </section>
 
         {/* Section 02: Apple Segmented Control & Central Case Hub */}
-        <section className={s.section} id="ho-so" aria-labelledby="story-heading">
+        <section className={`${s.section} ${s.scrollSection}`} data-scroll-section id="ho-so" aria-labelledby="story-heading">
           <div className={s.container}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>02 / QUẢN LÝ HỒ SƠ TẬP TRUNG</p>
               <h2 id="story-heading">
                 Một hồ sơ xử lý,<br />
@@ -401,7 +551,7 @@ export default function Landing() {
             </div>
 
             {/* Apple Segmented Control */}
-            <div className={s.segmentedWrap}>
+            <div className={`${s.segmentedWrap} ${s.revealFadeBlur}`} data-reveal>
               <div className={s.segmentedControl} role="group" aria-label="Các bước trong tình huống">
                 {steps.map((item, i) => (
                   <button
@@ -418,7 +568,7 @@ export default function Landing() {
             </div>
 
             <div className={s.hubGrid} aria-live="polite">
-              <div className={s.hubCol}>
+              <div className={`${s.hubCol} ${s.revealSlideLeft}`} data-reveal>
                 <article
                   onClick={() => setStep(0)}
                   className={`${s.caseSheet} ${currentStep.cardIndex === 0 ? s.caseSheetActive : ''}`}
@@ -444,7 +594,7 @@ export default function Landing() {
                 </article>
               </div>
 
-              <div className={s.hubCenter}>
+              <div className={`${s.hubCenter} ${s.revealZoomIn} ${s.delay1}`} data-reveal>
                 <div>
                   <div className={s.hubTop}>
                     <span className={s.hubCode}>Hồ sơ xử lý tập trung · Quy trình 4 bước</span>
@@ -495,7 +645,7 @@ export default function Landing() {
                 </div>
               </div>
 
-              <div className={s.hubCol}>
+              <div className={`${s.hubCol} ${s.revealSlideRight} ${s.delay2}`} data-reveal>
                 <article
                   onClick={() => setStep(2)}
                   className={`${s.caseSheet} ${currentStep.cardIndex === 2 ? s.caseSheetActive : ''}`}
@@ -525,9 +675,9 @@ export default function Landing() {
         </section>
 
         {/* Section 03: Detection Window */}
-        <section className={`${s.section} ${s.sectionSurface}`} id="co-che" aria-labelledby="detection-heading">
+        <section className={`${s.section} ${s.sectionSurface} ${s.scrollSection}`} data-scroll-section id="co-che" aria-labelledby="detection-heading">
           <div className={s.container}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>03 / CÁCH HỆ THỐNG PHÁT HIỆN GIAN LẬN</p>
               <h2 id="detection-heading">
                 Kết quả kiểm tra rõ ràng.<br />
@@ -539,7 +689,7 @@ export default function Landing() {
             </div>
 
             {/* Segmented Control for Engine Modes */}
-            <div className={s.segmentedWrap}>
+            <div className={`${s.segmentedWrap} ${s.revealFadeBlur}`} data-reveal>
               <div className={s.segmentedControl} role="group" aria-label="Chọn nguồn đánh giá">
                 {(['AI', 'RULE', 'RULE_FALLBACK'] as const).map(value => (
                   <button
@@ -557,7 +707,7 @@ export default function Landing() {
 
             <div className={s.detectionWindow} aria-live="polite">
               <div className={s.detectionThreeCol}>
-                <div className={s.caseSheet}>
+                <div className={`${s.caseSheet} ${s.revealSlideLeft}`} data-reveal>
                   <div className={s.sheetHeader}>
                     <span className={s.sheetNum}>Đầu vào</span>
                     <span>Cách nhận dữ liệu</span>
@@ -576,7 +726,7 @@ export default function Landing() {
                   </div>
                 </div>
 
-                <div className={`${s.engineBox} ${source === 'RULE' ? s.engineBoxRule : source === 'RULE_FALLBACK' ? s.engineBoxFallback : ''}`}>
+                <div className={`${s.engineBox} ${source === 'RULE' ? s.engineBoxRule : source === 'RULE_FALLBACK' ? s.engineBoxFallback : ''} ${s.revealZoomIn} ${s.delay1}`} data-reveal>
                   <div>
                     <div className={s.engineHead}>
                       <div className={s.engineIcon} aria-hidden="true">{source === 'AI' ? 'AI' : '{ }'}</div>
@@ -595,7 +745,7 @@ export default function Landing() {
                   </div>
                 </div>
 
-                <div className={s.caseSheet}>
+                <div className={`${s.caseSheet} ${s.revealSlideRight} ${s.delay2}`} data-reveal>
                   <div className={s.sheetHeader}>
                     <span className={s.sheetNum}>Đầu ra</span>
                     <span>Thông báo &amp; Hồ sơ</span>
@@ -619,9 +769,9 @@ export default function Landing() {
         </section>
 
         {/* Section 04: How FraudGuard Works */}
-        <section className={s.section} id="vai-tro" aria-labelledby="roles-heading">
+        <section className={`${s.section} ${s.scrollSection}`} data-scroll-section id="vai-tro" aria-labelledby="roles-heading">
           <div className={s.container}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>04 / QUY TRÌNH VẬN HÀNH</p>
               <h2 id="roles-heading">Cách FraudGuard hoạt động</h2>
               <p className={s.centerSub}>
@@ -630,8 +780,12 @@ export default function Landing() {
             </div>
 
             <div className={s.howGrid}>
-              {howSteps.map(item => (
-                <div key={item.number} className={s.howCard}>
+              {howSteps.map((item, i) => (
+                <div
+                  key={item.number}
+                  className={`${s.howCard} ${s.revealFadeUp} ${i === 1 ? s.delay1 : i === 2 ? s.delay2 : ''}`}
+                  data-reveal
+                >
                   <div className={s.howBadge}>{item.number}</div>
                   <h3>{item.title}</h3>
                   <p>{item.description}</p>
@@ -642,9 +796,9 @@ export default function Landing() {
         </section>
 
         {/* Section 05: Apple Solutions & Plans */}
-        <section className={`${s.section} ${s.sectionSurface}`} id="goi-su-dung" aria-labelledby="plans-heading">
+        <section className={`${s.section} ${s.sectionSurface} ${s.scrollSection}`} data-scroll-section id="goi-su-dung" aria-labelledby="plans-heading">
           <div className={s.container}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>05 / CÁC GÓI SỬ DỤNG</p>
               <h2 id="plans-heading">
                 Chọn phương án kiểm soát<br />
@@ -657,7 +811,7 @@ export default function Landing() {
 
             <div className={s.plansGrid}>
               {/* Plan 1: Basic */}
-              <div className={s.planCard}>
+              <div className={`${s.planCard} ${s.revealSlideLeft}`} data-reveal>
                 <div>
                   <span className={s.planCardTag}>BẮT ĐẦU NHANH</span>
                   <h3 className={s.planName}>Gói Cơ bản (Miễn phí)</h3>
@@ -679,7 +833,7 @@ export default function Landing() {
               </div>
 
               {/* Plan 2: Pro Subscription */}
-              <div className={`${s.planCard} ${s.planCardFeatured}`}>
+              <div className={`${s.planCard} ${s.planCardFeatured} ${s.revealSlideRight} ${s.delay1}`} data-reveal>
                 <div>
                   <span className={s.planCardTag}>KHUYÊN DÙNG CHO SME TĂNG TRƯỞNG</span>
                   <h3 className={s.planName}>Gói Nâng cao (Đăng ký)</h3>
@@ -705,9 +859,9 @@ export default function Landing() {
         </section>
 
         {/* Section 06: Apple FAQ */}
-        <section className={s.section} id="giai-dap" aria-labelledby="faq-heading">
+        <section className={`${s.section} ${s.scrollSection}`} data-scroll-section id="giai-dap" aria-labelledby="faq-heading">
           <div className={`${s.container} ${s.faqWrap}`}>
-            <div className={s.centerHeader}>
+            <div className={`${s.centerHeader} ${s.revealFadeBlur}`} data-reveal>
               <p className={s.sectionNumber}>06 / CÂU HỎI THƯỜNG GẶP</p>
               <h2 id="faq-heading">
                 Giải đáp thắc mắc<br />
@@ -718,7 +872,7 @@ export default function Landing() {
               </p>
             </div>
 
-            <div className={s.faqCard}>
+            <div className={`${s.faqCard} ${s.revealZoomIn}`} data-reveal>
               {questions.map(([question, answer], i) => (
                 <details key={question}>
                   <summary>
@@ -734,7 +888,7 @@ export default function Landing() {
         </section>
 
         {/* Final CTA Banner */}
-        <section className={`${s.container} ${s.finalCta}`} id="lien-he" aria-labelledby="final-heading">
+        <section className={`${s.container} ${s.finalCta} ${s.scrollSection} ${s.revealZoomIn}`} id="lien-he" data-scroll-section data-reveal aria-labelledby="final-heading">
           <div>
             <p className={s.sectionNumber}>BẮT ĐẦU VỚI FRAUDGUARD</p>
             <h2 id="final-heading">
@@ -755,15 +909,15 @@ export default function Landing() {
       </main>
 
       {/* Apple Minimalist Footer */}
-      <footer className={`${s.container} ${s.footer}`}>
-        <div className={s.footerLeft}>
+      <footer className={`${s.container} ${s.footer} ${s.scrollSection}`} data-scroll-section>
+        <div className={`${s.footerLeft} ${s.revealSlideLeft}`} data-reveal>
           <a className={s.brand} href="#" aria-label="FraudGuard, về đầu trang">
             <Shield small />
             <span>Fraud<span className={s.brandLight}>Guard</span></span>
           </a>
           <p>Nền tảng hỗ trợ nhận diện giao dịch bất thường và quản lý hồ sơ kiểm soát rủi ro cho doanh nghiệp SME.</p>
         </div>
-        <div className={s.footerRight}>
+        <div className={`${s.footerRight} ${s.revealSlideRight} ${s.delay1}`} data-reveal>
           <span>Phân định rõ trách nhiệm. Xử lý dựa trên bằng chứng minh bạch.</span>
           <a href="#giai-dap">Câu hỏi thường gặp</a>
           <a href="#">Về đầu trang ↑</a>
