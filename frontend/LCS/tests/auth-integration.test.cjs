@@ -85,6 +85,49 @@ function load(relative, imports = {}) {
   return module.exports;
 }
 
+test('expired login ignores a cancelled logout and finishes the active session check', async () => {
+  const cleanups = [];
+  const updates = [];
+  const requests = [];
+  const { LoginPageContent } = load('src/components/auth/LoginPage.tsx', {
+    ...createUiImports('vi'),
+    'next/navigation': { useRouter: () => ({}) },
+    react: {
+      ...React,
+      useRef: (current) => ({ current }),
+      useState: (initial) => [initial, (value) => updates.push(value)],
+      useEffect(effect) {
+        const cleanup = effect();
+        if (cleanup) cleanups.push(cleanup);
+      },
+    },
+    '@/services/auth': {
+      logoutCurrentSession: ({ signal }) => new Promise((resolve, reject) => {
+        requests.push({ signal, resolve, reject });
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      }),
+    },
+  });
+
+  const open = () => LoginPageContent({ initialReason: 'session_expired' });
+  open();
+  cleanups[0]();
+  open();
+  updates.length = 0;
+  await new Promise(setImmediate);
+  assert.equal(requests[0].signal.aborted, true);
+  assert.deepEqual(updates, []);
+  requests[1].resolve();
+  await new Promise(setImmediate);
+  assert.deepEqual(updates, [false]);
+
+  open();
+  updates.length = 0;
+  requests[2].reject(new Error('logout unavailable'));
+  await new Promise(setImmediate);
+  assert.deepEqual(updates, [false]);
+});
+
 function makeUnsignedTestJwt(accountId, sessionId, expiresAtEpochSeconds) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(
