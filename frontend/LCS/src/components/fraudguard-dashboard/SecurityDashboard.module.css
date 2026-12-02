@@ -6768,3 +6768,78 @@
   padding: 0 16px 14px !important;
   background: var(--security-panel);
 }
+
+
+.consultationFilterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--security-border);
+}
+
+.consultationWebsiteMeta {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--security-muted);
+  overflow-wrap: anywhere;
+}
+
+.consultationChannelStack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.consultationMessagePreview {
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--security-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.consultationRowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.consultationSuccessBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 18px 0;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--low-border);
+  background: var(--low-bg);
+  color: var(--low-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.consultationErrorBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 18px 0;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--critical-border);
+  background: var(--critical-bg);
+  color: var(--critical-text);
+  font-size: 13px;
+  font-weight: 500;
+}

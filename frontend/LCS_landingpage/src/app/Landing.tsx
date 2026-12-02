@@ -1,7 +1,180 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import s from './landing.module.css';
+
+export const MAX_CONSULTATION_ENTERPRISE_LENGTH = 255;
+export const MAX_CONSULTATION_CONTACT_NAME_LENGTH = 120;
+export const MAX_CONSULTATION_EMAIL_LENGTH = 254;
+export const MAX_CONSULTATION_PHONE_LENGTH = 40;
+export const MAX_CONSULTATION_WEBSITE_LENGTH = 255;
+export const MAX_CONSULTATION_MESSAGE_LENGTH = 2000;
+
+export interface ConsultationFormDraft {
+  readonly enterpriseName: string;
+  readonly contactName: string;
+  readonly contactEmail: string;
+  readonly contactPhone: string;
+  readonly website: string;
+  readonly message: string;
+}
+
+export interface ConsultationSubmitPayload {
+  readonly enterpriseName: string;
+  readonly contactName: string;
+  readonly contactEmail: string | null;
+  readonly contactPhone: string | null;
+  readonly website: string | null;
+  readonly message: string;
+}
+
+export type ConsultationFieldKey = keyof ConsultationFormDraft;
+
+export type ConsultationValidationResult =
+  | { readonly ok: true; readonly payload: ConsultationSubmitPayload }
+  | {
+      readonly ok: false;
+      readonly firstField: ConsultationFieldKey;
+      readonly fieldErrors: Partial<Record<ConsultationFieldKey, string>>;
+    };
+
+const CONSULT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONSULT_PHONE_RE = /^\+?[0-9][0-9\s().-]{6,24}$/;
+const CONSULT_DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+
+function isValidOptionalWebsite(raw: string): boolean {
+  if (/\s/.test(raw)) return false;
+  let candidate = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.username || parsed.password) return false;
+      candidate = parsed.hostname;
+    } catch {
+      return false;
+    }
+  } else if (raw.includes('://')) {
+    return false;
+  } else {
+    const slashIdx = raw.indexOf('/');
+    candidate = slashIdx >= 0 ? raw.slice(0, slashIdx) : raw;
+  }
+  return CONSULT_DOMAIN_RE.test(candidate);
+}
+
+export function validateConsultationInput(
+  draft: ConsultationFormDraft,
+): ConsultationValidationResult {
+  const fieldErrors: Partial<Record<ConsultationFieldKey, string>> = {};
+
+  const enterpriseName = draft.enterpriseName.trim();
+  if (!enterpriseName) {
+    fieldErrors.enterpriseName = 'Vui lòng nhập tên doanh nghiệp.';
+  } else if (enterpriseName.length > MAX_CONSULTATION_ENTERPRISE_LENGTH) {
+    fieldErrors.enterpriseName = 'Tên doanh nghiệp không vượt quá 255 ký tự.';
+  }
+
+  const contactName = draft.contactName.trim();
+  if (!contactName) {
+    fieldErrors.contactName = 'Vui lòng nhập họ tên người liên hệ.';
+  } else if (contactName.length > MAX_CONSULTATION_CONTACT_NAME_LENGTH) {
+    fieldErrors.contactName = 'Họ tên người liên hệ không vượt quá 120 ký tự.';
+  }
+
+  const contactEmail = draft.contactEmail.trim();
+  const contactPhone = draft.contactPhone.trim();
+
+  if (!contactEmail && !contactPhone) {
+    const channelMsg = 'Cần nhập ít nhất email hoặc số điện thoại để nhân viên liên hệ lại.';
+    fieldErrors.contactEmail = channelMsg;
+    fieldErrors.contactPhone = channelMsg;
+  } else {
+    if (contactEmail) {
+      if (contactEmail.length > MAX_CONSULTATION_EMAIL_LENGTH) {
+        fieldErrors.contactEmail = 'Email không vượt quá 254 ký tự.';
+      } else if (
+        !CONSULT_EMAIL_RE.test(contactEmail) ||
+        contactEmail.includes('..') ||
+        contactEmail.endsWith('.')
+      ) {
+        fieldErrors.contactEmail = 'Email liên hệ không đúng định dạng.';
+      }
+    }
+    if (contactPhone) {
+      const digitsOnly = contactPhone.replace(/\D/g, '');
+      if (contactPhone.length > MAX_CONSULTATION_PHONE_LENGTH) {
+        fieldErrors.contactPhone = 'Số điện thoại không vượt quá 40 ký tự.';
+      } else if (
+        !CONSULT_PHONE_RE.test(contactPhone) ||
+        digitsOnly.length < 8 ||
+        digitsOnly.length > 15
+      ) {
+        fieldErrors.contactPhone = 'Số điện thoại không hợp lệ (cần từ 8 đến 15 chữ số).';
+      }
+    }
+  }
+
+  const website = draft.website.trim();
+  if (website) {
+    if (website.length > MAX_CONSULTATION_WEBSITE_LENGTH) {
+      fieldErrors.website = 'Website doanh nghiệp không vượt quá 255 ký tự.';
+    } else if (!isValidOptionalWebsite(website)) {
+      fieldErrors.website = 'Website không hợp lệ (ví dụ: dienminhhoa.vn).';
+    }
+  }
+
+  const message = draft.message.trim();
+  if (!message) {
+    fieldErrors.message = 'Vui lòng nhập nội dung cần tư vấn.';
+  } else if (message.length > MAX_CONSULTATION_MESSAGE_LENGTH) {
+    fieldErrors.message = 'Nội dung cần tư vấn không vượt quá 2.000 ký tự.';
+  }
+
+  const orderedFields: readonly ConsultationFieldKey[] = [
+    'enterpriseName',
+    'contactName',
+    'contactEmail',
+    'contactPhone',
+    'website',
+    'message',
+  ];
+  const firstField = orderedFields.find(key => fieldErrors[key] !== undefined);
+  if (firstField) {
+    return { ok: false, firstField, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      enterpriseName,
+      contactName,
+      contactEmail: contactEmail || null,
+      contactPhone: contactPhone || null,
+      website: website || null,
+      message,
+    },
+  };
+}
+
+const EMPTY_CONSULTATION_DRAFT: ConsultationFormDraft = {
+  enterpriseName: '',
+  contactName: '',
+  contactEmail: '',
+  contactPhone: '',
+  website: '',
+  message: '',
+};
+
+async function defaultSubmitConsultation(): Promise<never> {
+  await Promise.resolve();
+  const error = new Error('CONSULTATION_API_NOT_CONNECTED');
+  error.name = 'ConsultationApiPendingError';
+  throw error;
+}
+
+export interface LandingProps {
+  readonly submitConsultation?: (payload: ConsultationSubmitPayload) => Promise<unknown>;
+}
 
 function Shield({ small = false }: { small?: boolean }) {
   return (
@@ -146,7 +319,9 @@ function resolveEnterpriseLoginUrl(): string {
   return 'http://localhost:3000/login';
 }
 
-export default function Landing() {
+export default function Landing({
+  submitConsultation = defaultSubmitConsultation,
+}: LandingProps = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -155,7 +330,64 @@ export default function Landing() {
   const [step, setStep] = useState(0);
   const [source, setSource] = useState<'AI' | 'RULE' | 'RULE_FALLBACK'>('AI');
 
+  const [consultDraft, setConsultDraft] = useState<ConsultationFormDraft>(EMPTY_CONSULTATION_DRAFT);
+  const [consultErrors, setConsultErrors] = useState<Partial<Record<ConsultationFieldKey, string>>>({});
+  const [isSubmittingConsult, setIsSubmittingConsult] = useState(false);
+  const [consultSubmitError, setConsultSubmitError] = useState('');
+  const [submittedEnterprise, setSubmittedEnterprise] = useState<string | null>(null);
+  const submittingGuardRef = useRef(false);
+
+  const updateConsultField = (field: ConsultationFieldKey, value: string) => {
+    setConsultDraft(prev => ({ ...prev, [field]: value }));
+    setConsultSubmitError('');
+    setConsultErrors(prev => {
+      if (field === 'contactEmail' || field === 'contactPhone') {
+        const next = { ...prev };
+        delete next.contactEmail;
+        delete next.contactPhone;
+        return next;
+      }
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleConsultSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (submittingGuardRef.current || isSubmittingConsult) return;
+
+    setConsultSubmitError('');
+    const validation = validateConsultationInput(consultDraft);
+    if (!validation.ok) {
+      setConsultErrors(validation.fieldErrors);
+      return;
+    }
+
+    setConsultErrors({});
+    submittingGuardRef.current = true;
+    setIsSubmittingConsult(true);
+    try {
+      await submitConsultation(validation.payload);
+      setSubmittedEnterprise(validation.payload.enterpriseName);
+      setConsultDraft(EMPTY_CONSULTATION_DRAFT);
+    } catch (err) {
+      const isPendingEndpoint =
+        err instanceof Error && err.name === 'ConsultationApiPendingError';
+      setConsultSubmitError(
+        isPendingEndpoint
+          ? 'Cổng tiếp nhận trực tuyến đang chờ kết nối máy chủ. Nội dung bạn nhập vẫn được giữ nguyên bên dưới để thử lại hoặc liên hệ qua hotline/email.'
+          : 'Không gửi được yêu cầu tư vấn lúc này. Nội dung bạn đã nhập vẫn được giữ nguyên, vui lòng kiểm tra kết nối và thử lại.',
+      );
+    } finally {
+      submittingGuardRef.current = false;
+      setIsSubmittingConsult(false);
+    }
+  };
+
   useEffect(() => {
+    if (typeof window === 'undefined') return;
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -887,23 +1119,229 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Final CTA Banner */}
+        {/* Final CTA & Consultation Intake Form */}
         <section className={`${s.container} ${s.finalCta} ${s.scrollSection} ${s.revealZoomIn}`} id="lien-he" data-scroll-section data-reveal aria-labelledby="final-heading">
-          <div>
+          <div className={s.consultIntro}>
             <p className={s.sectionNumber}>BẮT ĐẦU VỚI FRAUDGUARD</p>
             <h2 id="final-heading">
-              Bảo vệ an toàn doanh thu<br />
-              <span>và giao dịch của bạn ngay hôm nay</span>
+              Kết nối với chuyên gia:<br />
+              <span>Giải pháp đúng theo nhu cầu riêng của doanh nghiệp!</span>
             </h2>
-            <p className={s.contactMeta}>
-              Email: <strong>contact@fraudguard.vn</strong> · Hotline hỗ trợ: <strong>1900 6868</strong> (08:30 - 18:00)
+            <p className={s.consultLead}>
+              Gửi thông tin liên hệ ngay cả khi doanh nghiệp chưa có tài khoản. Đội ngũ FraudGuard sẽ tiếp nhận yêu cầu, trao đổi nhu cầu thực tế qua điện thoại, email hoặc Zalo trước khi khởi tạo không gian làm việc riêng.
             </p>
+            <div className={s.consultChannelCard}>
+              <div>
+                <span className={s.consultChannelLabel}>Email tiếp nhận</span>
+                <strong>contact@fraudguard.vn</strong>
+              </div>
+              <div>
+                <span className={s.consultChannelLabel}>Hotline hỗ trợ (08:30 - 18:00)</span>
+                <strong>1900 6868</strong>
+              </div>
+            </div>
           </div>
-          <div>
-            <a className={s.primary} href="mailto:contact@fraudguard.vn">
-              Liên hệ với chúng tôi <Arrow />
-            </a>
-            <p>Nhận tư vấn phương án kiểm soát rủi ro phù hợp nhất cho doanh nghiệp của bạn.</p>
+
+          <div className={s.consultFormPanel}>
+            {submittedEnterprise !== null ? (
+              <div className={s.consultSuccessBox} role="status" aria-live="polite">
+                <div className={s.consultSuccessBadge}>
+                  <Check /> Đã ghi nhận · Trạng thái: Chưa tư vấn
+                </div>
+                <h3>Đã gửi yêu cầu tư vấn cho {submittedEnterprise}</h3>
+                <p>
+                  Yêu cầu của bạn đã được lưu vào danh sách chờ xử lý của Quản trị Nền tảng với trạng thái ban đầu <strong>Chưa tư vấn</strong>. Nhân viên phụ trách sẽ liên hệ lại theo kênh bạn cung cấp để tư vấn gói và quy trình phù hợp.
+                </p>
+                <button
+                  type="button"
+                  className={s.secondary}
+                  onClick={() => {
+                    setSubmittedEnterprise(null);
+                    setConsultSubmitError('');
+                  }}
+                >
+                  Gửi thêm yêu cầu khác
+                </button>
+              </div>
+            ) : (
+              <form className={s.consultForm} onSubmit={handleConsultSubmit} noValidate>
+                <div className={s.consultFormHeader}>
+                  <h3>Đăng ký nhận tư vấn triển khai</h3>
+                  <p>Các trường đánh dấu (*) là bắt buộc. Để lại ít nhất email hoặc số điện thoại liên hệ.</p>
+                </div>
+
+                {consultSubmitError && (
+                  <div className={s.consultErrorBanner} role="alert">
+                    {consultSubmitError}
+                  </div>
+                )}
+
+                <div className={s.consultFieldGroup}>
+                  <label className={s.consultLabel} htmlFor="consult-enterprise-name">
+                    Tên doanh nghiệp <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="consult-enterprise-name"
+                    name="enterpriseName"
+                    type="text"
+                    className={`${s.consultInput} ${consultErrors.enterpriseName ? s.consultInputInvalid : ''}`}
+                    placeholder="Ví dụ: Công ty TNHH Điện Minh Hòa"
+                    maxLength={MAX_CONSULTATION_ENTERPRISE_LENGTH}
+                    value={consultDraft.enterpriseName}
+                    onChange={e => updateConsultField('enterpriseName', e.target.value)}
+                    disabled={isSubmittingConsult}
+                    aria-required="true"
+                    aria-invalid={Boolean(consultErrors.enterpriseName)}
+                    aria-describedby={consultErrors.enterpriseName ? 'consult-enterprise-error' : undefined}
+                  />
+                  {consultErrors.enterpriseName && (
+                    <p id="consult-enterprise-error" className={s.consultFieldError} role="alert">
+                      {consultErrors.enterpriseName}
+                    </p>
+                  )}
+                </div>
+
+                <div className={s.consultFieldGroup}>
+                  <label className={s.consultLabel} htmlFor="consult-contact-name">
+                    Họ tên người liên hệ <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="consult-contact-name"
+                    name="contactName"
+                    type="text"
+                    className={`${s.consultInput} ${consultErrors.contactName ? s.consultInputInvalid : ''}`}
+                    placeholder="Ví dụ: Nguyễn Văn Hòa"
+                    maxLength={MAX_CONSULTATION_CONTACT_NAME_LENGTH}
+                    value={consultDraft.contactName}
+                    onChange={e => updateConsultField('contactName', e.target.value)}
+                    disabled={isSubmittingConsult}
+                    aria-required="true"
+                    aria-invalid={Boolean(consultErrors.contactName)}
+                    aria-describedby={consultErrors.contactName ? 'consult-contact-name-error' : undefined}
+                  />
+                  {consultErrors.contactName && (
+                    <p id="consult-contact-name-error" className={s.consultFieldError} role="alert">
+                      {consultErrors.contactName}
+                    </p>
+                  )}
+                </div>
+
+                <div className={s.consultRowTwo}>
+                  <div className={s.consultFieldGroup}>
+                    <label className={s.consultLabel} htmlFor="consult-contact-email">
+                      Email liên hệ
+                    </label>
+                    <input
+                      id="consult-contact-email"
+                      name="contactEmail"
+                      type="email"
+                      autoComplete="email"
+                      className={`${s.consultInput} ${consultErrors.contactEmail ? s.consultInputInvalid : ''}`}
+                      placeholder="hoa@dienminhhoa.vn"
+                      maxLength={MAX_CONSULTATION_EMAIL_LENGTH}
+                      value={consultDraft.contactEmail}
+                      onChange={e => updateConsultField('contactEmail', e.target.value)}
+                      disabled={isSubmittingConsult}
+                      aria-invalid={Boolean(consultErrors.contactEmail)}
+                      aria-describedby={consultErrors.contactEmail ? 'consult-contact-email-error' : 'consult-channel-hint'}
+                    />
+                    {consultErrors.contactEmail && (
+                      <p id="consult-contact-email-error" className={s.consultFieldError} role="alert">
+                        {consultErrors.contactEmail}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={s.consultFieldGroup}>
+                    <label className={s.consultLabel} htmlFor="consult-contact-phone">
+                      Số điện thoại
+                    </label>
+                    <input
+                      id="consult-contact-phone"
+                      name="contactPhone"
+                      type="tel"
+                      autoComplete="tel"
+                      className={`${s.consultInput} ${consultErrors.contactPhone ? s.consultInputInvalid : ''}`}
+                      placeholder="0909 123 456"
+                      maxLength={MAX_CONSULTATION_PHONE_LENGTH}
+                      value={consultDraft.contactPhone}
+                      onChange={e => updateConsultField('contactPhone', e.target.value)}
+                      disabled={isSubmittingConsult}
+                      aria-invalid={Boolean(consultErrors.contactPhone)}
+                      aria-describedby={consultErrors.contactPhone ? 'consult-contact-phone-error' : 'consult-channel-hint'}
+                    />
+                    {consultErrors.contactPhone && consultErrors.contactPhone !== consultErrors.contactEmail && (
+                      <p id="consult-contact-phone-error" className={s.consultFieldError} role="alert">
+                        {consultErrors.contactPhone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p id="consult-channel-hint" className={s.consultHint}>
+                  Cần nhập ít nhất một trong hai kênh trên để đội ngũ liên hệ phản hồi.
+                </p>
+
+                <div className={s.consultFieldGroup}>
+                  <label className={s.consultLabel} htmlFor="consult-website">
+                    Website doanh nghiệp <span className={s.consultOptionalTag}>(tùy chọn)</span>
+                  </label>
+                  <input
+                    id="consult-website"
+                    name="website"
+                    type="text"
+                    inputMode="url"
+                    className={`${s.consultInput} ${consultErrors.website ? s.consultInputInvalid : ''}`}
+                    placeholder="dienminhhoa.vn"
+                    maxLength={MAX_CONSULTATION_WEBSITE_LENGTH}
+                    value={consultDraft.website}
+                    onChange={e => updateConsultField('website', e.target.value)}
+                    disabled={isSubmittingConsult}
+                    aria-invalid={Boolean(consultErrors.website)}
+                    aria-describedby={consultErrors.website ? 'consult-website-error' : undefined}
+                  />
+                  {consultErrors.website && (
+                    <p id="consult-website-error" className={s.consultFieldError} role="alert">
+                      {consultErrors.website}
+                    </p>
+                  )}
+                </div>
+
+                <div className={s.consultFieldGroup}>
+                  <label className={s.consultLabel} htmlFor="consult-message">
+                    Nội dung cần tư vấn <span aria-hidden="true">*</span>
+                  </label>
+                  <textarea
+                    id="consult-message"
+                    name="message"
+                    rows={4}
+                    className={`${s.consultTextarea} ${consultErrors.message ? s.consultInputInvalid : ''}`}
+                    placeholder="Mô tả kênh giao dịch, quy mô đơn hàng hoặc rủi ro bất thường mà doanh nghiệp muốn kiểm soát..."
+                    maxLength={MAX_CONSULTATION_MESSAGE_LENGTH}
+                    value={consultDraft.message}
+                    onChange={e => updateConsultField('message', e.target.value)}
+                    disabled={isSubmittingConsult}
+                    aria-required="true"
+                    aria-invalid={Boolean(consultErrors.message)}
+                    aria-describedby={consultErrors.message ? 'consult-message-error' : undefined}
+                  />
+                  {consultErrors.message && (
+                    <p id="consult-message-error" className={s.consultFieldError} role="alert">
+                      {consultErrors.message}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  className={`${s.primary} ${s.consultSubmitBtn}`}
+                  disabled={isSubmittingConsult}
+                  aria-busy={isSubmittingConsult}
+                >
+                  <span>{isSubmittingConsult ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu tư vấn'}</span>
+                  {!isSubmittingConsult && <Arrow />}
+                </button>
+              </form>
+            )}
           </div>
         </section>
       </main>

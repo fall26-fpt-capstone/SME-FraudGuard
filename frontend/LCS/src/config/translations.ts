@@ -45,6 +45,7 @@ const rawTranslations = {
       "ruleSets": "Tập rule doanh nghiệp",
       "ruleTesting": "Kiểm tra giao dịch thử",
       "onboarding": "Thiết lập Doanh nghiệp",
+      "consultationRequests": "Yêu cầu tư vấn",
       "projects": "Dự án & Tích hợp",
       "assignedWorkspaces": "Doanh nghiệp được phân công",
       "platformHealth": "Tình trạng hệ thống",
@@ -1641,6 +1642,81 @@ const rawTranslations = {
         }
       }
     }
+  },
+  "platformConsultations": {
+    "title": "Yêu cầu tư vấn",
+    "subtitle": "Tiếp nhận biểu mẫu liên hệ từ doanh nghiệp trên trang giới thiệu và ghi nhận kết quả sau khi đã tư vấn.",
+    "refreshBtn": "Làm mới",
+    "refreshingBtn": "Đang tải...",
+    "totalBadge": "{count} yêu cầu",
+    "perPageSuffix": "/ trang",
+    "pageSizeAria": "Số yêu cầu mỗi trang",
+    "emptyValue": "Chưa cung cấp",
+    "filters": {
+      "groupLabel": "Lọc theo trạng thái tư vấn",
+      "all": "Tất cả",
+      "pending": "Chưa tư vấn",
+      "consulted": "Đã tư vấn",
+      "resetToAllBtn": "Xem tất cả yêu cầu"
+    },
+    "status": {
+      "pending": "Chưa tư vấn",
+      "consulted": "Đã tư vấn"
+    },
+    "columns": {
+      "enterprise": "Doanh nghiệp",
+      "contactName": "Người liên hệ",
+      "contactChannel": "Email / Điện thoại",
+      "message": "Nội dung gửi",
+      "submittedAt": "Thời điểm gửi",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "actions": {
+      "viewDetailBtn": "Xem chi tiết",
+      "openDetailAria": "Mở chi tiết yêu cầu tư vấn của {enterprise}",
+      "markConsultedBtn": "Đánh dấu đã tư vấn",
+      "markingConsultedBtn": "Đang lưu...",
+      "closeBtn": "Đóng",
+      "closeAria": "Đóng chi tiết yêu cầu tư vấn"
+    },
+    "notices": {
+      "markedSuccess": "Đã cập nhật yêu cầu của {enterprise} sang trạng thái Đã tư vấn.",
+      "markFailed": "Không cập nhật được trạng thái yêu cầu của {enterprise}. Trạng thái cũ vẫn được giữ nguyên, vui lòng thử lại."
+    },
+    "detail": {
+      "subtitle": "Thông tin liên hệ và nội dung doanh nghiệp đã gửi",
+      "enterpriseName": "Tên doanh nghiệp",
+      "contactName": "Họ tên người liên hệ",
+      "contactEmail": "Email liên hệ",
+      "contactPhone": "Số điện thoại",
+      "website": "Website doanh nghiệp",
+      "submittedAt": "Thời điểm gửi",
+      "status": "Trạng thái xử lý",
+      "consultedAt": "Thời điểm đánh dấu tư vấn",
+      "message": "Nội dung cần tư vấn"
+    },
+    "pagination": {
+      "showingRange": "Hiển thị {from}-{to} trong tổng số {total} yêu cầu",
+      "previous": "Trước",
+      "next": "Sau",
+      "goToPageAria": "Chuyển đến trang {page}"
+    },
+    "states": {
+      "loadingTitle": "Đang tải danh sách yêu cầu tư vấn",
+      "loadingDesc": "Đang truy vấn các yêu cầu liên hệ từ máy chủ...",
+      "emptyTitle": "Chưa có yêu cầu tư vấn nào",
+      "emptyDesc": "Khi doanh nghiệp gửi biểu mẫu liên hệ trên trang giới thiệu, thông tin sẽ xuất hiện tại đây với trạng thái Chưa tư vấn.",
+      "noFilterMatchesTitle": "Không có yêu cầu phù hợp với bộ lọc",
+      "noFilterMatchesDesc": "Hiện không có yêu cầu nào ở trạng thái đang lọc.",
+      "forbiddenTitle": "Không có quyền truy cập yêu cầu tư vấn",
+      "forbiddenDesc": "Danh sách này chứa thông tin liên hệ của khách hàng và chỉ dành cho Quản trị Nền tảng.",
+      "apiPendingTitle": "Chưa kết nối API yêu cầu tư vấn",
+      "apiPendingDesc": "Máy chủ hiện chưa mở điểm cuối đọc và cập nhật yêu cầu tư vấn cho Quản trị Nền tảng.",
+      "errorTitle": "Không thể tải danh sách yêu cầu tư vấn",
+      "errorDesc": "Mất kết nối hoặc máy chủ chưa phản hồi. Vui lòng thử lại.",
+      "retryBtn": "Thử lại"
+    }
   }
 },
   en: {
@@ -1687,6 +1763,7 @@ const rawTranslations = {
       "ruleSets": "Enterprise rule sets",
       "ruleTesting": "Try sample transactions",
       "onboarding": "Onboarding & Handover",
+      "consultationRequests": "Consultation requests",
       "projects": "Projects & Integrations",
       "assignedWorkspaces": "Assigned enterprises",
       "platformHealth": "Platform Health & Tenants",
@@ -3282,6 +3359,81 @@ const rawTranslations = {
           }
         }
       }
+    }
+  },
+  "platformConsultations": {
+    "title": "Consultation requests",
+    "subtitle": "Review inbound enterprise contact forms from the landing page and record completed consultations.",
+    "refreshBtn": "Refresh",
+    "refreshingBtn": "Loading...",
+    "totalBadge": "{count} requests",
+    "perPageSuffix": "/ page",
+    "pageSizeAria": "Requests per page",
+    "emptyValue": "Not provided",
+    "filters": {
+      "groupLabel": "Filter by consultation status",
+      "all": "All",
+      "pending": "Pending consultation",
+      "consulted": "Consulted",
+      "resetToAllBtn": "Show all requests"
+    },
+    "status": {
+      "pending": "Pending consultation",
+      "consulted": "Consulted"
+    },
+    "columns": {
+      "enterprise": "Enterprise",
+      "contactName": "Contact person",
+      "contactChannel": "Email / Phone",
+      "message": "Submitted message",
+      "submittedAt": "Submitted at",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "viewDetailBtn": "View details",
+      "openDetailAria": "Open consultation request details for {enterprise}",
+      "markConsultedBtn": "Mark as consulted",
+      "markingConsultedBtn": "Saving...",
+      "closeBtn": "Close",
+      "closeAria": "Close consultation request details"
+    },
+    "notices": {
+      "markedSuccess": "Marked the request from {enterprise} as Consulted.",
+      "markFailed": "Could not update the status for {enterprise}. The previous status was kept; please retry."
+    },
+    "detail": {
+      "subtitle": "Contact information and message submitted by the enterprise",
+      "enterpriseName": "Enterprise name",
+      "contactName": "Contact person",
+      "contactEmail": "Contact email",
+      "contactPhone": "Phone number",
+      "website": "Enterprise website",
+      "submittedAt": "Submitted at",
+      "status": "Handling status",
+      "consultedAt": "Marked consulted at",
+      "message": "Consultation message"
+    },
+    "pagination": {
+      "showingRange": "Showing {from}-{to} of {total} requests",
+      "previous": "Previous",
+      "next": "Next",
+      "goToPageAria": "Go to page {page}"
+    },
+    "states": {
+      "loadingTitle": "Loading consultation requests",
+      "loadingDesc": "Requesting submitted enterprise inquiries from the server...",
+      "emptyTitle": "No consultation requests yet",
+      "emptyDesc": "When an enterprise submits the landing-page contact form, the request will appear here as Pending consultation.",
+      "noFilterMatchesTitle": "No requests match this filter",
+      "noFilterMatchesDesc": "There are currently no consultation requests in the selected status.",
+      "forbiddenTitle": "Permission required to view consultation requests",
+      "forbiddenDesc": "This list contains customer contact details and is restricted to Platform Admin accounts.",
+      "apiPendingTitle": "Consultation requests API not yet connected",
+      "apiPendingDesc": "The backend has not exposed consultation request list and status endpoints for Platform Admin yet.",
+      "errorTitle": "Unable to load consultation requests",
+      "errorDesc": "Connection failed or the server did not respond. Please retry.",
+      "retryBtn": "Retry"
     }
   }
 },

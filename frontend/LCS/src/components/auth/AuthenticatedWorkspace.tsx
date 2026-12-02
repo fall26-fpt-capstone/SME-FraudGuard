@@ -2,6 +2,7 @@
 
 import { PlatformHealthOverview } from "../fraudguard-dashboard/PlatformHealthOverview";
 import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorkspaceListView";
+import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/PlatformConsultationRequestsView";
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 
@@ -884,6 +885,12 @@ export function AuthenticatedWorkspaceContent({
             <PlatformHealthOverview />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "consultation-requests" ? (
+            <PlatformConsultationRequestsView
+              viewerRole={session.account.role}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />

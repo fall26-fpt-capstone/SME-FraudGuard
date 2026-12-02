@@ -7,7 +7,7 @@ export function getOperatorAlertSources(plan?: string): ScoringSource[] {
 }
 import type { TranslationKey } from "@/config/translations";
 import type { LucideIcon } from "lucide-react";
-import { Building2, Activity, AlertTriangle, Briefcase, Sliders, FolderKanban, Users, FileText, History, Server, TestTube2, CreditCard } from "lucide-react";
+import { Building2, Activity, AlertTriangle, Briefcase, Sliders, FolderKanban, Users, FileText, History, Server, TestTube2, CreditCard, MessageSquare } from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -29,6 +29,7 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
   const nav = t?.nav;
   if (role === "Platform Admin") return [{ title: nav?.sections.platformSystem || "PLATFORM", items: [
     { id: "onboarding", label: nav?.items.onboarding || "Enterprise setup", icon: Building2 },
+    { id: "consultation-requests", label: nav?.items.consultationRequests || "Consultation requests", icon: MessageSquare },
     { id: "plan-offers", label: t?.brandName === "FraudGuard" && nav?.items.projects?.includes("Dự án") ? "Gói dịch vụ" : "Plan offers", icon: CreditCard },
     { id: "platform-health", label: nav?.items.platformHealth || "Platform health", icon: Server },
     { id: "rule-sets", label: nav?.items.ruleSets || "Enterprise rule sets", icon: FolderKanban },
