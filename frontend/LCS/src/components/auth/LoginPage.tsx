@@ -79,11 +79,15 @@ export function LoginPageContent({
     const controller = new AbortController();
 
     if (initialReason === "session_expired") {
-      void logoutCurrentSession({ signal: controller.signal }).finally(() => {
+      const finishSessionCheck = () => {
         if (!controller.signal.aborted) {
           setIsCheckingSession(false);
         }
-      });
+      };
+      void logoutCurrentSession({ signal: controller.signal }).then(
+        finishSessionCheck,
+        finishSessionCheck,
+      );
       return () => controller.abort();
     }
 
