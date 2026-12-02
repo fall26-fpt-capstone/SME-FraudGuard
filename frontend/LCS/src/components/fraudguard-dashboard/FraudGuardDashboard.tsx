@@ -75,6 +75,15 @@ import { ProjectsView } from "./ProjectsView";
 import { ReportsView } from "./ReportsView";
 import { AuditTrailView } from "./AuditTrailView";
 import { PlatformHealthView } from "./PlatformHealthView";
+import { PlatformConsultationRequestsView } from "./PlatformConsultationRequestsView";
+import {
+  DEMO_CONSULTATION_REQUESTS,
+  queryConsultationItems,
+} from "@/data/fraudguard-consultations";
+import {
+  ConsultationServiceError,
+  type ConsultationRequestItem,
+} from "@/types/consultation";
 import { initialProjects } from "../../data/fraudguard-projects";
 import { initialAuditLogs } from "../../data/fraudguard-audit-logs";
 import { DEMO_USERS, DEFAULT_DEMO_USER } from "@/data/fraudguard-roles";
@@ -153,6 +162,9 @@ function FraudGuardDashboardContent({
   const [auditLogs, setAuditLogs] = useState(defaultAuditLogs);
   const [rules, setRules] = useState(initialRules);
   const [enterprises, setEnterprises] = useState<Enterprise[]>(demoEnterprises);
+  const demoConsultationsRef = useRef<readonly ConsultationRequestItem[]>(
+    DEMO_CONSULTATION_REQUESTS,
+  );
   const [legacyUnassigned, setLegacyUnassigned] = useState<LegacyRuleSet[]>([]);
   const [deploymentEnterpriseId, setDeploymentEnterpriseId] = useState('');
   const [ruleSets, setRuleSets] = useState<ManagedRuleSet[]>([]);
@@ -1446,6 +1458,47 @@ function FraudGuardDashboardContent({
             onPlanChange={(id,plan)=>{if(currentUser.role!=='Platform Admin'||!['Free','Subscription'].includes(plan))return;setEnterprises(prev=>prev.map(e=>e.id===id?{...e,plan}:e));recordAudit('PROJECT_UPDATED',id,'Đổi gói demo: '+plan);}}
           />
         );
+      case "consultation-requests":
+        return (
+          <PlatformConsultationRequestsView
+            viewerRole={
+              currentUser.role === "Platform Admin"
+                ? "PLATFORM_ADMIN"
+                : currentUser.role
+            }
+            loadPage={async (q) =>
+              queryConsultationItems(demoConsultationsRef.current, q)
+            }
+            markConsulted={async (id, payload) => {
+              const target = demoConsultationsRef.current.find(
+                (item) => item.id === id,
+              );
+              if (!target) {
+                throw new ConsultationServiceError("NOT_FOUND", 404);
+              }
+              if (target.version !== payload.version) {
+                throw new ConsultationServiceError("CONFLICT", 409);
+              }
+              const nowIso = new Date().toISOString();
+              const updated: ConsultationRequestItem =
+                target.status === "CONSULTED"
+                  ? target
+                  : {
+                      ...target,
+                      status: "CONSULTED",
+                      version: target.version + 1,
+                      updatedAt: nowIso,
+                      consultedAt: nowIso,
+                      consultedBy: currentUser.id,
+                    };
+              const nextList = demoConsultationsRef.current.map((item) =>
+                item.id === id ? updated : item,
+              );
+              demoConsultationsRef.current = nextList;
+              return updated;
+            }}
+          />
+        );
       case "risk-overview":
       default:
         return (
@@ -1625,6 +1678,7 @@ function FraudGuardDashboardContent({
         return t.nav.items.myCases;
     }
     const navTitleMap: Record<SecondaryView, string> = {
+      "consultation-requests": t.nav.items.consultationRequests,
       "plan-offers": language === "vi" ? "Gói dịch vụ" : "Plan offers",
       members: language === "vi" ? "Thành viên doanh nghiệp" : "Enterprise members",
       "risk-overview": t.nav.items.riskOverview,
