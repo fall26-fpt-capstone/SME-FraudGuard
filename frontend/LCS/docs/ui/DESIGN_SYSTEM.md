@@ -52,20 +52,22 @@ Always use tokens instead of copying hex values into components. The values belo
 
 | Token | Dark | Light | Usage |
 | --- | --- | --- | --- |
-| `--security-bg` | #17181c | #f3f4f7 | Page background |
-| `--security-header` | #1f2025 | #ffffff | Header |
-| `--security-panel` | #202126 | #ffffff | Card/panel |
-| `--security-panel-hover` | #292c35 | #f8fafc | Row/card hover |
-| `--security-control` | #292a32 | #f0f2f6 | Control |
-| `--security-control-hover` | #353640 | #e2e5ec | Control hover |
-| `--security-border` | #35363e | #e2e5eb | Separators |
-| `--security-border-strong` | #454752 | #cbd2df | Control borders |
-| `--security-text` | #e5e5ec | #0f172a | Primary text |
-| `--security-text-secondary` | #b5b8c4 | #334155 | Supporting text |
-| `--security-muted` | #9799a7 | #64748b | Descriptions |
-| `--security-subtle` | #777b8b | #64748b | Subtle text; check contrast before using small text |
-| `--security-blue` | #71b9f4 | #2563eb | Links, focus, selection |
-| `--action-bg` / `--action-text` | #2563eb / #ffffff | #2563eb / #ffffff | Primary action buttons |
+| `--security-bg` | #17181c | #fbfbfd | Page background |
+| `--security-header` | #1c1d22 | #ffffff | Header (frosted translucent backdrop) |
+| `--security-panel` | #1c1d22 | #ffffff | Card, panel, and modal surface |
+| `--security-panel-hover` | #25272e | #f5f5f7 | Row/card hover |
+| `--security-surface-subtle` | #23252c | #f5f5f7 | Table headers, secondary items, nested cards |
+| `--security-control` | #23252c | #ffffff | Interactive input/button surface |
+| `--security-control-hover` | #2e3039 | #f5f5f7 | Control hover |
+| `--security-border` | #2c2f3a | #e5e5ea | Hairline separators and panel edges |
+| `--security-border-strong` | #6b7280 | #86868b | Interactive control borders (>= 3:1 UI contrast) |
+| `--security-text` | #f5f5f7 | #1d1d1f | Primary text |
+| `--security-text-secondary` | #b8bac6 | #48484f | Supporting text |
+| `--security-muted` | #989ba8 | #5c5c64 | Descriptions and metadata (>= 6:1 contrast) |
+| `--security-subtle` | #989ba8 | #5c5c64 | Subtle text (>= 6:1 contrast) |
+| `--security-blue` | #64b5ff | #0071e3 | Links, focus, selection |
+| `--action-bg` / `--action-bg-hover` / `--action-text` | #0071e3 / #0077ed / #ffffff | #0071e3 / #0077ed / #ffffff | Primary action buttons (4.70:1) |
+| `--security-tab-active-bg` / `-border` / `-text` | #172d47 / #64b5ff / #93c5fd | #eef5ff / #0071e3 / #0058b0 | Active tabs and active sidebar item |
 
 Badges use the existing token trios `--critical-text/bg/border`, `--high-text/bg/border`, `--medium-text/bg/border`, `--low-text/bg/border`. Do not infer risk scores or add business outcome levels from legacy token names. States always have text, not only color. Do not assume every current color pair meets contrast requirements; changed areas must be checked for at least 4.5:1 for normal text and 3:1 for large text.
 
@@ -76,9 +78,11 @@ Badges use the existing token trios `--critical-text/bg/border`, `--high-text/bg
 | Header | `--product-header-height: 60px`; at ≤680px its height may grow when wrapping, with a 60px minimum |
 | Expanded sidebar | `--sidebar-width: 240px`; 210px at ≤1150px; hidden at ≤900px and replaced by a mobile menu |
 | Content area | `--content-max-width: 1900px`; padding 24px 28px 40px; horizontal padding 18px at ≤1150px; 20px 14px 0 at ≤680px |
-| Panel | `--panel-radius: 5px`; 1px border; new areas usually use 16px padding on mobile, 20–24px on desktop |
-| Control | Radius 4px; common control groups in `.root` have min-height 40px, min-height 44px at ≤680px |
-| Badge | New standard: radius 3px, padding around 3px 6px or 4px 8px; legacy variants use 4px |
+| Panel | `--panel-radius: 14px`; 1px hairline border + `--shadow-card`; 16px padding on mobile, 20–24px on desktop |
+| Modal / Floating surface | `--modal-radius: 16px`; `--shadow-floating` (modals) and `--shadow-drawer` (drawers); unified surface with top hairline section dividers instead of nested bordered boxes |
+| Control | `--control-radius: 10px`; common control groups in `.root` have min-height 40px (44px for form inputs and mobile tap targets) |
+| Badge | `--badge-radius: 6px`; padding 3px 8–9px |
+| Motion | `--motion-ease: cubic-bezier(0.16, 1, 0.3, 1)`; `--motion-fast: 160ms`; animations disabled under `prefers-reduced-motion: reduce` |
 | Spacing | New standard: 4/8/12/16/20/24/28/32px; do not add arbitrary values for the same kind of layout |
 | Icon | Use lucide-react; new standard: 16px in buttons/tables, 18–20px for navigation, 20–24px at section starts |
 
@@ -124,9 +128,22 @@ README is the complete source for directory descriptions. Quick decision rules:
 
 No new package is needed for this documentation/standard. Use npm and the current package-lock; Node and package guidance is in README. The UI must remain understandable to SMEs; do not expose directory names, schemas or implementation details in business workflows.
 
-## 8. Known differences and checklist
+## 8. Rollout status, known differences, and checklist
 
-Some areas still have 8–10px labels/badges, 26–34px header controls, legacy 15/17px padding and 8px radius on some dialogs. CSS still contains 34px declarations overridden by `.root` near the end of the file. These are existing conditions to be aware of, not standards for new screens. No application-wide UI alignment was performed when writing this document.
+### Apple-inspired dashboard redesign rollout
+
+- **Applied in Phase 1 (Operator pilot):**
+  - Shared tokens in `src/app/globals.css` (Light/Dark Apple-inspired neutral surfaces, `#0071e3` primary action, hairline borders, `--panel-radius`, `--modal-radius`, `--control-radius`, `--badge-radius`, `--shadow-card`, `--shadow-floating`, `--shadow-drawer`, `--motion-ease`).
+  - Shared shell refinements in `SecurityDashboard.module.css` (Sidebar hairline border and active item highlight, frosted `ProductHeader`, primary vs secondary button hierarchy).
+  - Operator Alerts list (`AlertsView.tsx`, `AlertsView.module.css`): refined triage tabs, filter controls, table panel, alert title and details cue, clean code wrapping, and pagination.
+  - Operator Investigation Case Detail modal (`CasesView.tsx`, `CaseReportWorkflowPanel.tsx`, `SecurityDashboard.module.css`): status badge in modal header, unified surface with section dividers instead of nested heavy borders, distinct multi-alert items and per-alert report cards, improved form spacing/textarea sizing, and 3-column Processing History table (`Event`, `Performed by`, `Date/time`).
+  - Alert Detail drawer above Case Detail modal (`AlertCaseDrawer.tsx`, `SecurityDashboard.module.css`): ambient floating shadow, frosted sticky header, layered above modal (`z-index: 52/53`) with topmost `Escape` and focus restoration via `useDialogFocus`.
+- **Planned for subsequent phases (not redesigned in Phase 1):**
+  - Role-specific views and screens for Platform Admin, Implementation Staff, SME Admin, and Investigator beyond inherited shared tokens and shell styles.
+
+### Known differences
+
+Some areas still have 8–10px labels/badges, 26–34px header controls, legacy 15/17px padding and 8px radius on some dialogs. CSS still contains 34px declarations overridden by `.root` near the end of the file. These are existing conditions to be aware of, not standards for new screens. No application-wide UI alignment was performed outside the Phase 1 Operator pilot.
 
 Before handing off UI changes:
 

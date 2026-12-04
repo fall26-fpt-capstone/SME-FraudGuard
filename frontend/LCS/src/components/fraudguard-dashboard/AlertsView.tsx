@@ -891,10 +891,7 @@ export function AlertsView({
                           <span className={list.alertSubCode}>
                             <span className={list.codeToken}>{a.transactionReference}</span>
                             {a.alertId && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className={list.codeToken}>{a.alertId}</span>
-                              </>
+                              <span className={list.codeToken}>{a.alertId}</span>
                             )}
                           </span>
                         </button>
@@ -948,7 +945,10 @@ export function AlertsView({
                               </span>
                             )}
                           </div>
-                          <ChevronRight size={15} className={list.rowArrow} aria-hidden="true" />
+                          <span className={list.alertDetailCue} aria-hidden="true">
+                            <span>{l.details}</span>
+                            <ChevronRight size={15} className={list.rowArrow} />
+                          </span>
                         </div>
                       </td>
                     </tr>
