@@ -5,4 +5,4 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record WorkspaceHistoryResponse(UUID id, UUID actorId, String action, long workspaceVersion,
-        Instant occurredAt, JsonNode details) { }
+        Instant occurredAt, JsonNode details, String actorName) { }

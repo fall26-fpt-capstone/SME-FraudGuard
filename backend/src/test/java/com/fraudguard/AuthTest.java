@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class AuthTest {
+    @MockBean com.fraudguard.workspace.service.ConsultationService consultationService;
     @MockBean com.fraudguard.workspace.service.WorkspaceService workspaceService;
     @MockBean com.fraudguard.subscription.service.PlanOfferService planOfferService;
     private static final String INITIAL = "Initial-password-123";
@@ -219,6 +220,52 @@ class AuthTest {
         org.springframework.test.util.ReflectionTestUtils.setField(account, "role", Role.INVESTIGATOR);
         mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("INVESTIGATOR"));
+    }
+
+    @Test
+    void profileNameIsReturnedByLoginAndSessionForPlatformAdmin() throws Exception {
+        account = new Account("platform-admin", HASH, Role.PLATFORM_ADMIN, null, null);
+        String token = json.readTree(login("platform-admin", INITIAL, "PLATFORM", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.account.displayName").value("platform-admin"))
+                .andReturn().getResponse().getContentAsString()).path("accessToken").asText();
+        mvc.perform(put("/api/v1/auth/profile").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"Test Admin\"}"))
+                .andExpect(status().isForbidden());
+        account.changePassword(HASH);
+        mvc.perform(put("/api/v1/auth/profile").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"  Nguyễn An  \"}"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.displayName").value("Nguyễn An"))
+                .andExpect(jsonPath("$.accountId").value(account.getId().toString()))
+                .andExpect(jsonPath("$.loginName").value("platform-admin"));
+        verify(accounts).saveAndFlush(account);
+        mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Nguyễn An"));
+        login("platform-admin", INITIAL, "PLATFORM", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.account.displayName").value("Nguyễn An"));
+    }
+
+    @Test
+    void profileUpdateValidatesNamesAndCannotChangeIdentityOrScope() throws Exception {
+        account.changePassword(HASH);
+        String token = token();
+        for (String body : List.of("{}", "{\"displayName\":null}", "{\"displayName\":\" \"}",
+                json.writeValueAsString(Map.of("displayName", "a".repeat(121))),
+                "{\"displayName\":\"Name\",\"accountId\":\"" + UUID.randomUUID() + "\"}",
+                "{\"displayName\":\"Name\",\"role\":\"PLATFORM_ADMIN\"}",
+                "{\"displayName\":\"Name\",\"workspaceId\":\"" + UUID.randomUUID() + "\"}")) {
+            mvc.perform(put("/api/v1/auth/profile").header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(put("/api/v1/auth/profile").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"Name\"}")).andExpect(status().isUnauthorized());
+        assertThat(account.getDisplayName()).isEqualTo(account.getLoginName());
+        verify(accounts, never()).saveAndFlush(any());
+        mvc.perform(put("/api/v1/auth/profile").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("displayName", "a".repeat(120)))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("a".repeat(120)))
+                .andExpect(jsonPath("$.workspaceId").value(WORKSPACE_ID.toString()))
+                .andExpect(jsonPath("$.role").value("SME_ADMIN"));
     }
 
     private ResultActions login(String login, String password, String portal, String workspace) throws Exception {

@@ -78,6 +78,96 @@ class WorkspaceIT {
     }
 
     @Test
+    void suggestsCompanyNamesWithoutAccentsLegalPrefixesOrAutomaticCollisionSuffixes() throws Exception {
+        for (var example : Map.of(
+                "ABC Fashion", "abcfashion",
+                "Công ty TNHH HTC An Giang", "htcangiang",
+                "Công ty Cổ phần May Việt", "mayviet",
+                "CÔNG TY TNHH ĐỨC & ĐẠT", "ducdat",
+                "Công ty TNHH Một Thành Viên Đầm Sen", "damsen",
+                "May Công Ty Việt", "maycongtyviet").entrySet()) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/suggestion").header("Authorization", bearer(admin))
+                    .param("enterpriseName", example.getKey()))
+                    .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.workspaceKey").value(example.getValue()))
+                    .andExpect(jsonPath("$.hostname").value(example.getValue() + ".fraudguard.top"))
+                    .andExpect(jsonPath("$.available").value(true))
+                    .andExpect(jsonPath("$.status").value("AVAILABLE"));
+        }
+        for (String name : List.of("Công ty TNHH", "!!!", "a".repeat(64))) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/suggestion").header("Authorization", bearer(admin))
+                    .param("enterpriseName", name)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("INVALID_FORMAT"))
+                    .andExpect(jsonPath("$.available").value(false))
+                    .andExpect(jsonPath("$.hostname").isEmpty());
+        }
+        for (String name : List.of(" ", "a".repeat(256))) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/suggestion").header("Authorization", bearer(admin))
+                    .param("enterpriseName", name)).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void subdomainChecksValidateLabelsReservedNamesAndDatabaseAvailabilityWithoutWriting() throws Exception {
+        long before = workspaces.count();
+        mvc.perform(get("/api/v1/workspaces/subdomains/availability").header("Authorization", bearer(admin))
+                .param("workspaceKey", "  " + first.getWorkspaceKey().toUpperCase(Locale.ROOT) + "  "))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.workspaceKey").value(first.getWorkspaceKey()))
+                .andExpect(jsonPath("$.status").value("TAKEN"))
+                .andExpect(jsonPath("$.available").value(false));
+        for (String key : List.of("www", "API", "admin", "platform")) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/availability").header("Authorization", bearer(admin))
+                    .param("workspaceKey", key)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("RESERVED"))
+                    .andExpect(jsonPath("$.available").value(false));
+        }
+        for (String key : List.of("", "-abc", "abc-", "a_b", "a b", "đầm", "a.b", "a".repeat(64),
+                "school-a.fraudguard.top", "https://school-a.fraudguard.top")) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/availability").header("Authorization", bearer(admin))
+                    .param("workspaceKey", key)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("INVALID_FORMAT"))
+                    .andExpect(jsonPath("$.available").value(false))
+                    .andExpect(jsonPath("$.hostname").isEmpty());
+        }
+        for (String key : List.of("a", "123", "school-a", "a".repeat(63))) {
+            mvc.perform(get("/api/v1/workspaces/subdomains/availability").header("Authorization", bearer(admin))
+                    .param("workspaceKey", key)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("AVAILABLE"))
+                    .andExpect(jsonPath("$.available").value(true));
+        }
+        mvc.perform(get("/api/v1/workspaces/subdomains/availability").header("Authorization", bearer(admin))
+                .param("workspaceKey", "a".repeat(256))).andExpect(status().isBadRequest());
+        assertThat(workspaces.count()).isEqualTo(before);
+    }
+
+    @Test
+    void subdomainAvailabilityIsNotAReservation() throws Exception {
+        String key = "new" + suffix.replace("-", "");
+        var request = get("/api/v1/workspaces/subdomains/suggestion")
+                .header("Authorization", bearer(admin)).param("enterpriseName", "Công ty TNHH " + key);
+        mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("AVAILABLE"));
+        workspaces.saveAndFlush(new Workspace(key, "New " + suffix,
+                "Synthetic contact", "contact@example.org", null));
+        mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TAKEN"))
+                .andExpect(jsonPath("$.workspaceKey").value(key)).andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    void onlyReadyPlatformAdminsCanCheckSubdomains() throws Exception {
+        for (String route : List.of("suggestion", "availability")) {
+            String param = route.equals("suggestion") ? "enterpriseName" : "workspaceKey";
+            String path = "/api/v1/workspaces/subdomains/" + route;
+            for (String token : List.of(staff, otherStaff, sme, operator, setup)) {
+                mvc.perform(get(path).header("Authorization", bearer(token)).param(param, "sample"))
+                        .andExpect(status().isForbidden());
+            }
+            mvc.perform(get(path).param(param, "sample")).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).header("Authorization", bearer(admin))).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void enterpriseUsesSessionUuidForSpecificationsWithoutWorkspaceDirectoryAccess() throws Exception {
         var session = mvc.perform(get("/api/v1/auth/session").header("Authorization", bearer(sme)))
                 .andExpect(status().isOk())
@@ -127,11 +217,32 @@ class WorkspaceIT {
         var entries = response(getPath(first.getId(), "/history", admin).andExpect(status().isOk()).andReturn(), WorkspaceHistoryPage.class);
         assertThat(entries.totalElements()).isEqualTo(1);
         assertThat(entries.items().get(0).actorId()).isEqualTo(subject(admin));
+        assertThat(entries.items().get(0).actorName()).isEqualTo("admin-" + suffix);
         assertThat(entries.items().get(0).details().path("before").path("enterpriseName").asText()).isEqualTo(first.getEnterpriseName());
         assertThat(entries.items().get(0).details().path("after").path("enterpriseName").asText()).isEqualTo(request.enterpriseName());
         updateMetadata(metadata(1, second.getEnterpriseName().toUpperCase(Locale.ROOT)), admin).andExpect(status().isConflict());
         updateMetadata(metadata(1, "Forbidden"), staff).andExpect(status().isForbidden());
         updateMetadata(metadata(1, "Forbidden"), sme).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void historyKeepsTheActingAccountsNameAtTheTimeOfEachChange() throws Exception {
+        mvc.perform(put("/api/v1/auth/profile").header("Authorization", bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"Nguyễn An\"}"))
+                .andExpect(status().isOk());
+        updateMetadata(metadata(0, "Named " + suffix), admin).andExpect(status().isOk());
+        mvc.perform(put("/api/v1/auth/profile").header("Authorization", bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"displayName\":\"New Name\"}"))
+                .andExpect(status().isOk());
+        getPath(first.getId(), "/history", admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].actorName").value("Nguyễn An"))
+                .andExpect(jsonPath("$.items[0].actorId").value(subject(admin).toString()));
+        writeSpecification("POST", specification("Named specification"), admin).andExpect(status().isCreated());
+        getPath(first.getId(), "/specification/history", sme).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].actorName").value("New Name"))
+                .andExpect(jsonPath("$.items[0].actorId").value(subject(admin).toString()));
+        getPath(first.getId(), "/history", otherSme).andExpect(status().isForbidden());
+        getPath(first.getId(), "/specification/history", otherSme).andExpect(status().isNotFound());
     }
 
     @Test
