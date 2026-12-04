@@ -98,6 +98,38 @@ class AuthWorkspaceMigrationIT {
         }
     }
 
+    @Test
+    void nameMigrationBackfillsKnownActorsWithoutGuessingMissingAccounts() throws Exception {
+        flyway("6").migrate();
+        UUID workspace = UUID.randomUUID();
+        UUID known = UUID.randomUUID();
+        UUID missing = UUID.randomUUID();
+        String login = "a".repeat(128);
+        try (var db = connection(); var sql = db.createStatement()) {
+            insertWorkspace(db, workspace, "names");
+            sql.executeUpdate("INSERT INTO auth_accounts (id, login_name, password_hash, role, enabled) VALUES ('"
+                    + known + "', '" + login + "', 'synthetic-hash', 'PLATFORM_ADMIN', FALSE)");
+            for (UUID actor : java.util.List.of(known, missing)) {
+                sql.executeUpdate("INSERT INTO workspace_history "
+                        + "(id, workspace_id, actor_id, action, workspace_version, occurred_at, details) VALUES ('"
+                        + UUID.randomUUID() + "', '" + workspace + "', '" + actor
+                        + "', 'METADATA_UPDATED', 1, now(), '{}')");
+            }
+        }
+        flyway(null).migrate();
+        try (var db = connection(); var sql = db.createStatement();
+             var rows = sql.executeQuery("SELECT actor_id, actor_name, details FROM workspace_history")) {
+            int count = 0;
+            while (rows.next()) {
+                count++;
+                assertThat(rows.getString("actor_name")).isEqualTo(
+                        known.equals(rows.getObject("actor_id", UUID.class)) ? login : null);
+                assertThat(rows.getString("details")).isEqualTo("{}");
+            }
+            assertThat(count).isEqualTo(2);
+        }
+    }
+
     private Flyway flyway(String target) {
         var config = Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .schemas(schema).defaultSchema(schema).locations("classpath:db/migration");

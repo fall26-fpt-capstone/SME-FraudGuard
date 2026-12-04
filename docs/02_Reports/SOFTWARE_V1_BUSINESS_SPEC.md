@@ -44,7 +44,7 @@ The [backend README](../../backend/README.md) records actual routes and gaps, in
 | Workspace / tenant | Technical data and operational scope of one enterprise; one enterprise has one workspace, not a second customer-managed project |
 | `workspaceId` | UUID identifying the workspace row and used in business API references; returned by backend login/session after V5 |
 | `workspaceKey` | Separate readable string code, for example `school-a`; it is not the UUID and must not be substituted for it |
-| Proposed subdomain | Requested enterprise access address, checked for system-wide uniqueness; its exact relationship to `workspaceKey`, reserved-name policy and DNS provisioning require a confirmed contract |
+| Proposed subdomain | Requested enterprise address under `fraudguard.top`; its label equals `workspaceKey` and follows ACC-12. Domain registration, DNS/HTTPS and routing are separate from name availability |
 | Internal field | A field with consistent meaning and data type within a workspace, used to configure rules |
 | Mapping | Mapping a channel's input fields to internal fields, including conversion rules |
 | Transaction | An online payment transaction submitted for evaluation |
@@ -61,7 +61,7 @@ The [backend README](../../backend/README.md) records actual routes and gaps, in
 
 ### 4.1 Confirmed rules
 
-- ACC-01: One enterprise has one workspace. Use Enterprise / Doanh nghiệp in business-facing views; existing technical workspace names may remain. Platform Admin enters enterprise name, phone, enterprise email and a proposed subdomain. Check subdomain availability during entry and enforce uniqueness again when saving, including concurrent submissions. A dedicated address such as `nhanhoa.fraudguard.vn` is an example, not confirmed domain ownership or DNS deployment. Exact syntax and reserved names remain interface decisions.
+- ACC-01: One enterprise has one workspace. Use Enterprise / Doanh nghiệp in business-facing views; existing technical workspace names may remain. Platform Admin enters enterprise name, phone, enterprise email and a proposed subdomain. Check subdomain availability during entry and enforce uniqueness again when saving, including concurrent submissions. The team is registering `fraudguard.top`; a proposed address such as `htcangiang.fraudguard.top` is not evidence of completed registration or DNS deployment. ACC-12 defines naming and key mapping.
 - ACC-02: Enterprise accounts are provisioned by the platform, belong to one workspace and one role, and cannot log into other workspaces. Google/Facebook/GitHub login is outside the discussed scope.
 - ACC-03: Usernames follow `username@<workspaceKey>.fg`, for example `admin@nhanhoa.fg`. The suffix uses the readable workspace code, not its UUID. This is an internal identifier, not necessarily a real mailbox. Personal email/contact addresses for receiving account information are stored separately.
 - ACC-04: Enterprise provisioning sends the internal username and a time-limited, single-use password-setup link to the designated contact email. The recipient sets their own password before ordinary login; never email a plaintext password. Account setup permits onboarding access only until enterprise handover and operational activation are complete. Token lifetime, resend/recovery and delivery-failure handling require a confirmed credential design. The current backend initial-password-change flow is an implementation gap, not the target enterprise invitation flow.
@@ -72,6 +72,7 @@ The [backend README](../../backend/README.md) records actual routes and gaps, in
 - ACC-09: SME Admin may change existing personnel between Operator and Investigator, immediately lock their access, and grant/revoke explicit sensitive-field viewing permissions in their own workspace. These actions do not grant SME Admin plaintext access. Role changes recheck case responsibilities and preserve history; locking must not wait for case reassignment, delete records or close cases. Locked users cannot log in or continue protected requests through existing sessions.
 - ACC-10: Platform provisioning controls the issuance process; it does not establish a numerical account quota. No new plan quota, seat billing or automatic account-limit feature is introduced by this decision.
 - ACC-11: Use `workspaceId` as UUID and `workspaceKey` as a separate string. Enterprise login accepts `workspaceKey`; login/session responses expose both fields so subsequent calls can use the workspace UUID. Backend V5 maps legacy account/session keys to verified workspace rows without rewriting V1-V4. Unmapped account keys stop migration; enterprise sessions are retained but revoked and require login again. Clients must replace the old login input `workspaceId`; it is rejected rather than silently ignored. Workspace/member authorization uses the persisted UUID, not a supplied key or username suffix.
+- ACC-12: Suggest the subdomain label from the company name: remove a leading company-type prefix, lowercase, remove Vietnamese accents (`đ` to `d`), spaces and punctuation. For example, `ABC Fashion` becomes `abcfashion` and `Công ty TNHH HTC An Giang` becomes `htcangiang`. Platform Admin may edit/check the suggestion before creation; do not add numeric suffixes or truncate silently. The final label equals `workspaceKey`, contains 1-63 ASCII lowercase letters/digits/hyphens, and cannot start/end with a hyphen. Reserve `www`, `api`, `admin`, `platform`, `auth`, `login`, `mail`, `smtp`, `static`, `assets`, `cdn`, `status` and `support`. Existing keys are not renamed. Suggestion/availability checks are Platform Admin-only and advisory, without reservation, enterprise creation or DNS configuration. The backend README specifies routes, supported prefix variants and response statuses.
 
 ### 4.2 Confirmed business permission matrix
 
@@ -343,6 +344,9 @@ These describe target behavior, not executed test results. Each test needs seed 
 | AC-30 | Two Platform Admins submit the same available proposed subdomain concurrently | At most one enterprise is created with that subdomain; report the conflict without a partial usable account. An earlier availability result does not reserve the name | ACC-01 |
 | AC-31 | A recipient uses an expired or already consumed password-setup link | Reject setup; never expose a password or grant an authenticated operational session | ACC-04 |
 | AC-32 | SME Admin completes password setup before handover | Permit authorized onboarding only; production remains unavailable and an initial Subscription term has not started | ACC-04, ONB-02, ONB-05 |
+| AC-33 | Platform Admin requests a suggestion for ABC Fashion or Công ty TNHH HTC An Giang | Return `abcfashion` or `htcangiang` with proposed hostname under `fraudguard.top` and current availability; preserve an unavailable suggestion without inventing a numbered alternative | ACC-12 |
+| AC-34 | Platform Admin checks an invalid, reserved or stored subdomain label | Return the corresponding unavailable status; invalid format has no hostname. Do not disclose enterprise details or write/reserve a workspace | ACC-12 |
+| AC-35 | Staff, enterprise personnel or an incomplete-setup account calls a subdomain check | Deny access; a prior AVAILABLE result does not bypass creation-time uniqueness | ACC-05, ACC-12 |
 
 Add tests for conflict handling, case reopening and REST delivery details as those designs are finalized.
 
@@ -391,7 +395,7 @@ Do not claim that new rules in this document already match the code. A separate 
 | OPEN-11 | Exact expiry boundaries, in-flight requests, concurrent grants/renewals and plan exceptions | Subscription lifecycle |
 | OPEN-12 | Whether the Rule Alert action records review or flags the alert for follow-up | Operator workflow, UI, tests |
 | OPEN-13 | Environment-specific V5 rollout: reconcile verified workspace rows for any unmapped account keys, update external clients to `workspaceKey` input and require enterprise re-login; the backend UUID/key contract is implemented | Deployment, frontend integration and legacy data reconciliation |
-| OPEN-14 | Subdomain syntax/reserved names, relationship to workspace key and domain routing/provisioning | Enterprise creation, validation, DNS and account naming |
+| OPEN-14 | Complete registration of `fraudguard.top`, DNS/HTTPS, local/production hostname routing and domain-to-key enforcement. Naming, reserved labels and equality with workspace key are defined in ACC-12; creation remains unimplemented | Deployment and enterprise provisioning |
 
 ## 17. Compare with the proposal before releasing official documentation
 

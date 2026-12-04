@@ -22,4 +22,5 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
     Optional<Workspace> findForUpdate(UUID id);
 
     boolean existsByEnterpriseNameIgnoreCaseAndIdNot(String enterpriseName, UUID id);
+    boolean existsByWorkspaceKey(String workspaceKey);
 }

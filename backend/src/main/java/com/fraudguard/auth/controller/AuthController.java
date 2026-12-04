@@ -2,6 +2,7 @@ package com.fraudguard.auth.controller;
 
 import com.fraudguard.auth.dto.request.LoginRequest;
 import com.fraudguard.auth.dto.request.PasswordChangeRequest;
+import com.fraudguard.auth.dto.request.UpdateProfileRequest;
 import com.fraudguard.auth.dto.response.LoginResponse;
 import com.fraudguard.auth.dto.response.SessionResponse;
 import com.fraudguard.auth.service.AuthService;
@@ -33,6 +34,15 @@ public class AuthController {
     @SecurityRequirement(name = "bearerAuth")
     public SessionResponse session(@AuthenticationPrincipal Jwt jwt) {
         return service.resolveSession(UUID.fromString(jwt.getSubject()), UUID.fromString(jwt.getId()));
+    }
+
+    @PutMapping("/profile")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Update the authenticated account's display name")
+    public ResponseEntity<SessionResponse> updateProfile(@AuthenticationPrincipal Jwt jwt,
+                                                        @Valid @RequestBody UpdateProfileRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.updateProfile(
+                UUID.fromString(jwt.getSubject()), UUID.fromString(jwt.getId()), request));
     }
 
     @PostMapping("/initial-password")

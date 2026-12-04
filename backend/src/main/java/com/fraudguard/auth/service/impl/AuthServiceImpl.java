@@ -2,6 +2,7 @@ package com.fraudguard.auth.service.impl;
 
 import com.fraudguard.auth.dto.request.LoginRequest;
 import com.fraudguard.auth.dto.request.PasswordChangeRequest;
+import com.fraudguard.auth.dto.request.UpdateProfileRequest;
 import com.fraudguard.auth.dto.response.*;
 import com.fraudguard.auth.entity.Account;
 import com.fraudguard.auth.entity.AuthSession;
@@ -89,6 +90,18 @@ public class AuthServiceImpl implements AuthService {
         return response(account);
     }
 
+    @Override
+    public SessionResponse updateProfile(UUID accountId, UUID sessionId, UpdateProfileRequest request) {
+        Account account = accounts.findForUpdate(accountId).filter(Account::isEnabled).orElseThrow(this::denied);
+        requireSession(account, sessionId);
+        if (account.isMustChangePassword()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Complete initial password setup first");
+        }
+        account.changeDisplayName(request.displayName());
+        accounts.saveAndFlush(account);
+        return response(account);
+    }
+
     private void requireSession(Account account, UUID sessionId) {
         sessions.findById(sessionId)
                 .filter(s -> s.matchesScope(account) && s.isActive(Instant.now()))
@@ -156,7 +169,7 @@ public class AuthServiceImpl implements AuthService {
 
     private SessionResponse response(Account account) {
         return new SessionResponse(account.getId(), account.getLoginName(), account.getRole(),
-                account.getWorkspaceId(), account.getWorkspaceKey(), account.isMustChangePassword());
+                account.getWorkspaceId(), account.getWorkspaceKey(), account.isMustChangePassword(), account.getDisplayName());
     }
 
     @Override

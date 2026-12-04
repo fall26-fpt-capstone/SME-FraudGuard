@@ -11,6 +11,8 @@ public class Account {
     private UUID id;
     @Column(name = "login_name", nullable = false, unique = true, length = 128)
     private String loginName;
+    @Column(name = "display_name", length = 120)
+    private String displayName;
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
     @Enumerated(EnumType.STRING)
@@ -44,12 +46,20 @@ public class Account {
 
     public UUID getId() { return id; }
     public String getLoginName() { return loginName; }
+    public String getDisplayName() { return displayName == null ? loginName : displayName; }
     public String getPasswordHash() { return passwordHash; }
     public Role getRole() { return role; }
     public UUID getWorkspaceId() { return workspaceId; }
     public String getWorkspaceKey() { return workspaceKey; }
     public boolean isEnabled() { return enabled; }
     public boolean isMustChangePassword() { return mustChangePassword; }
+
+    public void changeDisplayName(String name) {
+        if (name == null || name.isBlank() || name.length() > 120) {
+            throw new IllegalArgumentException("Display name must contain 1 to 120 characters");
+        }
+        displayName = name.strip();
+    }
 
     public void changePassword(String hash) {
         passwordHash = hash;

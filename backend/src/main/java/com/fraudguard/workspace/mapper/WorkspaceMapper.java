@@ -27,7 +27,7 @@ public final class WorkspaceMapper {
     public static WorkspaceHistoryResponse history(WorkspaceEvent event, ObjectMapper json) {
         try {
             return new WorkspaceHistoryResponse(event.getId(), event.getActorId(), event.getAction(),
-                    event.getWorkspaceVersion(), event.getOccurredAt(), json.readTree(event.getDetails()));
+                    event.getWorkspaceVersion(), event.getOccurredAt(), json.readTree(event.getDetails()), event.getActorName());
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Workspace history is unavailable", e);
         }

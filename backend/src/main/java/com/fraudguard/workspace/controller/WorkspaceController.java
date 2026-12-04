@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +24,24 @@ public class WorkspaceController {
     private final WorkspaceService service;
 
     public WorkspaceController(WorkspaceService service) { this.service = service; }
+
+    @GetMapping("/subdomains/suggestion")
+    @Operation(summary = "Suggest a subdomain from the enterprise name (Platform Admin only)",
+            description = "Removes leading Vietnamese company-type prefixes, accents, spaces and punctuation. Returns availability without creating or reserving anything; does not configure DNS.")
+    public ResponseEntity<SubdomainResponse> suggestSubdomain(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam String enterpriseName) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.suggestSubdomain(actor(jwt), session(jwt), enterpriseName));
+    }
+
+    @GetMapping("/subdomains/availability")
+    @Operation(summary = "Check a proposed workspace key/subdomain (Platform Admin only)",
+            description = "Checks 1-63 ASCII letters/digits/hyphens, reserved names and existing workspace keys. Trims and lowercases input. Availability is advisory and must be rechecked when creation is implemented.")
+    public ResponseEntity<SubdomainResponse> checkSubdomain(@AuthenticationPrincipal Jwt jwt,
+            @RequestParam String workspaceKey) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(service.checkSubdomain(actor(jwt), session(jwt), workspaceKey));
+    }
 
     @GetMapping
     public WorkspacePage list(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "") String search,
