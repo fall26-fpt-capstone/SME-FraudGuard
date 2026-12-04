@@ -1,0 +1,10 @@
+[
+  {"sku":"MIU-HAT-GA-1KG","name":"Hạt gà cho mèo trưởng thành 1 kg","category":"Thức ăn hạt","price":"145000","stock":30,"weight":"1","description":"Thức ăn hạt vị gà, quy cách 1 kg. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-HAT-CAHOI-1KG","name":"Hạt cá hồi cho mèo trưởng thành 1 kg","category":"Thức ăn hạt","price":"185000","stock":24,"weight":"1","description":"Thức ăn hạt vị cá hồi, quy cách 1 kg. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-HAT-MEOCON-1KG","name":"Hạt cho mèo con 1 kg","category":"Thức ăn hạt","price":"165000","stock":20,"weight":"1","description":"Thức ăn hạt cho mèo con, quy cách 1 kg. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-PATE-GA-85G","name":"Pate gà cho mèo 85 g","category":"Pate","price":"22000","stock":60,"weight":"0.085","description":"Pate vị gà, quy cách gói 85 g. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-PATE-CANGU-85G","name":"Pate cá ngừ cho mèo 85 g","category":"Pate","price":"25000","stock":60,"weight":"0.085","description":"Pate vị cá ngừ, quy cách gói 85 g. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-PATE-CAHOI-85G","name":"Pate cá hồi cho mèo 85 g","category":"Pate","price":"28000","stock":48,"weight":"0.085","description":"Pate vị cá hồi, quy cách gói 85 g. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-THUONG-CANGU-60G","name":"Bánh thưởng cá ngừ cho mèo 60 g","category":"Bánh thưởng","price":"45000","stock":40,"weight":"0.06","description":"Bánh thưởng vị cá ngừ, quy cách túi 60 g. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."},
+  {"sku":"MIU-THUONG-GA-60G","name":"Bánh thưởng gà cho mèo 60 g","category":"Bánh thưởng","price":"42000","stock":40,"weight":"0.06","description":"Bánh thưởng vị gà, quy cách túi 60 g. Sản phẩm và giá minh họa cho cửa hàng thử nghiệm."}
+]
