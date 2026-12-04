@@ -20,7 +20,7 @@ SME-FraudGuard/
     └── diagrams/
 ```
 
-`backend/` contains implemented auth, plan catalogue, enterprise metadata, Staff assignment, text specification and member-read APIs. `frontend/` contains independent dashboard and landing-page applications; the dashboard uses demo data and is not yet connected to these APIs. `ai-service/`, `database/` and `infra/` remain placeholders. Implemented database migrations live under `backend/src/main/resources/db/migration/`.
+`backend/` contains implemented auth, plan catalogue, enterprise metadata, Staff assignment, text specification, member-read and consultation-request APIs. `frontend/` contains independent dashboard and landing-page applications; consultation intake and follow-up screens still require API integration. [`infra/woocommerce/`](infra/woocommerce/README.md) provides an isolated local WooCommerce cat-food store for future integration testing; it is not connected to FraudGuard yet. `ai-service/` and `database/` remain placeholders. Implemented database migrations live under `backend/src/main/resources/db/migration/`.
 
 Use [the business specification](docs/02_Reports/SOFTWARE_V1_BUSINESS_SPEC.md) for agreed target behavior, [the backend README](backend/README.md) for implemented API contracts and gaps, and [the frontend README](frontend/README.md) for application commands. Business-facing terminology is Enterprise / Doanh nghiệp; `workspace` remains the technical name for each enterprise's isolated scope.
 

@@ -50,7 +50,7 @@ SRS 3.2.1-3.2.4: this session begins only after successful credential, availabil
 
 ## 3.2 Customer and Workspace Management
 
-SRS reference: 3.3.1-3.3.4. Platform Admin provisions one workspace per enterprise and its initial SME Admin from enterprise name, phone, email and a proposed subdomain. Check availability during entry and enforce uniqueness again at save under concurrent requests. Send the FG-format username and password-setup link only after successful persistence; retain and report a delivery failure separately from creation. Subdomain syntax/reserved names, relation to the readable key, DNS and SME Admin delivery-email policy require confirmed contracts. Staff accesses assigned setup metadata only; assignment changes never grant production-data access.
+SRS reference: 3.3.1-3.3.4. Platform Admin provisions one workspace per enterprise and its initial SME Admin from enterprise name, phone, email and a proposed subdomain. Check availability during entry and enforce uniqueness again at save under concurrent requests. Naming and reserved labels follow business rule ACC-12; the label equals the readable workspace key under proposed base domain `fraudguard.top`. Suggestion/availability endpoints are implemented without reservation or enterprise creation; the backend README defines their actual contract. Send the FG-format username and password-setup link only after successful persistence; retain and report a delivery failure separately from creation. DNS/HTTPS, hostname routing and SME Admin delivery-email policy remain separate design/deployment work. Staff accesses assigned setup metadata only; assignment changes never grant production-data access.
 
 ### 3.2.1 Class Diagram
 

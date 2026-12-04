@@ -17,11 +17,23 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 
 @Service
 @Transactional
 public class WorkspaceServiceImpl implements WorkspaceService {
+    private static final String SUBDOMAIN_SUFFIX = ".fraudguard.top";
+    private static final Pattern SUBDOMAIN_LABEL = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
+    private static final Pattern COMPANY_PREFIX = Pattern.compile(
+            "^(?:cong ty trach nhiem huu han(?: mot thanh vien| hai thanh vien)?"
+            + "|cong ty tnhh(?: mot thanh vien| hai thanh vien| mtv)?"
+            + "|cong ty co phan|cong ty cp|doanh nghiep tu nhan|cty tnhh|cty cp|dntn|cong ty|cty)(?:\\s+|$)");
+    private static final Set<String> RESERVED_SUBDOMAINS = Set.of(
+            "www", "api", "admin", "platform", "auth", "login", "mail", "smtp", "static", "assets", "cdn", "status", "support");
     private final AuthService auth;
     private final WorkspaceRepository workspaces;
     private final StaffAssignmentRepository assignments;
@@ -37,6 +49,40 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         this.specifications = specifications;
         this.history = history;
         this.json = json;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SubdomainResponse suggestSubdomain(UUID actorId, UUID sessionId, String enterpriseName) {
+        requireAdmin(actor(actorId, sessionId));
+        if (enterpriseName == null || enterpriseName.isBlank() || enterpriseName.length() > 255) {
+            throw badRequest("Enterprise name must contain 1 to 255 characters");
+        }
+        String name = Normalizer.normalize(enterpriseName, Normalizer.Form.NFD).toLowerCase(Locale.ROOT)
+                .replace('đ', 'd').replaceAll("\\p{M}+", "").replaceAll("(?U)\\s+", " ").strip();
+        String key = COMPANY_PREFIX.matcher(name).replaceFirst("").replaceAll("[^a-z0-9]", "");
+        return subdomainAvailability(key);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SubdomainResponse checkSubdomain(UUID actorId, UUID sessionId, String workspaceKey) {
+        requireAdmin(actor(actorId, sessionId));
+        if (workspaceKey == null || workspaceKey.length() > 255) {
+            throw badRequest("Workspace key input must not exceed 255 characters");
+        }
+        return subdomainAvailability(workspaceKey.strip().toLowerCase(Locale.ROOT));
+    }
+
+    private SubdomainResponse subdomainAvailability(String key) {
+        var status = SubdomainResponse.Status.INVALID_FORMAT;
+        String hostname = null;
+        if (SUBDOMAIN_LABEL.matcher(key).matches()) {
+            hostname = key + SUBDOMAIN_SUFFIX;
+            status = RESERVED_SUBDOMAINS.contains(key) ? SubdomainResponse.Status.RESERVED
+                    : workspaces.existsByWorkspaceKey(key) ? SubdomainResponse.Status.TAKEN : SubdomainResponse.Status.AVAILABLE;
+        }
+        return new SubdomainResponse(key, hostname, status == SubdomainResponse.Status.AVAILABLE, status);
     }
 
     @Override
@@ -74,7 +120,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 request.contactPhone() == null ? null : request.contactPhone().trim());
         workspaces.saveAndFlush(workspace);
         var after = WorkspaceMapper.response(workspace);
-        record(workspace, actor.accountId(), "METADATA_UPDATED", Map.of("before", before, "after", after));
+        record(workspace, actor, "METADATA_UPDATED", Map.of("before", before, "after", after));
         return after;
     }
 
@@ -124,7 +170,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         assignments.save(assignment);
         workspace.touch();
         workspaces.saveAndFlush(workspace);
-        record(workspace, actor.accountId(), "STAFF_ASSIGNED", Map.of("staffId", request.staffId()));
+        record(workspace, actor, "STAFF_ASSIGNED", Map.of("staffId", request.staffId()));
         return new StaffAssignmentResult(workspaceId, request.staffId(), true, workspace.getVersion());
     }
 
@@ -140,7 +186,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             assignment.remove();
             workspace.touch();
             workspaces.saveAndFlush(workspace);
-            record(workspace, actor.accountId(), "STAFF_REMOVED", Map.of("staffId", staffId));
+            record(workspace, actor, "STAFF_REMOVED", Map.of("staffId", staffId));
         }
         return new StaffAssignmentResult(workspaceId, staffId, false, workspace.getVersion());
     }
@@ -161,7 +207,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 request.fieldDescriptions(), request.knownAnomalyConditions());
         specifications.saveAndFlush(specification);
         var response = WorkspaceMapper.specification(specification);
-        record(workspace, actor.accountId(), "SPECIFICATION_CREATED", response);
+        record(workspace, actor, "SPECIFICATION_CREATED", response);
         return response;
     }
 
@@ -176,7 +222,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         specification.update(data.businessSpecification().trim(), data.fieldDescriptions(), data.knownAnomalyConditions());
         specifications.saveAndFlush(specification);
         var after = WorkspaceMapper.specification(specification);
-        record(workspace, actor.accountId(), "SPECIFICATION_UPDATED", Map.of("before", before, "after", after));
+        record(workspace, actor, "SPECIFICATION_UPDATED", Map.of("before", before, "after", after));
         return after;
     }
 
@@ -235,9 +281,10 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 page, size, result.getTotalElements(), result.getTotalPages());
     }
 
-    private void record(Workspace workspace, UUID actorId, String action, Object details) {
+    private void record(Workspace workspace, SessionResponse actor, String action, Object details) {
         try {
-            history.save(new WorkspaceEvent(workspace.getId(), actorId, action, workspace.getVersion(), json.writeValueAsString(details)));
+            history.save(new WorkspaceEvent(workspace.getId(), actor.accountId(), actor.displayName(), action,
+                    workspace.getVersion(), json.writeValueAsString(details)));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Workspace history could not be saved", e);
         }

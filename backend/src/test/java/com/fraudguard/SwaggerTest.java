@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.workspace.service.ConsultationService consultationService;
     @MockBean com.fraudguard.workspace.service.WorkspaceService workspaceService;
     @MockBean com.fraudguard.subscription.service.PlanOfferService planOfferService;
     @MockBean
@@ -34,13 +35,23 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.openapi").value("3.0.1"))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/profile'].put.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.displayName.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.WorkspaceHistoryResponse.properties.actorName.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.workspaceKey.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.properties.workspaceId").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.workspaceId.format").value("uuid"))
                 .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.workspaceKey.type").value("string"))
                 .andExpect(jsonPath("$.paths['/api/v1/plan-offers'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/suggestion'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/availability'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/members'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/consultation-requests/{id}'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/consultation-requests/{id}/consulted'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/session'].get.security[0].bearerAuth").exists());
         mvc.perform(get("/swagger-ui/index.html"))
                 .andExpect(status().isOk())

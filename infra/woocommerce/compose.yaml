@@ -1,0 +1,74 @@
+name: fraudguard-cat-shop
+
+x-wordpress-environment: &wordpress-environment
+  WORDPRESS_DB_HOST: database:3306
+  WORDPRESS_DB_NAME: miu_mart
+  WORDPRESS_DB_USER: miu_mart
+  WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD:?Run setup.ps1 first}
+  SHOP_URL: ${SHOP_URL:-http://localhost:8088}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_HOME', getenv('SHOP_URL'));
+    define('WP_SITEURL', getenv('SHOP_URL'));
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISALLOW_FILE_EDIT', true);
+
+services:
+  database:
+    image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    environment:
+      MYSQL_DATABASE: miu_mart
+      MYSQL_USER: miu_mart
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run setup.ps1 first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run setup.ps1 first}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, localhost, --silent]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:php8.3-apache@sha256:5514072bf6fadd563e98959724880fbc0afb99455a8644e878d373aabf7706d5
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SHOP_PORT:-8088}:80"
+    environment: *wordpress-environment
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./local-safety.php:/var/www/html/wp-content/mu-plugins/miu-local-safety.php:ro
+      - ./theme:/var/www/html/wp-content/themes/miu-mart:ro
+    healthcheck:
+      test: [CMD, php, -r, "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  cli:
+    image: wordpress:cli-php8.3@sha256:a952446de3c7cd9401d75a89c4e73f7123f500d9a3a981a9b72a936b8c390737
+    profiles: [tools]
+    user: "33:33"
+    working_dir: /var/www/html
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-environment
+      HOME: /tmp
+      WP_CLI_CONFIG_PATH: /workspace/wp-cli.yml
+      SHOP_ADMIN_USER: ${SHOP_ADMIN_USER:-miu_admin}
+      SHOP_ADMIN_EMAIL: ${SHOP_ADMIN_EMAIL:-owner@example.test}
+      SHOP_ADMIN_PASSWORD: ${SHOP_ADMIN_PASSWORD:?Run setup.ps1 first}
+      WOOCOMMERCE_VERSION: ${WOOCOMMERCE_VERSION:-11.3.1}
+      STOREFRONT_VERSION: ${STOREFRONT_VERSION:-4.6.2}
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./:/workspace:ro
+      - ./local-safety.php:/var/www/html/wp-content/mu-plugins/miu-local-safety.php:ro
+      - ./theme:/var/www/html/wp-content/themes/miu-mart:ro
+
+volumes:
+  mysql_data:
+  wordpress_data:

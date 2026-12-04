@@ -1,6 +1,6 @@
 # SME-FraudGuard backend
 
-This is one Spring Boot modular monolith. Auth implements credential login, JWT sessions, mandatory initial password change, current password change and logout. Subscription implements Platform Admin plan-offer catalogue administration with versioned history. Workspace implements scoped metadata reads/updates, concurrent Staff assignments and text-only onboarding specifications with history. Member exposes scoped list/detail reads through auth's public directory queries. Other business features remain planned; this does not implement all 65 functional requirements. Legacy demo endpoints, fake authentication, numeric AI scores and case logic have been removed.
+This is one Spring Boot modular monolith. Auth implements credential login, JWT sessions, mandatory initial password change, current password change and logout. Subscription implements Platform Admin plan-offer catalogue administration with versioned history. Workspace implements scoped metadata reads/updates, concurrent Staff assignments, text-only onboarding specifications with history, and public consultation intake with Platform Admin follow-up. Member exposes scoped list/detail reads through auth's public directory queries. Other business features remain planned; this does not implement all 65 functional requirements. Legacy demo endpoints, fake authentication, numeric AI scores and case logic have been removed.
 
 Java 21, Spring Boot 3.3.5, Maven Wrapper, Spring Data JPA, PostgreSQL, Flyway, JUnit 5, ArchUnit and Testcontainers are retained. Spring Security's OAuth2 Resource Server starter supplies JWT verification and Nimbus signing support; it does not add an OAuth login flow. springdoc-openapi 2.6.0 provides Swagger UI and OpenAPI documentation.
 
@@ -19,7 +19,7 @@ The table separates implemented behavior from remaining target work:
 | Area | Current implementation | Agreed target / remaining work |
 | --- | --- | --- |
 | Workspace identity | Login accepts string `workspaceKey`; login/session return UUID `workspaceId` and string `workspaceKey`. Workspace route `{id}` uses that UUID. V5 maps persisted auth scope from legacy keys. | Consumers must use the new input and response meanings; reconcile any unmapped legacy account keys before deploying V5. |
-| Enterprise creation | Metadata reads/updates only; no creation or subdomain-availability endpoint. | Platform Admin enters enterprise name, phone, enterprise email and proposed subdomain; check availability during entry and uniqueness again at save. Confirm subdomain/key mapping and reserved names before defining the creation contract. |
+| Enterprise creation | Metadata reads/updates plus Platform Admin subdomain suggestion/availability checks; no creation endpoint. | Creation must atomically provision enterprise/account data, validate the final key again and enforce uniqueness at save. Availability checks do not reserve names. |
 | Initial SME Admin | Opt-in local Platform Admin bootstrap and mandatory initial password change exist; enterprise invitation email/setup tokens do not. | Enterprise creation sends the FG-format username and a time-limited, single-use password-setup link to the designated email. Confirm delivery-email policy, token lifetime, resend/recovery and failure handling. |
 | Onboarding documents | Scoped text specifications and history only. | Onboarding tracks implementation; discussions may happen externally. Retain agreed specifications/confirmation references. Platform Admin, assigned Staff and own-enterprise SME Admin may upload protected supporting files. |
 | Enterprise personnel | SME Admin can list/read members only. | Assigned Staff provisions Operator/Investigator accounts from confirmed enterprise requests, including after handover. SME Admin changes those personnel roles, locks access immediately and administers field-view grants; Platform Admin handles administrator replacement. |
@@ -148,10 +148,13 @@ With the `local` profile (the default), open [Swagger UI](http://localhost:8080/
 | Method | Path | Input / behavior |
 | --- | --- | --- |
 | POST | `/api/v1/auth/login` | `loginName`, `password`, `portal` (`PLATFORM` or `ENTERPRISE`), and enterprise string `workspaceKey`; returns `accessToken`, `tokenType`, UTC `expiresAt`, and safe `account` data including UUID `workspaceId` and string `workspaceKey`. |
-| GET | `/api/v1/auth/session` | Bearer JWT; returns current account ID, login name, role, UUID `workspaceId`, string `workspaceKey` and `mustChangePassword`. Both workspace fields are null for platform accounts. Allowed during initial setup. |
+| GET | `/api/v1/auth/session` | Bearer JWT; returns current account ID, login name, display name, role, UUID `workspaceId`, string `workspaceKey` and `mustChangePassword`. Both workspace fields are null for platform accounts. Allowed during initial setup. |
+| PUT | `/api/v1/auth/profile` | Ready Bearer session; accepts only `{ "displayName": "Nguyễn An" }` (nonblank, max 120 characters). Updates the authenticated account only and returns its session data with `Cache-Control: no-store`. |
 | POST | `/api/v1/auth/initial-password` | Setup-only Bearer JWT and `currentPassword`, `newPassword`, `confirmation`. Clears setup restriction only after saving successfully. |
 | POST | `/api/v1/auth/password` | Fully set up Bearer JWT and the same password fields. Retains the current session. |
 | POST | `/api/v1/auth/logout` | Revokes the supplied Bearer JWT's persisted session. Returns 204; repeating logout for that signed, unexpired token also returns 204. No token returns 204 without creating a session. Invalid/expired tokens return 401. |
+
+Login `account`, session and password-change responses include `displayName`. V7 adds an optional stored name for every account role; until set, the response uses `loginName`. Profile updates trim outer whitespace and do not change login credentials, role, workspace or session validity. Initial password setup must be completed first. Invalid/unknown properties return 400, missing/invalid sessions return 401, and setup-only accounts return 403. The dashboard remains unchanged: its auth parser and shell must consume `displayName` before names appear there. Existing accounts can set their own names using the profile API in Swagger; no names are fabricated or seeded.
 
 1. Start PostgreSQL and the application with the environment variables above. Initial passwords must contain at least 12 characters and at most 72 UTF-8 bytes (BCrypt's input limit).
 2. In Swagger, call login with the bootstrap login/password, `"portal": "PLATFORM"` and `"workspaceKey": null` (or omit the key). Enterprise accounts use `"portal": "ENTERPRISE"` and their stored string `workspaceKey`; login identifiers are distinct from contact emails. Do not send `workspaceId` in the login body.
@@ -250,6 +253,8 @@ All routes require a current enabled account with initial password setup complet
 | Method | Path | Permission and behavior |
 | --- | --- | --- |
 | GET | `/api/v1/workspaces` | Platform Admin lists all; Staff lists only currently assigned workspaces. Optional `search` matches enterprise name or workspace key, with pagination. |
+| GET | `/api/v1/workspaces/subdomains/suggestion?enterpriseName=...` | Ready Platform Admin only: suggest a readable key from the enterprise name and check its availability. No writes or reservations. |
+| GET | `/api/v1/workspaces/subdomains/availability?workspaceKey=...` | Ready Platform Admin only: check an edited key's format, reserved status and database availability. No writes or reservations. |
 | GET | `/api/v1/workspaces/{id}` | Platform Admin or currently assigned Staff reads administrative metadata. |
 | PUT | `/api/v1/workspaces/{id}` | Platform Admin updates only enterprise/contact metadata with the current `version`. |
 | GET | `/api/v1/workspaces/{id}/history` | Platform Admin or assigned Staff reads local metadata, assignment and specification history. |
@@ -272,12 +277,84 @@ Lists default to `page=0&size=20`; size is 1-100, search at most 100 characters,
 
 Required local history is committed in the same transaction as each mutation. Metadata/specification edits retain explicit before/after snapshots; assignment events record the Staff UUID without secrets. A history write failure rolls back the related change. Own-workspace SME Admin sees specification history only. This is object-scoped local history, not a global audit privilege/API.
 
+Both workspace history endpoints also return `actorName` alongside the unchanged `actorId`. New events snapshot the authenticated account's effective display name at the time of the action (falling back to its login); later profile changes do not rewrite those events. V7 backfills existing events with the matching account's login at migration time, not a claimed historical personal name. An old event whose account cannot be found retains a null `actorName` and its original UUID. History authorization and enterprise isolation are unchanged. Frontend history parsers must retain `actorName` and views must use it, with `actorId` as a fallback for unresolved legacy events; the current frontend still displays UUIDs.
+
+### Enterprise subdomain suggestion and availability
+
+The proposed base domain is `fraudguard.top`, which the team is registering. A workspace key such as `htcangiang` is also the proposed subdomain label: `htcangiang.fraudguard.top`. UUID workspace identity remains separate. The returned hostname is a proposal, not proof of domain ownership, DNS, HTTPS or a working route. These endpoints do not create enterprises/accounts, send email, reserve names, rename existing keys or configure local/production subdomains.
+
+Both GET endpoints require a current enabled Platform Admin with password setup completed and return `Cache-Control: no-store`. Other authenticated roles/setup accounts receive 403; unauthenticated callers receive 401. The static `/subdomains/...` routes do not take a workspace UUID.
+
+Suggestion requires a nonblank enterprise name of at most 255 characters. It lowercases the name, removes Vietnamese accents (`đ` becomes `d`), normalizes whitespace, removes one leading company-type prefix and removes remaining spaces/punctuation. Prefixes cover `Công ty TNHH`, `Công ty trách nhiệm hữu hạn` (including one-/two-member variants), `Công ty Cổ phần`, `Công ty CP`, `Doanh nghiệp tư nhân`, `DNTN`, `Cty TNHH`, `Cty CP`, `Công ty` and `Cty`. Prefix removal applies only at the start, at a word boundary. Other letters/words remain. Examples:
+
+| Enterprise name | Suggested workspace key | Proposed hostname |
+| --- | --- | --- |
+| ABC Fashion | `abcfashion` | `abcfashion.fraudguard.top` |
+| Công ty TNHH HTC An Giang | `htcangiang` | `htcangiang.fraudguard.top` |
+| Công ty Cổ phần May Việt | `mayviet` | `mayviet.fraudguard.top` |
+
+For manual availability checks, pass the label only, not a URL or full domain. Input is trimmed and lowercased; other invalid characters are not silently removed. Labels must contain 1-63 ASCII letters/digits/hyphens, without a leading/trailing hyphen. Reserved labels are `www`, `api`, `admin`, `platform`, `auth`, `login`, `mail`, `smtp`, `static`, `assets`, `cdn`, `status` and `support`.
+
+For example, GET `/api/v1/workspaces/subdomains/suggestion?enterpriseName=ABC%20Fashion` returns:
+
+```json
+{
+  "workspaceKey": "abcfashion",
+  "hostname": "abcfashion.fraudguard.top",
+  "available": true,
+  "status": "AVAILABLE"
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `AVAILABLE` | Valid, not reserved and absent from stored workspace keys at check time; `available` is true. |
+| `TAKEN` | An existing workspace has the key; `available` is false. No workspace ID or customer details are disclosed. |
+| `RESERVED` | Label is reserved for the platform; `available` is false. |
+| `INVALID_FORMAT` | Empty result or invalid/overlong label; `available` is false and `hostname` is null. |
+
+All four outcomes return 200 so the form can show validation results. Missing required query parameters, blank/overlong enterprise names, or availability input exceeding 255 characters return 400. A legal prefix with no remaining company name, an unconvertible name or a generated label longer than 63 characters returns `INVALID_FORMAT`; there is no truncation, guessed fallback or automatic numbered suffix. Platform Admin may edit the proposed label and check again.
+
+Availability is advisory: another request may claim the same name later. Future enterprise creation must reuse the naming policy, recheck the final key and handle the database unique constraint on `workspace_key` atomically. Existing migrations/keys are unchanged; V4's legacy 64-character storage limit is not the acceptance limit for new subdomain proposals. `WorkspaceIT` exercises Vietnamese examples, normalization, boundaries, reserved/taken names, authorization, unchanged database counts and availability changing after a competing workspace appears. `SwaggerTest` checks discovery of both routes. This is not evidence of a working subdomain login flow or configured DNS.
+
 ## Enterprise member read API
 
 `GET /api/v1/members?search=&page=0&size=20` and `GET /api/v1/members/{id}` implement the read portion of SRS 3.6.1. Only a current SME Admin with completed password setup can access them. Workspace scope is resolved from the persisted authenticated account; no client workspace selector is accepted. Other-workspace and platform-account IDs return 404. Lists include enabled/disabled SME Admin, Operator and Investigator accounts only, with literal case-insensitive login search, default 20/max 100 items and bounded offsets. Responses contain UUID, internal login, role, enabled state and initial-password-change state; never password hashes, tokens or contact assumptions.
 
 `MemberController -> MemberService -> MemberServiceImpl -> AuthService -> auth repository` preserves credential ownership. The auth directory exposes safe public DTOs rather than sharing its entities/repositories or creating a duplicate member account table. Contact/provisioning delivery, account creation, role/access mutations and sensitive-field grants remain deferred. Reads do not grant plaintext or case access.
 
-Workspace provisioning plus initial SME Admin setup, member role/access changes, protected files, field/mapping/rule draft workflows, grants, checkout/payment and activation remain deferred for joint design and implementation. These are not safe standalone CRUD shortcuts. Current implemented routes total 25: 5 auth, 6 offers, 12 workspace/assignment/specification and 2 member reads; this is not the API count of the full specification.
+Workspace provisioning plus initial SME Admin setup, member role/access changes, protected files, field/mapping/rule draft workflows, grants, checkout/payment and activation remain deferred for joint design and implementation. These are not safe standalone CRUD shortcuts. Current implemented routes total 32: 6 auth, 6 offers, 14 workspace/subdomain/assignment/specification, 2 member reads and 4 consultation operations; this is not the API count of the full specification.
 
 Implement one feature at a time with its DTOs, authorization, service interface/implementation, repository, entity/migration where needed and meaningful tests. Update this README as routes become real. Runtime dependency arrows should reflect real service/event relationships after those are implemented.
+
+## Consultation request API
+
+Consultation intake belongs to the workspace module's pre-onboarding flow. V6 adds `consultation_requests`; V1-V5 are unchanged. It stores contact requests independently of enterprises and accounts. Submission does not provision a workspace, start a plan, send email or activate service. The existing landing-page and dashboard UIs are unchanged and still need their server bridge/client integration; these are backend endpoints, not Next.js routes. Cross-origin browser access is not configured; a same-origin server bridge can call this API without exposing the admin token to the landing page.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| POST | `/api/v1/consultation-requests` | Public intake without credentials. Saves before returning 201, a Location header and a minimal receipt. |
+| GET | `/api/v1/consultation-requests?status=ALL&page=0&size=20` | Platform Admin list, newest creation time then UUID first. Status accepts `ALL` (default), `PENDING` or `CONSULTED`. |
+| GET | `/api/v1/consultation-requests/{id}` | Platform Admin detail, including current version and follow-up attribution. |
+| POST | `/api/v1/consultation-requests/{id}/consulted` | Platform Admin marks a request consulted with `{ "version": 0 }`, using the latest version. |
+
+All administrative operations require a current enabled Platform Admin with password setup completed. Staff, enterprise users and incomplete-setup accounts receive 403; missing/invalid sessions receive 401. Authorization runs before administrative lookup, including unknown IDs. There is no public contact directory or receipt lookup. Every successful response uses `Cache-Control: no-store`.
+
+Public submission accepts exactly these fields, trims outer whitespace and normalizes blank optional values to null:
+
+| Field | Validation |
+| --- | --- |
+| `enterpriseName` | Required, 1-255 characters after trimming. |
+| `contactName` | Required, 1-120 characters. |
+| `contactEmail` | Optional, valid email with a domain suffix, at most 254 characters. Consecutive dots and a trailing dot are rejected. |
+| `contactPhone` | Optional, at most 40 characters; optional leading `+`, digits and space/parenthesis/dot/hyphen formatting, 8-15 digits. |
+| `website` | Optional, at most 255 characters; domain or HTTP/HTTPS URL, with no credentials or whitespace. IP addresses, localhost and other schemes are rejected. Stored as text; the server never fetches the website. |
+| `message` | Required, 1-2,000 characters; internal line breaks are preserved. |
+
+At least one of email or phone is required. If both are supplied, both must be valid. Unknown fields, including client-supplied status, version or actor, return 400. Public receipt fields are `id`, `status: "PENDING"` and UTC `createdAt`; contact data is not echoed. The Location target is admin-only. Separate submissions create separate requests, including identical messages: there is no automatic deduplication or idempotency key, so a client must not blindly retry an ambiguous successful write. Application-level spam throttling/CAPTCHA and notifications are not implemented.
+
+Admin list/detail items match the dashboard's `ConsultationRequestItem`: `id`, `enterpriseName`, `contactName`, nullable `contactEmail`, `contactPhone`, `website`, `message`, `status`, `version`, UTC `createdAt`, `updatedAt`, nullable `consultedAt` and `consultedBy`. List envelopes contain `items`, `page`, `size`, `totalElements`, `totalPages`. Size is 1-100; page is nonnegative and `page * size` must fit a signed 32-bit integer. An empty list or page beyond the last page returns 200 with no items. Invalid filters, pagination, payloads or UUIDs return 400; authorized lookup of a missing ID returns 404.
+
+Create starts at version 0. Marking consulted atomically records the current authenticated admin UUID and timestamp, sets status to `CONSULTED` and advances the version. Stale versions or simultaneous writes return 409 without replacing the winning admin's attribution. Repeating the action with the current version is a no-op and preserves timestamps/actor; replaying an old version returns 409. No reopening, editing contact data, DELETE or automatic enterprise conversion is implemented. The stored actor/time is local follow-up attribution, not a platform-wide audit API.
+
+`ConsultationRequestIT` runs against isolated PostgreSQL and real JWT/HTTP security handling: public intake, persistence, field validation and boundaries, minimal receipt, admin pagination/filtering, all disallowed roles/setup accounts, disabled sessions, missing records, stale versions, repeat actions and concurrent admins. Swagger distinguishes public POST from the three Bearer-protected operations. Run `.\mvnw.cmd clean verify` from `backend/`; Docker is required for these integration tests.
