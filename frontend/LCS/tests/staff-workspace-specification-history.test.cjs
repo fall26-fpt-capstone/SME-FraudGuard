@@ -429,6 +429,7 @@ async function startContractSpecHistoryUpstream({
             pushEvent(rawId, {
               id: `e0000000-0000-4000-8000-00000000000${eventClockCounter}`,
               actorId: actor.accountId,
+              actorName: 'QA Reviewer',
               action: 'SPECIFICATION_UPDATED',
               workspaceVersion: ws.version,
               occurredAt: ts,
@@ -1143,7 +1144,7 @@ test('2. Nghiệm thu #1 & #2: Mở đặc tả chưa gọi lịch sử; tạo �
     ).slice(1); // skip header tr
     assert.equal(mainRows.length, 2);
     assert.equal(flattenText(mainRows[0]).includes('Cập nhật đặc tả'), true);
-    assert.equal(flattenText(mainRows[0]).includes(staffUpdaterId), true);
+    assert.equal(flattenText(mainRows[0]).includes('QA Reviewer'), true);
     assert.equal(flattenText(mainRows[0]).includes(staffCreatorId), false);
     assert.equal(flattenText(mainRows[1]).includes('Tạo đặc tả'), true);
     assert.equal(flattenText(mainRows[1]).includes(staffCreatorId), true);
