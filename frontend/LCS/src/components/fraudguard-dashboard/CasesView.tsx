@@ -896,10 +896,15 @@ export function CasesView({
           tabIndex={-1}
         >
           <div className={styles.builderHeader}>
-            <div>
-              <h2 id="wf04-case-detail-title" className={styles.builderTitle}>
-                {t.wf04Phase2a.caseQueue.detailModalTitle.replace("{code}", c.caseId)}
-              </h2>
+            <div className={styles.caseModalHeaderMeta}>
+              <div className={styles.caseModalTitleRow}>
+                <h2 id="wf04-case-detail-title" className={styles.builderTitle}>
+                  {t.wf04Phase2a.caseQueue.detailModalTitle.replace("{code}", c.caseId)}
+                </h2>
+                <span className={`${styles.badge} ${getCaseStatusBadgeClass(c.status)}`}>
+                  {getCaseStatusLabel(c.status, t)}
+                </span>
+              </div>
               <span className={styles.muted}>
                 {enterpriseNameById.get(c.enterpriseId) ?? c.enterpriseId}
               </span>

@@ -1,75 +1,75 @@
 .alertsView {
-  --alerts-ctrl-border: #6b7e96;
-  --alerts-divider: #2d3744;
-  --alerts-thead-bg: #19212c;
-  --alerts-thead-text: #b6c4d6;
-  --alerts-row-hover: #1b2430;
-  --alerts-row-selected: #263242;
-  --alerts-pending-row: #18212b;
-  --alerts-tab-active-bg: #19324d;
-  --alerts-tab-active-text: #93c5fd;
-  --alerts-tab-active-border: #7bb8ff;
-  --alerts-pending-bg: #382716;
+  --alerts-ctrl-border: var(--security-border-strong);
+  --alerts-divider: var(--security-border);
+  --alerts-thead-bg: var(--security-surface-subtle);
+  --alerts-thead-text: var(--security-text-secondary);
+  --alerts-row-hover: var(--security-row-hover);
+  --alerts-row-selected: #203147;
+  --alerts-pending-row: rgba(237, 167, 101, 0.06);
+  --alerts-tab-active-bg: var(--security-tab-active-bg);
+  --alerts-tab-active-text: var(--security-tab-active-text);
+  --alerts-tab-active-border: var(--security-tab-active-border);
+  --alerts-pending-bg: #3b2a19;
   --alerts-pending-text: #f2b36d;
-  --alerts-pending-border: #b87b3b;
+  --alerts-pending-border: #8c5f2c;
   --alerts-ok-bg: #163329;
   --alerts-ok-text: #8cd5bc;
-  --alerts-ok-border: #4e8a73;
-  --alerts-rule-bg: #1c242e;
-  --alerts-rule-text: #c4d1e0;
-  --alerts-rule-border: #6b7e96;
-  --alerts-info-bg: #19324d;
-  --alerts-info-text: #e5e5ec;
+  --alerts-ok-border: #3f7561;
+  --alerts-rule-bg: #23252c;
+  --alerts-rule-text: #c8ccd8;
+  --alerts-rule-border: #4b5060;
+  --alerts-info-bg: #172d47;
+  --alerts-info-text: #f5f5f7;
   --alerts-info-accent: #93c5fd;
-  --alerts-info-border: #7bb8ff;
-  --alerts-warn-bg: #382716;
+  --alerts-info-border: #64b5ff;
+  --alerts-warn-bg: #3b2a19;
   --alerts-warn-text: #f8d3a6;
-  --alerts-warn-border: #d9934c;
-  --alerts-err-bg: #512d35;
+  --alerts-warn-border: #c48440;
+  --alerts-err-bg: #45242b;
   --alerts-err-text: #ffccd1;
-  --alerts-err-border: #e06c75;
-  --alerts-checkbox-border: #8294ab;
+  --alerts-err-border: #d4656e;
+  --alerts-checkbox-border: var(--security-border-strong);
   min-width: 0;
 }
 
 :global([data-theme="light"]) .alertsView {
-  --alerts-ctrl-border: #64748b;
-  --alerts-divider: #cbd5e1;
-  --alerts-thead-bg: #f1f5f9;
-  --alerts-thead-text: #334155;
-  --alerts-row-hover: #f8fafc;
-  --alerts-row-selected: #e8eef5;
-  --alerts-pending-row: #fffaf2;
-  --alerts-tab-active-bg: #eff6ff;
-  --alerts-tab-active-text: #1e40af;
-  --alerts-tab-active-border: #1d4ed8;
+  --alerts-ctrl-border: var(--security-border-strong);
+  --alerts-divider: var(--security-border);
+  --alerts-thead-bg: var(--security-surface-subtle);
+  --alerts-thead-text: var(--security-text-secondary);
+  --alerts-row-hover: var(--security-row-hover);
+  --alerts-row-selected: #eef5ff;
+  --alerts-pending-row: #fffcf7;
+  --alerts-tab-active-bg: var(--security-tab-active-bg);
+  --alerts-tab-active-text: var(--security-tab-active-text);
+  --alerts-tab-active-border: var(--security-tab-active-border);
   --alerts-pending-bg: #fff7ed;
   --alerts-pending-text: #9a3412;
-  --alerts-pending-border: #c2410c;
+  --alerts-pending-border: #fdba74;
   --alerts-ok-bg: #ecfdf5;
   --alerts-ok-text: #065f46;
-  --alerts-ok-border: #059669;
-  --alerts-rule-bg: #f1f5f9;
-  --alerts-rule-text: #334155;
-  --alerts-rule-border: #64748b;
-  --alerts-info-bg: #eff6ff;
-  --alerts-info-text: #1e3a8a;
-  --alerts-info-accent: #1e40af;
-  --alerts-info-border: #1d4ed8;
+  --alerts-ok-border: #a7f3d0;
+  --alerts-rule-bg: #f5f5f7;
+  --alerts-rule-text: #48484f;
+  --alerts-rule-border: #d2d2d7;
+  --alerts-info-bg: #eef5ff;
+  --alerts-info-text: #1d1d1f;
+  --alerts-info-accent: #0058b0;
+  --alerts-info-border: #93c5fd;
   --alerts-warn-bg: #fff7ed;
   --alerts-warn-text: #7c2d12;
-  --alerts-warn-border: #c2410c;
-  --alerts-err-bg: #fee2e2;
-  --alerts-err-text: #7f1d1d;
-  --alerts-err-border: #b91c1c;
-  --alerts-checkbox-border: #64748b;
+  --alerts-warn-border: #fdba74;
+  --alerts-err-bg: #fef2f2;
+  --alerts-err-text: #991b1b;
+  --alerts-err-border: #fecaca;
+  --alerts-checkbox-border: var(--security-border-strong);
 }
 
 .controlsArea {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 18px 0 14px;
+  gap: 14px;
+  margin: 20px 0 16px;
 }
 
 .triageTabs {
@@ -83,19 +83,22 @@
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding: 7px 12px;
-  border: 1px solid var(--alerts-ctrl-border);
-  border-radius: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--alerts-divider);
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    border-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .triageBtn:hover {
   background: var(--security-control-hover);
+  border-color: var(--alerts-ctrl-border);
 }
 
 .triageBtnActive {
@@ -107,19 +110,20 @@
 
 .triageBtnActive:hover {
   background: var(--alerts-tab-active-bg);
+  border-color: var(--alerts-tab-active-border);
 }
 
 .triageCount {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
-  border: 1px solid currentColor;
+  background: var(--security-pill-count-bg);
+  color: var(--security-pill-count-text);
 }
 
 .triageCountPending {
-  border-color: var(--alerts-pending-border);
   background: var(--alerts-pending-bg);
   color: var(--alerts-pending-text);
 }
@@ -164,12 +168,14 @@
   width: 100%;
   min-height: 40px;
   border: 1px solid var(--alerts-ctrl-border);
-  border-radius: 6px;
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
-  padding: 7px 12px;
+  padding: 8px 12px;
   box-sizing: border-box;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    border-color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .controlInput {
@@ -187,24 +193,29 @@
   justify-content: center;
   gap: 6px;
   min-height: 40px;
-  padding: 7px 12px;
-  border: 1px solid var(--alerts-ctrl-border);
-  border-radius: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--alerts-divider);
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    border-color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .resetBtn:hover {
   background: var(--security-control-hover);
+  border-color: var(--alerts-ctrl-border);
 }
 
 .panel {
   padding: 0;
   min-width: 0;
   border: 1px solid var(--alerts-divider);
+  border-radius: var(--panel-radius, 14px);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -223,7 +234,7 @@
   background: var(--alerts-thead-bg);
   color: var(--alerts-thead-text);
   border-bottom: 1px solid var(--alerts-divider);
-  padding: 10px 8px;
+  padding: 11px 10px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: normal;
@@ -233,18 +244,18 @@
 
 .dataTable thead th:first-child,
 .dataTable td:first-child {
-  padding-left: 14px;
+  padding-left: 16px;
 }
 
 .dataTable thead th:last-child,
 .dataTable td:last-child {
-  padding-right: 14px;
+  padding-right: 16px;
 }
 
 .dataTable tbody tr {
   border-bottom: 1px solid var(--alerts-divider);
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 140ms var(--motion-ease, ease);
 }
 
 .dataTable tbody tr:last-child {
@@ -268,7 +279,7 @@
 }
 
 .dataTable td {
-  padding: 9px 8px;
+  padding: 12px 10px;
   font-size: 13px;
   color: var(--security-text);
   vertical-align: middle;
@@ -319,23 +330,36 @@
 }
 
 .alertTitleText {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.38;
   color: var(--security-text);
   overflow-wrap: anywhere;
+  transition: color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
-.alertCellBtn:hover .alertTitleText {
+.alertCellBtn:hover .alertTitleText,
+.alertCellBtn:focus-visible .alertTitleText {
   color: var(--security-blue);
 }
 
 .alertSubCode {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 5px;
+  gap: 2px 8px;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--security-text-secondary);
+}
+
+.alertDetailCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--security-blue);
+  white-space: nowrap;
 }
 
 .codeToken {
@@ -384,8 +408,8 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid;
-  border-radius: 4px;
-  padding: 3px 8px;
+  border-radius: var(--badge-radius, 6px);
+  padding: 3px 9px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -486,20 +510,23 @@
   justify-content: center;
   min-width: 36px;
   min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--alerts-ctrl-border);
-  border-radius: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--alerts-divider);
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    border-color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .pageBtn:hover:not(:disabled),
 .pageNumBtn:hover:not(:disabled) {
   background: var(--security-control-hover);
+  border-color: var(--alerts-ctrl-border);
 }
 
 .pageBtn:disabled {
@@ -530,8 +557,8 @@
 .pageSizeSelect {
   min-height: 36px;
   padding: 4px 10px;
-  border: 1px solid var(--alerts-ctrl-border);
-  border-radius: 6px;
+  border: 1px solid var(--alerts-divider);
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
