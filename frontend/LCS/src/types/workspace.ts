@@ -51,6 +51,7 @@ export interface NormalizedWorkspaceHistoryQuery {
 export interface WorkspaceHistoryItem {
   readonly id: string;
   readonly actorId: string;
+  readonly actorName?: string | null;
   readonly action: string;
   readonly workspaceVersion: number;
   readonly occurredAt: string;

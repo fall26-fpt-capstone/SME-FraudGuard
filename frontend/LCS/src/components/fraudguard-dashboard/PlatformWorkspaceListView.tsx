@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Clock,
   FileText,
@@ -6148,7 +6149,7 @@ export function PlatformWorkspaceListView({
                           </td>
                           <td className={styles.workspaceSpecHistoryActorCell}>
                             <code className={styles.workspaceKeyCode}>
-                              {eventItem.actorId}
+                              {eventItem.actorName ?? eventItem.actorId}
                             </code>
                           </td>
                           <td className={styles.workspaceSpecHistoryTimeCell}>
@@ -6631,10 +6632,10 @@ export function PlatformWorkspaceListView({
 
                         <div className={styles.workspaceHistoryMetaRow}>
                           <span className={styles.workspaceHistoryMetaLabel}>
-                            {historyCopy.actorIdLabel}:
+                            {eventItem.actorName ? specificationCopy.history.columns.actor : historyCopy.actorIdLabel}:
                           </span>
                           <code className={styles.workspaceKeyCode}>
-                            {eventItem.actorId}
+                            {eventItem.actorName ?? eventItem.actorId}
                           </code>
                         </div>
                       </div>
@@ -7507,31 +7508,53 @@ export function PlatformWorkspaceListView({
             )}
 
             {eligibleState.status !== "forbidden" &&
-              eligibleState.status !== "not_found" && (
-                <div className={styles.workspaceStaffAssignBar}>
-                  <span className={styles.workspaceStaffSectionHint}>
-                    {!hasLoadedAssignmentVersion
-                      ? staffCopy.assign.waitingVersionHint
-                      : !selectedStaffId
-                        ? staffCopy.assign.selectPromptHint
-                        : ""}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.btnPrimary}
-                    onClick={() => void handleAssignStaffSubmit()}
-                    disabled={!canAssignNow}
-                    aria-busy={isAssigning}
-                  >
-                    <UserPlus size={14} aria-hidden="true" />
-                    <span>
-                      {isAssigning
-                        ? staffCopy.assign.assigningBtn
-                        : staffCopy.assign.assignBtn}
+              eligibleState.status !== "not_found" && (() => {
+                const selectedCandidate = selectedStaffId
+                  ? eligibleItems.find((item) => item.id === selectedStaffId) ?? null
+                  : null;
+                const targetEnterpriseName = detailState.open
+                  ? (detailState.detail?.enterpriseName ?? detailState.fallbackTitle)
+                  : "";
+                return (
+                  <div className={styles.workspaceStaffAssignBar}>
+                    <span className={styles.workspaceStaffSectionHint}>
+                      {!hasLoadedAssignmentVersion ? (
+                        staffCopy.assign.waitingVersionHint
+                      ) : !selectedStaffId ? (
+                        staffCopy.assign.selectPromptHint
+                      ) : (
+                        <span className={styles.workspaceStaffTargetSummary}>
+                          {language === "vi" ? (
+                            <>
+                              Phân công <strong>{selectedCandidate?.loginName ?? selectedStaffId}</strong> vào{" "}
+                              <strong>{targetEnterpriseName}</strong>
+                            </>
+                          ) : (
+                            <>
+                              Assign <strong>{selectedCandidate?.loginName ?? selectedStaffId}</strong> to{" "}
+                              <strong>{targetEnterpriseName}</strong>
+                            </>
+                          )}
+                        </span>
+                      )}
                     </span>
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      className={styles.btnPrimary}
+                      onClick={() => void handleAssignStaffSubmit()}
+                      disabled={!canAssignNow}
+                      aria-busy={isAssigning}
+                    >
+                      <UserPlus size={14} aria-hidden="true" />
+                      <span>
+                        {isAssigning
+                          ? staffCopy.assign.assigningBtn
+                          : staffCopy.assign.assignBtn}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })()}
           </section>
         </div>
 
@@ -7613,12 +7636,19 @@ export function PlatformWorkspaceListView({
                 <Building2 size={15} aria-hidden="true" />
               </div>
               <div className={styles.workspaceDetailTitleWrap}>
-                <h2
-                  id="platform-workspace-detail-title"
-                  className={styles.workspaceDetailTitle}
-                >
-                  {modalTitle}
-                </h2>
+                <div className={styles.workspaceDetailTitleRow}>
+                  <h2
+                    id="platform-workspace-detail-title"
+                    className={styles.workspaceDetailTitle}
+                  >
+                    {modalTitle}
+                  </h2>
+                  {detailState.detail?.workspaceKey && (
+                    <code className={styles.workspaceKeyCode}>
+                      {detailState.detail.workspaceKey}
+                    </code>
+                  )}
+                </div>
                 <p className={styles.onboardingCardSub}>
                   {isHistory
                     ? historyCopy.subtitle
@@ -7645,6 +7675,69 @@ export function PlatformWorkspaceListView({
               <X size={16} aria-hidden="true" />
             </button>
           </div>
+
+          {detailState.status === "ready" &&
+            detailState.detail &&
+            !isEditing &&
+            !specEditorState && (
+              <nav
+                className={styles.workspaceSectionNav}
+                aria-label={language === "vi" ? "Mục hồ sơ doanh nghiệp" : "Enterprise sections"}
+              >
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    modalMode === "view" ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={modalMode === "view" ? "page" : undefined}
+                  onClick={handleBackToDetailInfo}
+                >
+                  <Building2 size={14} aria-hidden="true" />
+                  <span>{language === "vi" ? "Thông tin chung" : "Overview"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isSpecification || isSpecificationHistory
+                      ? styles.workspaceSectionTabActive
+                      : ""
+                  }`}
+                  aria-current={
+                    isSpecification || isSpecificationHistory ? "page" : undefined
+                  }
+                  onClick={handleOpenSpecification}
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  <span>{specificationCopy.openBtn}</span>
+                </button>
+                {isAdminViewer && (
+                  <>
+                    <button
+                      type="button"
+                      className={`${styles.workspaceSectionTab} ${
+                        isStaff ? styles.workspaceSectionTabActive : ""
+                      }`}
+                      aria-current={isStaff ? "page" : undefined}
+                      onClick={handleOpenStaff}
+                    >
+                      <Users size={14} aria-hidden="true" />
+                      <span>{staffCopy.openBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.workspaceSectionTab} ${
+                        isHistory ? styles.workspaceSectionTabActive : ""
+                      }`}
+                      aria-current={isHistory ? "page" : undefined}
+                      onClick={handleOpenHistory}
+                    >
+                      <History size={14} aria-hidden="true" />
+                      <span>{historyCopy.openBtn}</span>
+                    </button>
+                  </>
+                )}
+              </nav>
+            )}
 
           {isHistory ? (
             renderHistoryMode()
@@ -8146,51 +8239,21 @@ export function PlatformWorkspaceListView({
                 >
                   {detailCopy.closeBtn}
                 </button>
-                {canShowReadyActions && (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.btnSecondary}
-                      onClick={handleOpenSpecification}
-                    >
-                      <FileText size={14} aria-hidden="true" />
-                      <span>{specificationCopy.openBtn}</span>
-                    </button>
-                    {isAdminViewer && (
-                      <>
-                        <button
-                          type="button"
-                          className={styles.btnSecondary}
-                          onClick={handleOpenStaff}
-                        >
-                          <Users size={14} aria-hidden="true" />
-                          <span>{staffCopy.openBtn}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.btnSecondary}
-                          onClick={handleOpenHistory}
-                        >
-                          <History size={14} aria-hidden="true" />
-                          <span>{historyCopy.openBtn}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.btnPrimary}
-                          onClick={handleStartEdit}
-                          disabled={isPreparingEdit}
-                          aria-busy={isPreparingEdit}
-                        >
-                          <Pencil size={14} aria-hidden="true" />
-                          <span>
-                            {isPreparingEdit
-                              ? editCopy.reloadingCurrentBtn
-                              : editCopy.editBtn}
-                          </span>
-                        </button>
-                      </>
-                    )}
-                  </>
+                {canShowReadyActions && isAdminViewer && (
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={handleStartEdit}
+                    disabled={isPreparingEdit}
+                    aria-busy={isPreparingEdit}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>
+                      {isPreparingEdit
+                        ? editCopy.reloadingCurrentBtn
+                        : editCopy.editBtn}
+                    </span>
+                  </button>
                 )}
               </div>
             </>
@@ -8375,25 +8438,31 @@ export function PlatformWorkspaceListView({
                     items.map((item) => (
                       <tr key={item.id}>
                         <td className={styles.workspaceWrapCell}>
-                          <button
-                            ref={(el) => {
-                              if (el) {
-                                rowTriggerRefs.current.set(item.id, el);
-                              } else {
-                                rowTriggerRefs.current.delete(item.id);
-                              }
-                            }}
-                            type="button"
-                            className={styles.workspaceNameTrigger}
-                            aria-label={detailCopy.openAria.replace(
-                              "{name}",
-                              item.enterpriseName,
-                            )}
-                            aria-haspopup="dialog"
-                            onClick={() => handleOpenDetail(item)}
-                          >
-                            {item.enterpriseName}
-                          </button>
+                          <div className={styles.workspaceNameCellStack}>
+                            <button
+                              ref={(el) => {
+                                if (el) {
+                                  rowTriggerRefs.current.set(item.id, el);
+                                } else {
+                                  rowTriggerRefs.current.delete(item.id);
+                                }
+                              }}
+                              type="button"
+                              className={styles.workspaceNameTrigger}
+                              aria-label={detailCopy.openAria.replace(
+                                "{name}",
+                                item.enterpriseName,
+                              )}
+                              aria-haspopup="dialog"
+                              onClick={() => handleOpenDetail(item)}
+                            >
+                              {item.enterpriseName}
+                            </button>
+                            <span className={styles.workspaceRowOpenCue} aria-hidden="true">
+                              <span>{language === "vi" ? "Chi tiết" : "Details"}</span>
+                              <ChevronRight size={13} />
+                            </span>
+                          </div>
                         </td>
                         <td className={styles.workspaceKeyCell}>
                           <code className={styles.workspaceKeyCode}>

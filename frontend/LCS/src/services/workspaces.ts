@@ -884,6 +884,7 @@ export function parseWorkspaceHistoryItem(
   return {
     id,
     actorId,
+    actorName: typeof record.actorName === "string" ? record.actorName.trim() || null : null,
     action,
     workspaceVersion,
     occurredAt,

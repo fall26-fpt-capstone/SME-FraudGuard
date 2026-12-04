@@ -1168,6 +1168,7 @@ test('History renders STAFF_ASSIGNED, STAFF_REMOVED, SPECIFICATION_CREATED, SPEC
     },
     {
       id: 'e0000004-0000-4000-8000-000000000004',
+      actorName: 'QA Staff',
       actorId: implStaffAccountId,
       action: 'SPECIFICATION_UPDATED',
       workspaceVersion: 4,
@@ -1357,6 +1358,7 @@ test('History renders STAFF_ASSIGNED, STAFF_REMOVED, SPECIFICATION_CREATED, SPEC
 
     // Row 1 (SPECIFICATION_UPDATED): shows Trước thay đổi / Sau thay đổi for changed sections, hides unchanged fieldDescriptions
     const specUpdatedHtml = renderNodeHtml(historyRows[1]);
+    assert.ok(specUpdatedHtml.includes('QA Staff'));
     assert.equal(specUpdatedHtml.includes('Trước thay đổi'), true);
     assert.equal(specUpdatedHtml.includes('Sau thay đổi'), true);
     assert.equal(
@@ -1729,5 +1731,20 @@ test('History handles empty state, independent pagination, workspace switch race
       false,
       `Demo import leaked into ${rel}`
     );
+  }
+});
+
+test('history retains the backend actor name through both bridge and client parsing', () => {
+  const { parseWorkspaceHistoryItem } = load('src/services/workspaces.ts');
+  const event = {
+    id: 'e0000005-0000-4000-8000-000000000005',
+    actorId: '10101010-1010-4010-8010-101010101010',
+    action: 'METADATA_UPDATED', workspaceVersion: 1,
+    occurredAt: '2026-12-04T12:00:00Z', details: null,
+  };
+  for (const actorName of ['QA Staff', null, undefined]) {
+    const result = parseWorkspaceHistoryItem(parseWorkspaceHistoryItem({ ...event, actorName }));
+    assert.equal(result.actorName, actorName ?? null);
+    assert.equal(result.actorId, event.actorId);
   }
 });

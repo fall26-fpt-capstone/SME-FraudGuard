@@ -4020,7 +4020,8 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4030,14 +4031,15 @@
 .onboardingModalDialog {
   width: min(680px, 100%);
   max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  border: 1px solid var(--security-border-strong);
-  border-radius: var(--panel-radius);
+  overflow: hidden;
+  border: 1px solid var(--security-border);
+  border-radius: var(--modal-radius, 16px);
   background: var(--security-panel);
   color: var(--security-text);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-floating);
+  animation: modalScaleIn 200ms var(--motion-ease, ease-out);
 }
 
 .onboardingModalHeader {
@@ -4045,22 +4047,28 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 20px 24px 16px;
+  padding: 20px 26px 16px;
   border-bottom: 1px solid var(--security-border);
+  background: var(--security-panel);
+  flex-shrink: 0;
 }
 
 .onboardingModalHeader h2 {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--security-text);
 }
 
 .onboardingModalBody {
-  padding: 20px 24px;
+  padding: 22px 26px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 
@@ -4072,7 +4080,7 @@
 }
 
 .onboardingFormLabel {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--security-text);
   display: flex;
@@ -4082,36 +4090,43 @@
 
 .onboardingFormInput {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--security-border-strong);
-  border-radius: 6px;
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--security-text);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.45;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    box-shadow var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .onboardingFormInput:focus {
   outline: none;
   border-color: var(--security-blue);
-  box-shadow: 0 0 0 3px var(--security-blue-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--security-blue) 18%, transparent);
+}
+
+.onboardingFormInput[aria-invalid="true"] {
+  border-color: var(--critical-text);
 }
 
 .onboardingFormSection {
   border: 1px solid var(--security-border);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--security-panel);
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .onboardingFormSectionTitle {
   font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--security-text);
   display: flex;
   align-items: center;
@@ -4122,7 +4137,7 @@
 }
 
 .onboardingFormHint {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--security-text-secondary);
   line-height: 1.5;
   margin: 0;
@@ -4133,9 +4148,10 @@
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 24px;
+  padding: 16px 26px;
   border-top: 1px solid var(--security-border);
-  background: var(--security-surface-subtle);
+  background: var(--security-panel);
+  flex-shrink: 0;
 }
 
 .onboardingStageBadge {
@@ -6013,13 +6029,15 @@
 
 .workspaceKeyCode {
   display: inline-block;
-  padding: 3px 8px;
-  border: 1px solid var(--security-border-strong);
-  border-radius: 4px;
-  background: var(--security-control);
-  color: var(--security-text);
+  padding: 3px 9px;
+  border: 1px solid var(--security-border);
+  border-radius: var(--badge-radius, 6px);
+  background: var(--security-surface-subtle);
+  color: var(--security-text-secondary);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-  font-size: 12.5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .workspaceContactStack {
@@ -6121,29 +6139,49 @@
 
 
 /* Platform Admin workspace detail trigger & modal */
+.workspaceNameCellStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
 .workspaceNameTrigger {
   display: inline-flex;
   align-items: flex-start;
   padding: 2px 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--security-text);
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.42;
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--motion-fast, 160ms) var(--motion-ease, ease);
+}
+
+.workspaceRowOpenCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--security-blue);
+  pointer-events: none;
+  transition: transform var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .workspaceNameTrigger:hover {
   color: var(--security-blue);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.workspaceNameCellStack:hover .workspaceRowOpenCue {
+  transform: translateX(2px);
 }
 
 .workspaceNameTrigger:focus-visible {
@@ -6152,7 +6190,7 @@
 }
 
 .workspaceDetailDialog {
-  width: min(600px, 100%);
+  width: min(780px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: hidden;
 }
@@ -6167,7 +6205,7 @@
 
 .workspaceDetailIconBadge {
   background: var(--security-blue-bg);
-  border-color: var(--security-blue);
+  border-color: transparent;
   color: var(--security-blue);
   margin-top: 2px;
 }
@@ -6175,25 +6213,113 @@
 .workspaceDetailTitleWrap {
   min-width: 0;
   flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.workspaceDetailTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
 
 .workspaceDetailTitle {
   margin: 0;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.35;
   color: var(--security-text);
   overflow-wrap: anywhere;
+}
+
+.workspaceSectionNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 26px;
+  border-bottom: 1px solid var(--security-border);
+  background: var(--security-surface-subtle);
+  flex-shrink: 0;
+}
+
+.workspaceSectionTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius, 10px);
+  background: transparent;
+  color: var(--security-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    border-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    transform 100ms ease-out;
+}
+
+.workspaceSectionTab:hover {
+  background: var(--security-control-hover);
+  color: var(--security-text);
+}
+
+.workspaceSectionTab:active {
+  transform: scale(0.98);
+}
+
+.workspaceSectionTabActive {
+  border-color: var(--security-tab-active-border);
+  background: var(--security-panel);
+  color: var(--security-tab-active-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
+
+.workspaceSectionTabActive:hover {
+  background: var(--security-panel);
+  color: var(--security-tab-active-text);
 }
 
 .workspaceDetailBody {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  gap: 0;
+}
+
+.workspaceDetailDialog .onboardingFormSection {
+  border: 0;
+  border-top: 1px solid var(--security-border);
+  border-radius: 0;
+  background: transparent;
+  padding: 20px 0 6px;
+  gap: 14px;
+}
+
+.workspaceDetailDialog .onboardingFormSection:first-child,
+.workspaceDetailDialog .workspaceEditErrorBanner + .onboardingFormSection,
+.workspaceDetailDialog .workspaceNoticeBanner + .onboardingFormSection {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.workspaceDetailDialog .onboardingFormSectionTitle {
+  border-bottom: 0;
+  padding-bottom: 0;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .workspaceDetailInfoList {
-  grid-template-columns: minmax(120px, 165px) minmax(0, 1fr);
+  grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
 }
 
 .workspaceTimestampValue {
@@ -6203,7 +6329,7 @@
 @media (max-width: 680px) {
   .workspaceNameTrigger {
     min-height: 44px;
-    align-items: center;
+    justify-content: center;
   }
 
   .workspaceDetailBackdrop {
@@ -6211,7 +6337,23 @@
   }
 
   .workspaceDetailDialog {
+    width: 100%;
     max-height: calc(100dvh - 24px);
+  }
+
+  .onboardingModalHeader,
+  .onboardingModalBody,
+  .onboardingModalFooter {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .workspaceSectionNav {
+    padding: 10px 16px;
+  }
+
+  .workspaceSectionTab {
+    min-height: 44px;
   }
 
   .workspaceDetailInfoList {
@@ -6508,9 +6650,9 @@
   justify-content: space-between;
   gap: 8px 12px;
   flex-wrap: wrap;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--security-border);
-  border-radius: 5px;
+  border-radius: 12px;
   background: var(--security-surface-subtle);
 }
 
@@ -6587,11 +6729,13 @@
   justify-content: space-between;
   gap: 10px 12px;
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--security-border);
-  border-radius: 5px;
+  border-radius: 12px;
   background: var(--security-surface-subtle);
   cursor: pointer;
+  transition: border-color var(--motion-fast, 160ms) var(--motion-ease, ease),
+    background-color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .workspaceStaffCandidateOption:hover {
@@ -6661,10 +6805,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 12px;
+  gap: 10px 14px;
   flex-wrap: wrap;
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--security-border);
+}
+
+.workspaceStaffTargetSummary {
+  color: var(--security-text);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 680px) {
@@ -6694,14 +6845,15 @@
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--critical-border);
-  border-radius: 4px;
+  border-radius: var(--control-radius, 10px);
   background: var(--security-control);
   color: var(--critical-text);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .workspaceStaffRemoveBtn:hover:not(:disabled) {
@@ -6750,14 +6902,15 @@
   justify-content: center;
   gap: 6px;
   min-height: 40px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: 1px solid var(--critical-border);
-  border-radius: 4px;
+  border-radius: var(--control-radius, 10px);
   background: var(--critical-bg);
   color: var(--critical-text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
+  transition: filter var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
 .workspaceConfirmDangerBtn:hover:not(:disabled) {
@@ -6819,8 +6972,27 @@
 
 .workspaceSpecHistoryTableWrap {
   border: 1px solid var(--security-border);
-  border-radius: 6px;
+  border-radius: 12px;
   background: var(--security-panel);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboardingModalDialog {
+    animation: none;
+  }
+
+  .workspaceSectionTab:active,
+  .workspaceNameTrigger:hover .workspaceRowOpenCue {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .onboardingModalBackdrop {
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: none;
+  }
 }
 
 .workspaceSpecHistoryEventCell {
