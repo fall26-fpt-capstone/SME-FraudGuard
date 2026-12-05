@@ -1263,8 +1263,20 @@ test('2. Luồng chỉnh sửa đặc tả thành công (21h -> 22h, giữ xuố
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     const formNode = findNodes(dialog, (n) => n.type === 'form')[0];
     formNode.props.onSubmit({ preventDefault() {} });
-    // Immediate second submit while in-flight must be ignored (duplicate submit lock)
-    formNode.props.onSubmit({ preventDefault() {} });
+    tree = renderStaff();
+    const specConfirm1 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    assert.ok(specConfirm1, 'Spec edit submit must open confirmation dialog');
+    assert.equal(upstream.receivedRequests.filter((r) => r.method === 'PUT').length, 0);
+    const specConfirmBtn1 = findNodes(
+      specConfirm1,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0];
+    // Immediate double-click on confirm while in-flight must be ignored (duplicate submit lock)
+    specConfirmBtn1.props.onClick();
+    specConfirmBtn1.props.onClick();
     tree = renderStaff();
     await bridge.flush();
     tree = renderStaff();
@@ -1317,6 +1329,15 @@ test('2. Luồng chỉnh sửa đặc tả thành công (21h -> 22h, giữ xuố
 
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderStaff();
+    const specConfirm2 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    findNodes(
+      specConfirm2,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
     tree = renderStaff();
     await bridge.flush();
     tree = renderStaff();
@@ -1461,6 +1482,15 @@ test('2. Luồng chỉnh sửa đặc tả thành công (21h -> 22h, giữ xuố
 
     adminDialog = findNodes(adminTree, (n) => n.props?.role === 'dialog')[0];
     findNodes(adminDialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    adminTree = renderAdmin();
+    const adminEditConfirm = findNodes(
+      adminTree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    findNodes(
+      adminEditConfirm,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
     adminTree = renderAdmin();
     await bridge.flush();
     adminTree = renderAdmin();
@@ -1778,6 +1808,15 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogB = findNodes(treeB, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogB, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeB = renderB();
+    const confirmB = findNodes(
+      treeB,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    findNodes(
+      confirmB,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
+    treeB = renderB();
     await bridgeB.flush();
     treeB = renderB();
     assert.equal(upstream.getSpecification(wsConflictId).version, 4);
@@ -1804,6 +1843,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -1876,6 +1928,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     // Crucial safety check: if Staff A tries clicking Lưu without starting a fresh edit from version 4, baseVersion MUST still be 3 (never auto-adopted 4 to overwrite B!)
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmStaleA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmStaleA) {
+        findNodes(
+          confirmStaleA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
     assert.equal(
@@ -1926,6 +1991,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -1984,6 +2062,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -2092,6 +2183,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -2154,6 +2258,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -2263,6 +2380,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     dialogA = findNodes(treeA, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirmA = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirmA) {
+        findNodes(
+          confirmA,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -2318,6 +2448,19 @@ test('3. Hai người cùng chỉnh sửa (409 không ghi đè, không tự gắ
     });
     findNodes(dialogA, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     treeA = renderA();
+    {
+      const confirm404 = findNodes(
+        treeA,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (confirm404) {
+        findNodes(
+          confirm404,
+          (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+        )[0].props.onClick();
+        treeA = renderA();
+      }
+    }
     await bridgeA.flush();
     treeA = renderA();
 
@@ -2472,6 +2615,15 @@ test('4. Đóng modal hoặc chuyển từ doanh nghiệp A sang B trong lúc đ
 
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderStaff();
+    const confirmSlowA = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    findNodes(
+      confirmSlowA,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
     tree = renderStaff();
 
     // Switch immediately to Enterprise B while A's PUT is still pending!
@@ -2654,9 +2806,18 @@ test('4. Đóng modal hoặc chuyển từ doanh nghiệp A sang B trong lúc đ
     });
     tree = render4B();
 
-    // Submit Lưu on A -> PUT rejects with generic 404 -> GET detail of A stays pending!
+    // Submit Lưu on A -> confirm -> PUT rejects with generic 404 -> GET detail of A stays pending!
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = render4B();
+    const confirm4B = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    findNodes(
+      confirm4B,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
     await new Promise((r) => setImmediate(r));
     tree = render4B();
 
@@ -2789,7 +2950,22 @@ test('4. Đóng modal hoặc chuyển từ doanh nghiệp A sang B trong lúc đ
     tree = render4C();
 
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
+    findNodes(
+      dialog,
+      (n) => n.type === 'textarea' && n.props.name === 'businessSpecification'
+    )[0].props.onChange({ target: { value: 'Updated spec to trigger 401 save' } });
+    tree = render4C();
+    dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = render4C();
+    const confirm4C = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+    )[0];
+    findNodes(
+      confirm4C,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Save changes'
+    )[0].props.onClick();
     await new Promise((r) => setImmediate(r));
     await new Promise((r) => setImmediate(r));
     tree = render4C();

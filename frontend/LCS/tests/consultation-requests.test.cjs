@@ -547,7 +547,7 @@ test('2. Landing page form: kiểm tra trường bắt buộc, ít nhất 1 kên
     tree = renderLanding();
 
     const htmlAfterFail = renderHtml(tree);
-    assert.equal(htmlAfterFail.includes('Đã gửi yêu cầu tư vấn cho'), false);
+    assert.equal(htmlAfterFail.includes('Đã gửi yêu cầu tư vấn'), false);
     assert.equal(
       htmlAfterFail.includes('Nội dung bạn đã nhập vẫn được giữ nguyên'),
       true,
@@ -627,11 +627,10 @@ test('3. Luồng xuyên suốt Landing -> Platform Admin Dashboard: gửi form -
     });
     lTree = renderLanding();
     const successHtml = renderHtml(lTree);
-    assert.equal(
-      successHtml.includes('Đã gửi yêu cầu tư vấn cho Công ty TNHH Điện Minh Hòa'),
-      true,
-    );
-    assert.equal(successHtml.includes('Chưa tư vấn'), true);
+    assert.equal(successHtml.includes('Đã gửi yêu cầu tư vấn'), true);
+    assert.equal(successHtml.includes('Chưa tư vấn'), false);
+    assert.equal(successHtml.includes('Mã tiếp nhận'), false);
+    assert.equal(successHtml.includes('Gửi yêu cầu khác'), true);
     assert.equal(store.records.length, 2);
     assert.equal(store.records[1].status, 'PENDING');
   } finally {
@@ -742,11 +741,21 @@ test('3. Luồng xuyên suốt Landing -> Platform Admin Dashboard: gửi form -
     assert.equal(findNodes(tree, (n) => n.props?.role === 'dialog').length, 0);
     assert.equal(store.records[1].status, 'PENDING');
 
-    // Attempt 1 to mark consulted -> FAILS -> keeps "Chưa tư vấn" in list and shows retryable error
+    // Attempt 1 to mark consulted -> opens confirm modal -> confirm -> FAILS -> keeps "Chưa tư vấn" in list and shows retryable error
     bodyRows = findNodes(tree, (n) => n.type === 'tr').slice(1);
     findNodes(
       bodyRows[0],
       (n) => n.type === 'button' && flattenText(n) === 'Đánh dấu đã tư vấn',
+    )[0].props.onClick();
+    tree = renderAdmin();
+    const confirmDialog1 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-consultation-confirm-title',
+    )[0];
+    assert.ok(confirmDialog1, 'Row action must open confirmation dialog');
+    findNodes(
+      confirmDialog1,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Đánh dấu đã tư vấn',
     )[0].props.onClick();
     tree = await settleHarness(renderAdmin);
 
@@ -759,10 +768,19 @@ test('3. Luồng xuyên suốt Landing -> Platform Admin Dashboard: gửi form -
     assert.equal(bodyRows.length, 1);
     assert.equal(flattenText(bodyRows[0]).includes('Chưa tư vấn'), true);
 
-    // Attempt 2 (retry) -> SUCCEEDS -> disappears from "Chưa tư vấn" filter immediately!
+    // Attempt 2 (retry) -> opens confirm modal -> confirm -> SUCCEEDS -> disappears from "Chưa tư vấn" filter immediately!
     findNodes(
       bodyRows[0],
       (n) => n.type === 'button' && flattenText(n) === 'Đánh dấu đã tư vấn',
+    )[0].props.onClick();
+    tree = renderAdmin();
+    const confirmDialog2 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-consultation-confirm-title',
+    )[0];
+    findNodes(
+      confirmDialog2,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Đánh dấu đã tư vấn',
     )[0].props.onClick();
     tree = await settleHarness(renderAdmin);
 
@@ -906,24 +924,24 @@ test('4. Danh sách rỗng, không có quyền (role khác / 403 / 401), trạng
           onSessionExpired: () => {
             expiredCount += 1;
           },
-          loadPage:
-            mode === 'default'
-              ? undefined
-              : async () => {
-                  if (mode === 'empty_en') {
-                    return {
-                      items: [],
-                      page: 0,
-                      size: 20,
-                      totalElements: 0,
-                      totalPages: 0,
-                    };
-                  }
-                  if (mode === '403') {
-                    throw new ConsultationServiceError('FORBIDDEN', 403);
-                  }
-                  throw new ConsultationServiceError('SESSION_EXPIRED', 401);
-                },
+          loadPage: async () => {
+            if (mode === 'empty_en') {
+              return {
+                items: [],
+                page: 0,
+                size: 20,
+                totalElements: 0,
+                totalPages: 0,
+              };
+            }
+            if (mode === '503') {
+              throw new ConsultationServiceError('BACKEND_UNAVAILABLE', 503);
+            }
+            if (mode === '403') {
+              throw new ConsultationServiceError('FORBIDDEN', 403);
+            }
+            throw new ConsultationServiceError('SESSION_EXPIRED', 401);
+          },
         }),
       );
 
@@ -934,15 +952,15 @@ test('4. Danh sách rỗng, không có quyền (role khác / 403 / 401), trạng
       true,
     );
 
-    // Default unintegrated state (no fake empty list!)
-    mode = 'default';
+    // Backend unavailable error state (no fake empty list!)
+    mode = '503';
     findNodes(
       tree,
       (n) => n.type === 'button' && flattenText(n).includes('Refresh'),
     )[0].props.onClick();
     tree = await settleHarness(renderView);
     assert.equal(
-      renderHtml(tree).includes('Consultation requests API not yet connected'),
+      renderHtml(tree).includes('Unable to load consultation requests'),
       true,
     );
 
@@ -984,15 +1002,420 @@ test('4. Danh sách rỗng, không có quyền (role khác / 403 / 401), trạng
     path.join(LANDING_ROOT, 'src/app/Landing.tsx'),
     'utf8',
   );
+  const consultationsServiceSrc = fs.readFileSync(
+    path.join(LCS_ROOT, 'src/services/consultations.ts'),
+    'utf8',
+  );
+  const landingApiSrc = fs.readFileSync(
+    path.join(LANDING_ROOT, 'src/lib/consultation-api.ts'),
+    'utf8',
+  );
   assert.equal(/localStorage|sessionStorage/.test(viewSrc), false);
   assert.equal(/localStorage|sessionStorage/.test(landingSrc), false);
   assert.equal(/@\/data\//.test(viewSrc), false);
   assert.equal(viewSrc.includes('\u2014'), false);
   assert.equal(landingSrc.includes('\u2014'), false);
+  assert.equal(consultationsServiceSrc.includes('\u2014'), false);
+  assert.equal(landingApiSrc.includes('\u2014'), false);
   for (const lang of ['vi', 'en']) {
     assert.equal(
       JSON.stringify(translations[lang].platformConsultations).includes('\u2014'),
       false,
     );
+  }
+});
+
+test('5. Landing page public bridge & defaultSubmitConsultation: gửi đúng 6 trường không kèm cookie/auth, chỉ thành công khi 201 + receipt hợp lệ, không auto-retry khi lỗi mơ hồ', async () => {
+  const { handlePublicConsultationPostBridgeRequest } = loadLanding(
+    'src/lib/consultation-api.ts',
+  );
+  const { defaultSubmitConsultation, ConsultationSubmitError } = loadLanding(
+    'src/app/Landing.tsx',
+  );
+
+  const validPayload = {
+    enterpriseName: 'QA Tư vấn Bridge',
+    contactName: 'Nguyễn Minh',
+    contactEmail: 'qa@example.invalid',
+    contactPhone: '0909 123 456',
+    website: 'example.invalid',
+    message: 'Dòng 1\nDòng 2',
+  };
+
+  // Rejects unknown fields like status / version / consultedBy
+  const rejectedUnknown = await handlePublicConsultationPostBridgeRequest({
+    readBodyText: async () =>
+      JSON.stringify({ ...validPayload, status: 'CONSULTED' }),
+    fetchImpl: async () => {
+      throw new Error('Must not call upstream for invalid payload');
+    },
+  });
+  assert.equal(rejectedUnknown.status, 400);
+
+  // Forwards exact 6 fields with no Cookie or Authorization headers and validates 201 receipt
+  const receiptId = '11111111-1111-4111-8111-111111111111';
+  let capturedUrl = '';
+  let capturedInit = null;
+  const okResult = await handlePublicConsultationPostBridgeRequest({
+    readBodyText: async () => JSON.stringify(validPayload),
+    backendBaseUrl: 'http://127.0.0.1:8080',
+    fetchImpl: async (url, init) => {
+      capturedUrl = String(url);
+      capturedInit = init;
+      return new Response(
+        JSON.stringify({
+          id: receiptId,
+          status: 'PENDING',
+          createdAt: '2026-12-05T03:00:00Z',
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  });
+  assert.equal(capturedUrl, 'http://127.0.0.1:8080/api/v1/consultation-requests');
+  assert.equal(capturedInit.method, 'POST');
+  assert.equal(capturedInit.headers.Cookie, undefined);
+  assert.equal(capturedInit.headers.Authorization, undefined);
+  assert.deepEqual(JSON.parse(capturedInit.body), validPayload);
+  assert.equal(okResult.status, 201);
+  assert.deepEqual(okResult.body, {
+    id: receiptId,
+    status: 'PENDING',
+    createdAt: '2026-12-05T03:00:00Z',
+  });
+
+  // 200 instead of 201 or malformed 201 receipt is NOT treated as success
+  const non201 = await handlePublicConsultationPostBridgeRequest({
+    readBodyText: async () => JSON.stringify(validPayload),
+    fetchImpl: async () =>
+      new Response(
+        JSON.stringify({
+          id: receiptId,
+          status: 'PENDING',
+          createdAt: '2026-12-05T03:00:00Z',
+        }),
+        { status: 200 },
+      ),
+  });
+  assert.equal(non201.status, 502);
+
+  // Client defaultSubmitConsultation: no auto-retry on network failure, explicit unconfirmed message
+  const origFetch = global.fetch;
+  try {
+    let fetchCount = 0;
+    global.fetch = async () => {
+      fetchCount += 1;
+      throw new Error('ECONNRESET');
+    };
+    await assert.rejects(
+      () => defaultSubmitConsultation(validPayload),
+      (err) => {
+        assert.equal(err instanceof ConsultationSubmitError, true);
+        assert.equal(err.kind, 'unconfirmed');
+        assert.equal(err.message.includes('Chưa xác nhận được kết quả gửi'), true);
+        return true;
+      },
+    );
+    assert.equal(fetchCount, 1, 'Must never auto-retry POST on ambiguous network failure');
+
+    // 400 validation error
+    global.fetch = async () =>
+      new Response(JSON.stringify({ detail: 'Email không hợp lệ' }), { status: 400 });
+    await assert.rejects(
+      () => defaultSubmitConsultation(validPayload),
+      (err) => {
+        assert.equal(err instanceof ConsultationSubmitError, true);
+        assert.equal(err.kind, 'validation');
+        assert.equal(err.message, 'Email không hợp lệ');
+        return true;
+      },
+    );
+  } finally {
+    global.fetch = origFetch;
+  }
+});
+
+test('6. Dashboard server bridges: GET list, GET detail, POST consulted với CSRF, whitelisting { version } và ánh xạ 401/403/404/409', async () => {
+  const {
+    handleConsultationListBridgeRequest,
+    handleConsultationDetailBridgeRequest,
+    handleConsultationMarkConsultedBridgeRequest,
+  } = loadLcs('src/services/consultations.ts');
+  const { AUTH_COOKIE_NAME, CSRF_HEADER_NAME, CSRF_HEADER_VALUE } = loadLcs(
+    'src/services/auth.ts',
+  );
+
+  const sampleId = '22222222-2222-4222-8222-222222222222';
+  const sampleItem = {
+    id: sampleId,
+    enterpriseName: 'Công ty Minh Hòa',
+    contactName: 'Nguyễn Văn Hòa',
+    contactEmail: 'hoa@minhhoa.vn',
+    contactPhone: '0909123456',
+    website: 'minhhoa.vn',
+    message: 'Cần tư vấn triển khai',
+    status: 'PENDING',
+    version: 0,
+    createdAt: '2026-12-05T03:00:00Z',
+    updatedAt: '2026-12-05T03:00:00Z',
+    consultedAt: null,
+    consultedBy: null,
+  };
+
+  const authHeaders = new Headers({
+    cookie: `${AUTH_COOKIE_NAME}=test-jwt-token`,
+    host: 'localhost:3000',
+  });
+
+  // GET list valid
+  let lastPath = '';
+  const listRes = await handleConsultationListBridgeRequest({
+    method: 'GET',
+    requestUrl: 'http://localhost:3000/api/consultation-requests?status=PENDING&page=0&size=20',
+    headers: authHeaders,
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url, init) => {
+      lastPath = String(url);
+      assert.equal(init.headers.Authorization, 'Bearer test-jwt-token');
+      return new Response(
+        JSON.stringify({
+          items: [sampleItem],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  });
+  assert.equal(listRes.status, 200);
+  assert.equal(
+    lastPath,
+    'http://127.0.0.1:8080/api/v1/consultation-requests?status=PENDING&page=0&size=20',
+  );
+
+  // GET detail 404
+  const notFoundRes = await handleConsultationDetailBridgeRequest({
+    method: 'GET',
+    requestUrl: `http://localhost:3000/api/consultation-requests/${sampleId}`,
+    headers: authHeaders,
+    consultationId: sampleId,
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ detail: 'Consultation request not found' }), {
+        status: 404,
+      }),
+  });
+  assert.equal(notFoundRes.status, 404);
+
+  // POST consulted without CSRF header rejected 403
+  const noCsrfRes = await handleConsultationMarkConsultedBridgeRequest({
+    method: 'POST',
+    requestUrl: `http://localhost:3000/api/consultation-requests/${sampleId}/consulted`,
+    headers: new Headers({
+      cookie: `${AUTH_COOKIE_NAME}=test-jwt-token`,
+      host: 'localhost:3000',
+      origin: 'http://localhost:3000',
+      'content-type': 'application/json',
+    }),
+    consultationId: sampleId,
+    readBodyText: async () => JSON.stringify({ version: 0 }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async () => {
+      throw new Error('Should not hit upstream without CSRF');
+    },
+  });
+  assert.equal(noCsrfRes.status, 403);
+
+  const csrfHeaders = new Headers({
+    cookie: `${AUTH_COOKIE_NAME}=test-jwt-token`,
+    host: 'localhost:3000',
+    origin: 'http://localhost:3000',
+    'content-type': 'application/json',
+    [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+  });
+
+  // POST consulted rejects extra fields beyond { version }
+  const extraFieldRes = await handleConsultationMarkConsultedBridgeRequest({
+    method: 'POST',
+    requestUrl: `http://localhost:3000/api/consultation-requests/${sampleId}/consulted`,
+    headers: csrfHeaders,
+    consultationId: sampleId,
+    readBodyText: async () => JSON.stringify({ version: 0, status: 'CONSULTED' }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async () => {
+      throw new Error('Should not hit upstream with extra body keys');
+    },
+  });
+  assert.equal(extraFieldRes.status, 400);
+
+  // POST consulted 409 Conflict mapped cleanly
+  const conflictRes = await handleConsultationMarkConsultedBridgeRequest({
+    method: 'POST',
+    requestUrl: `http://localhost:3000/api/consultation-requests/${sampleId}/consulted`,
+    headers: csrfHeaders,
+    consultationId: sampleId,
+    readBodyText: async () => JSON.stringify({ version: 0 }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url, init) => {
+      assert.equal(
+        String(url),
+        `http://127.0.0.1:8080/api/v1/consultation-requests/${sampleId}/consulted`,
+      );
+      assert.equal(init.body, '{"version":0}');
+      return new Response(JSON.stringify({ detail: 'Record changed by another user' }), {
+        status: 409,
+      });
+    },
+  });
+  assert.equal(conflictRes.status, 409);
+  assert.equal(conflictRes.body.errorCode, 'CONFLICT');
+});
+
+test('7. PlatformConsultationRequestsView: mở chi tiết gọi loadDetail, chặn dữ liệu cũ khi mở A -> đóng -> mở B, và xử lý 409 Conflict không auto-retry', async () => {
+  const { translations } = loadLcs('src/config/translations.ts');
+  const { ConsultationServiceError } = loadLcs('src/types/consultation.ts');
+
+  const itemA = {
+    id: '33333333-3333-4333-8333-333333333331',
+    enterpriseName: 'Doanh nghiệp A',
+    contactName: 'Người A',
+    contactEmail: 'a@example.invalid',
+    contactPhone: null,
+    website: null,
+    message: 'Nội dung tóm tắt A',
+    status: 'PENDING',
+    version: 0,
+    createdAt: '2026-12-05T03:00:00Z',
+    updatedAt: '2026-12-05T03:00:00Z',
+    consultedAt: null,
+    consultedBy: null,
+  };
+  const itemB = {
+    id: '33333333-3333-4333-8333-333333333332',
+    enterpriseName: 'Doanh nghiệp B',
+    contactName: 'Người B',
+    contactEmail: 'b@example.invalid',
+    contactPhone: null,
+    website: null,
+    message: 'Nội dung tóm tắt B',
+    status: 'PENDING',
+    version: 0,
+    createdAt: '2026-12-05T02:00:00Z',
+    updatedAt: '2026-12-05T02:00:00Z',
+    consultedAt: null,
+    consultedBy: null,
+  };
+
+  let resolveDetailA;
+  let listLoadCount = 0;
+  let markCallCount = 0;
+  const harness = makeStatefulHarness();
+  try {
+    const { PlatformConsultationRequestsView } = loadLcs(
+      'src/components/fraudguard-dashboard/PlatformConsultationRequestsView.tsx',
+      {
+        react: harness.mockReact,
+        '@/context/LanguageContext': {
+          useLanguage: () => ({
+            language: 'vi',
+            t: translations.vi,
+            toggleLanguage() {},
+          }),
+        },
+        '@/hooks/useDialogFocus': { useDialogFocus: () => ({ current: null }) },
+      },
+    );
+
+    const renderView = () =>
+      harness.render(() =>
+        PlatformConsultationRequestsView({
+          viewerRole: 'PLATFORM_ADMIN',
+          loadPage: async () => {
+            listLoadCount += 1;
+            return {
+              items: [itemA, itemB],
+              page: 0,
+              size: 20,
+              totalElements: 2,
+              totalPages: 1,
+            };
+          },
+          loadDetail: async (id) => {
+            if (id === itemA.id) {
+              return new Promise((resolve) => {
+                resolveDetailA = resolve;
+              });
+            }
+            return {
+              ...itemB,
+              message: 'Nội dung chi tiết mới nhất của B từ server',
+            };
+          },
+          markConsulted: async () => {
+            markCallCount += 1;
+            throw new ConsultationServiceError('CONFLICT', 409);
+          },
+        }),
+      );
+
+    renderView();
+    let tree = await settleHarness(renderView);
+
+    // Open A (hangs), close A, open B -> B resolves -> then A resolves late -> modal must still show B!
+    const detailBtns = findNodes(
+      tree,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Xem chi tiết',
+    );
+    detailBtns[0].props.onClick();
+    tree = renderView();
+
+    const closeBtn = findNodes(
+      tree,
+      (n) => n.type === 'button' && n.props['aria-label'] === 'Đóng chi tiết yêu cầu tư vấn',
+    )[0];
+    closeBtn.props.onClick();
+    tree = renderView();
+
+    detailBtns[1].props.onClick();
+    tree = await settleHarness(renderView);
+    resolveDetailA({ ...itemA, message: 'Dữ liệu cũ của A không được ghi đè B' });
+    tree = await settleHarness(renderView);
+
+    const modalHtml = renderHtml(
+      findNodes(tree, (n) => n.props?.role === 'dialog')[0],
+    );
+    assert.equal(modalHtml.includes('Nội dung chi tiết mới nhất của B từ server'), true);
+    assert.equal(modalHtml.includes('Dữ liệu cũ của A'), false);
+
+    // Click Mark Consulted inside modal -> opens confirm dialog -> confirm -> 409 Conflict -> shows conflict notice, reloads list, NO auto-retry
+    const listBeforeConflict = listLoadCount;
+    const markBtnInModal = findNodes(
+      findNodes(tree, (n) => n.props?.role === 'dialog')[0],
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Đánh dấu đã tư vấn',
+    )[0];
+    markBtnInModal.props.onClick();
+    tree = renderView();
+    const confirmDialog = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-consultation-confirm-title',
+    )[0];
+    assert.ok(confirmDialog, 'Detail modal action must open confirmation dialog');
+    assert.equal(markCallCount, 0, 'Opening confirmation dialog must not send mutation');
+    await findNodes(
+      confirmDialog,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Đánh dấu đã tư vấn',
+    )[0].props.onClick();
+    tree = await settleHarness(renderView);
+
+    assert.equal(markCallCount, 1, '409 Conflict must not auto-retry markConsulted');
+    assert.equal(listLoadCount > listBeforeConflict, true, '409 Conflict must reload latest list');
+    assert.equal(
+      renderHtml(tree).includes('đã được cập nhật bởi quản trị viên khác'),
+      true,
+    );
+  } finally {
+    harness.unmount();
   }
 });

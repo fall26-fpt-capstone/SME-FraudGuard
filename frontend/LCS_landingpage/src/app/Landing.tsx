@@ -1,6 +1,10 @@
 'use client';
 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  parseConsultationReceipt,
+  type ConsultationReceipt,
+} from '../lib/consultation-api';
 import s from './landing.module.css';
 
 export const MAX_CONSULTATION_ENTERPRISE_LENGTH = 255;
@@ -165,11 +169,83 @@ const EMPTY_CONSULTATION_DRAFT: ConsultationFormDraft = {
   message: '',
 };
 
-async function defaultSubmitConsultation(): Promise<never> {
-  await Promise.resolve();
-  const error = new Error('CONSULTATION_API_NOT_CONNECTED');
-  error.name = 'ConsultationApiPendingError';
-  throw error;
+export class ConsultationSubmitError extends Error {
+  readonly kind: 'validation' | 'unconfirmed';
+  readonly status?: number;
+
+  constructor(kind: 'validation' | 'unconfirmed', message: string, status?: number) {
+    super(message);
+    this.name = 'ConsultationSubmitError';
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+export async function defaultSubmitConsultation(
+  payload: ConsultationSubmitPayload,
+): Promise<ConsultationReceipt> {
+  let response: Response;
+  try {
+    response = await fetch('/api/consultation-requests', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      credentials: 'omit',
+      cache: 'no-store',
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ConsultationSubmitError(
+      'unconfirmed',
+      'Chưa xác nhận được kết quả gửi. Nội dung bạn đã nhập vẫn được giữ nguyên để tránh gửi trùng; vui lòng kiểm tra kết nối trước khi thử gửi lại.',
+    );
+  }
+
+  let body: unknown = null;
+  try {
+    const text = await response.text();
+    if (text.trim().length > 0) {
+      body = JSON.parse(text);
+    }
+  } catch {
+    body = null;
+  }
+
+  if (response.status === 201) {
+    const receipt = parseConsultationReceipt(body);
+    if (!receipt) {
+      throw new ConsultationSubmitError(
+        'unconfirmed',
+        'Chưa xác nhận được kết quả gửi. Nội dung bạn đã nhập vẫn được giữ nguyên để tránh gửi trùng; vui lòng kiểm tra lại trước khi gửi tiếp.',
+        response.status,
+      );
+    }
+    return receipt;
+  }
+
+  if (response.status === 400) {
+    const detail =
+      body &&
+      typeof body === 'object' &&
+      !Array.isArray(body) &&
+      typeof (body as Record<string, unknown>).detail === 'string'
+        ? (body as Record<string, unknown>).detail as string
+        : '';
+    throw new ConsultationSubmitError(
+      'validation',
+      detail.trim() ||
+        'Thông tin yêu cầu tư vấn chưa hợp lệ. Nội dung bạn nhập vẫn được giữ nguyên, vui lòng kiểm tra lại.',
+      400,
+    );
+  }
+
+  throw new ConsultationSubmitError(
+    'unconfirmed',
+    'Chưa xác nhận được kết quả gửi. Nội dung bạn đã nhập vẫn được giữ nguyên để tránh gửi trùng; vui lòng thử lại sau ít phút hoặc liên hệ qua hotline/email.',
+    response.status,
+  );
 }
 
 export interface LandingProps {
@@ -334,7 +410,7 @@ export default function Landing({
   const [consultErrors, setConsultErrors] = useState<Partial<Record<ConsultationFieldKey, string>>>({});
   const [isSubmittingConsult, setIsSubmittingConsult] = useState(false);
   const [consultSubmitError, setConsultSubmitError] = useState('');
-  const [submittedEnterprise, setSubmittedEnterprise] = useState<string | null>(null);
+  const [consultSubmitted, setConsultSubmitted] = useState(false);
   const submittingGuardRef = useRef(false);
 
   const updateConsultField = (field: ConsultationFieldKey, value: string) => {
@@ -370,16 +446,16 @@ export default function Landing({
     setIsSubmittingConsult(true);
     try {
       await submitConsultation(validation.payload);
-      setSubmittedEnterprise(validation.payload.enterpriseName);
+      setConsultSubmitted(true);
       setConsultDraft(EMPTY_CONSULTATION_DRAFT);
     } catch (err) {
-      const isPendingEndpoint =
-        err instanceof Error && err.name === 'ConsultationApiPendingError';
-      setConsultSubmitError(
-        isPendingEndpoint
-          ? 'Cổng tiếp nhận trực tuyến đang chờ kết nối máy chủ. Nội dung bạn nhập vẫn được giữ nguyên bên dưới để thử lại hoặc liên hệ qua hotline/email.'
-          : 'Không gửi được yêu cầu tư vấn lúc này. Nội dung bạn đã nhập vẫn được giữ nguyên, vui lòng kiểm tra kết nối và thử lại.',
-      );
+      if (err instanceof ConsultationSubmitError) {
+        setConsultSubmitError(err.message);
+      } else {
+        setConsultSubmitError(
+          'Chưa xác nhận được kết quả gửi. Nội dung bạn đã nhập vẫn được giữ nguyên để tránh gửi trùng; vui lòng kiểm tra kết nối trước khi thử gửi lại.',
+        );
+      }
     } finally {
       submittingGuardRef.current = false;
       setIsSubmittingConsult(false);
@@ -681,7 +757,6 @@ export default function Landing({
                 </div>
                 <div className={s.bentoVisualPills}>
                   <span className={`${s.visualChip} ${s.chipGreen}`}><Check /> Bình thường · Tự động duyệt</span>
-                  <span className={`${s.visualChip} ${s.chipOrange}`}>● Cần kiểm tra · Chuyển hàng đợi</span>
                   <span className={`${s.visualChip} ${s.chipRed}`}>▲ Bất thường · Cảnh báo rủi ro</span>
                 </div>
               </article>
@@ -1143,24 +1218,19 @@ export default function Landing({
           </div>
 
           <div className={s.consultFormPanel}>
-            {submittedEnterprise !== null ? (
+            {consultSubmitted ? (
               <div className={s.consultSuccessBox} role="status" aria-live="polite">
-                <div className={s.consultSuccessBadge}>
-                  <Check /> Đã ghi nhận · Trạng thái: Chưa tư vấn
-                </div>
-                <h3>Đã gửi yêu cầu tư vấn cho {submittedEnterprise}</h3>
-                <p>
-                  Yêu cầu của bạn đã được lưu vào danh sách chờ xử lý của Quản trị Nền tảng với trạng thái ban đầu <strong>Chưa tư vấn</strong>. Nhân viên phụ trách sẽ liên hệ lại theo kênh bạn cung cấp để tư vấn gói và quy trình phù hợp.
-                </p>
+                <h3>Đã gửi yêu cầu tư vấn</h3>
+                <p>FraudGuard sẽ liên hệ với bạn qua thông tin đã cung cấp.</p>
                 <button
                   type="button"
                   className={s.secondary}
                   onClick={() => {
-                    setSubmittedEnterprise(null);
+                    setConsultSubmitted(false);
                     setConsultSubmitError('');
                   }}
                 >
-                  Gửi thêm yêu cầu khác
+                  Gửi yêu cầu khác
                 </button>
               </div>
             ) : (

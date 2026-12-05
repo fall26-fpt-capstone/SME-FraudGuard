@@ -1054,10 +1054,21 @@ test('Inline modal edit flow covers Edit visibility, fresh version payload, Canc
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     const editForm = findNodes(dialog, (n) => n.type === 'form')[0];
 
-    // Trigger submit TWICE rapidly to verify double-submit guard
-    const firstSubmitPromise = editForm.props.onSubmit({ preventDefault() {} });
-    const duplicateSubmitPromise = editForm.props.onSubmit({ preventDefault() {} });
-    await Promise.all([firstSubmitPromise, duplicateSubmitPromise]);
+    // Submit edit form -> opens confirmation modal -> trigger confirm TWICE rapidly to verify double-submit guard
+    editForm.props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    const confirmDialog1 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    assert.ok(confirmDialog1, 'Edit submit must open confirmation dialog');
+    assert.equal(upstream.receivedRequests.filter((r) => r.method === 'PUT').length, 0);
+    const confirmBtn1 = findNodes(
+      confirmDialog1,
+      (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi')
+    )[0];
+    confirmBtn1.props.onClick();
+    confirmBtn1.props.onClick();
     await flushBff();
     // Re-render triggers the reloadNonce effect to refresh the background list, then flush that GET
     tree = renderView();
@@ -1110,7 +1121,16 @@ test('Inline modal edit flow covers Edit visibility, fresh version payload, Canc
     formInputs[3].props.onChange({ target: { value: '+84 988 000 999' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    const confirmDialog2 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    findNodes(
+      confirmDialog2,
+      (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi')
+    )[0].props.onClick();
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1255,6 +1275,21 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
       'Doanh nghiệp A Bản Nháp'
     );
 
+    const confirmWorkspaceEdit = async () => {
+      tree = renderView();
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      assert.ok(cDialog, 'Edit submit must open confirmation dialog');
+      findNodes(
+        cDialog,
+        (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi')
+      )[0].props.onClick();
+      await new Promise((r) => setImmediate(r));
+      tree = renderView();
+    };
+
     // Fix email -> test 400 from BE keeps user input
     findNodes(dialog, (n) => n.type === 'input')[2].props.onChange({
       target: { value: 'draft@example.vn' },
@@ -1264,8 +1299,8 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
     nextSaveBehavior = async () => {
       throw new WorkspaceServiceError('VALIDATION_ERROR', 400, 'Server rejected');
     };
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-    tree = renderView();
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    await confirmWorkspaceEdit();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     assert.equal(saveCalls.length, 1);
     assert.match(renderNodeHtml(dialog), /chưa hợp lệ/);
@@ -1284,8 +1319,8 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
     nextSaveBehavior = async () => {
       throw new WorkspaceServiceError('CONFLICT', 409, 'Record changed; reload before saving');
     };
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-    tree = renderView();
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    await confirmWorkspaceEdit();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
 
     assert.equal(detailCallsForA, detailCallsBeforeStale, 'Must not auto-fetch new version behind the scenes');
@@ -1322,8 +1357,8 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
     nextSaveBehavior = async () => {
       throw new WorkspaceServiceError('CONFLICT', 409);
     };
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-    tree = renderView();
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    await confirmWorkspaceEdit();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     assert.match(renderNodeHtml(dialog), /xung đột dữ liệu/);
     assert.equal(
@@ -1335,8 +1370,8 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
     nextSaveBehavior = async () => {
       throw new WorkspaceServiceError('BACKEND_UNAVAILABLE', 503);
     };
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
-    tree = renderView();
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    await confirmWorkspaceEdit();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     assert.match(renderNodeHtml(dialog), /Mất kết nối/);
     assert.equal(saveCalls.length, 4);
@@ -1364,9 +1399,18 @@ test('Edit mode handles 400 validation, 409 stale/duplicate/generic conflicts wi
       new Promise((resolve) => {
         resolveSlowSaveA = resolve;
       });
-    const slowSavePromise = findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({
       preventDefault() {},
     });
+    tree = renderView();
+    const slowConfirmDialog = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    const slowSavePromise = findNodes(
+      slowConfirmDialog,
+      (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi')
+    )[0].props.onClick();
     tree = renderView();
 
     // User closes A while A's save is still pending, then opens Enterprise B

@@ -1469,6 +1469,15 @@ function FraudGuardDashboardContent({
             loadPage={async (q) =>
               queryConsultationItems(demoConsultationsRef.current, q)
             }
+            loadDetail={async (id) => {
+              const target = demoConsultationsRef.current.find(
+                (item) => item.id === id,
+              );
+              if (!target) {
+                throw new ConsultationServiceError("NOT_FOUND", 404);
+              }
+              return target;
+            }}
             markConsulted={async (id, payload) => {
               const target = demoConsultationsRef.current.find(
                 (item) => item.id === id,

@@ -983,7 +983,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
 
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1067,7 +1077,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
     inputs.find((i) => i.props.name === 'contactPhone').props.onChange({ target: { value: '' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1118,7 +1138,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
       .props.onChange({ target: { value: '+84 988 777 666' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
