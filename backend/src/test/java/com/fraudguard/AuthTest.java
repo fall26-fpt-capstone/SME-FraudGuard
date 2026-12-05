@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class AuthTest {
+    @MockBean com.fraudguard.configuration.service.ConfigurationService configurationService;
     @MockBean com.fraudguard.workspace.service.ConsultationService consultationService;
     @MockBean com.fraudguard.workspace.service.WorkspaceService workspaceService;
     @MockBean com.fraudguard.subscription.service.PlanOfferService planOfferService;

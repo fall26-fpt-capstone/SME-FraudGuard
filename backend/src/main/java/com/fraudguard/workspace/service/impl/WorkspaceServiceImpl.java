@@ -52,6 +52,13 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     }
 
     @Override
+    public void requireConfigurationAccess(UUID actorId, UUID sessionId, UUID workspaceId, boolean write) {
+        var actor = actor(actorId, sessionId);
+        if (write && actor.role() != Role.IMPLEMENTATION_STAFF) { throw forbidden(); }
+        accessibleWorkspace(actor, workspaceId, write, true);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public SubdomainResponse suggestSubdomain(UUID actorId, UUID sessionId, String enterpriseName) {
         requireAdmin(actor(actorId, sessionId));

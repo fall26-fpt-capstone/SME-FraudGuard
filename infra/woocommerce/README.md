@@ -1,6 +1,6 @@
 # Miu Mart: local WooCommerce cat-food shop
 
-This isolated WordPress/WooCommerce store is the external ecommerce source for future FraudGuard integration. It uses the Miu Mart child theme on the official Storefront parent and standard WooCommerce products, cart, checkout, orders, inventory and customer accounts. No FraudGuard frontend, payment or ingestion contract is changed here.
+This isolated WordPress/WooCommerce store is the external ecommerce source for FraudGuard integration testing. It uses the Miu Mart child theme on the official Storefront parent and standard WooCommerce products, cart, checkout, orders, inventory and customer accounts. An optional native webhook connects to the backend's local transport-test receiver; production ingestion and detection remain separate work.
 
 The initial milestone is a customer placing a COD order through the storefront, followed by checking the order and stock in WooCommerce. All eight products, prices, contacts and orders are synthetic. The hero and eight original packaging photographs were generated with ImageGen for this fictional brand, optimized to WebP and stored under `theme/assets/images/`. This is a local test store, not a live merchant; no shipment, real payment or fraud-detection result is produced.
 
@@ -34,7 +34,7 @@ To select another local port before first setup, copy `.env.example` to `.env`, 
 - `local-safety.php` intercepts WordPress email only when `WP_ENVIRONMENT_TYPE=local`. It does not replace checkout, alter orders or send events to FraudGuard. Account email delivery, email-based password recovery and email-link setup cannot be validated in this mode.
 - The footer identifies the local test store and AI-generated packaging. The large floating WooCommerce demo notice is replaced by that footer disclosure so it does not cover mobile controls. The search-engine indexing preference remains disabled; it does not replace authentication/access controls.
 
-No generator plugin, AI model, bulk order seeding, payment gateway, WooCommerce webhook or FraudGuard receiver is installed/configured by this setup. The native WooCommerce webhook settings remain available for the next integration milestone. Generated orders later must be distinguished from browser checkout evidence.
+The base setup does not configure a generator plugin, AI model, bulk order seeding, payment gateway or webhook. The optional local webhook connection below is a separate action. Generated orders and manual event replays must be distinguished from browser checkout evidence.
 
 ## Presentation and image updates
 
@@ -84,3 +84,33 @@ docker compose up -d --wait
 Stopping retains data. Do not use `down -v`, delete volumes, reset the database, run destructive generator commands or run this bootstrap against a shared/production shop without explicit team authorization. This local stack is not hardened or configured for public hosting; domain/HTTPS, secrets, backups, email, updates and WordPress scheduled tasks need a separate deployment decision.
 
 Official references: [WordPress Docker image](https://hub.docker.com/_/wordpress), [Storefront](https://wordpress.org/themes/storefront/), [COD behavior](https://woocommerce.com/document/cash-on-delivery/), [WooCommerce webhooks](https://woocommerce.com/document/webhooks/), [Smooth Generator](https://github.com/woocommerce/wc-smooth-generator).
+
+## Local webhook connection
+
+Start the backend with its opt-in [local receiver configuration](../../backend/README.md#local-woocommerce-webhook-transport-test) on port 8080. In Admin, open **WooCommerce > Settings > Advanced > Webhooks**, or [open the webhook list](http://localhost:8088/wp-admin/admin.php?page=wc-settings&tab=advanced&section=webhooks). Use the existing admin credentials from ignored `.env` privately.
+
+The UI can create a webhook named `FraudGuard local transport test`, status **Active**, topic **Order created**, URL `http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/<connection UUID>`, identical backend secret, and API version **WP REST API Integration v3**. The save-time unsigned ping proves reachability only. Delivery failures can disable native webhooks; inspect **WooCommerce > Status > Logs > webhooks-delivery** and fix the receiver before reactivating it.
+
+Alternatively, from this directory, configure the same native connection through the CLI:
+
+```powershell
+$privateConfig = Get-Content '../../backend/.env' -Raw | ConvertFrom-StringData
+$env:MIU_WEBHOOK_SECRET = $privateConfig['sandbox.woocommerce.secret']
+$env:MIU_WEBHOOK_URL = 'http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/' + $privateConfig['sandbox.woocommerce.connection-id']
+try {
+    docker compose run --rm -T -e MIU_WEBHOOK_SECRET -e MIU_WEBHOOK_URL cli wp eval-file /workspace/connect-webhook.php
+} finally {
+    Remove-Item Env:MIU_WEBHOOK_SECRET
+    Remove-Item Env:MIU_WEBHOOK_URL
+}
+```
+
+`connect-webhook.php` creates/reuses its saved webhook ID, assigns the existing shop administrator as owner so WooCommerce can serialize orders, and sends the native ping. It pauses the connection if ping fails. It never prints the secret, creates orders or resets stock. Edit this entry in the UI rather than creating an additional connection.
+
+To check signed delivery, supply an existing synthetic order ID (replace `27` for another local store):
+
+```powershell
+docker compose run --rm -T cli wp eval-file /workspace/verify-webhook.php 27
+```
+
+This replays that order twice with native `WC_Webhook::deliver`, checks HTTP 200 test receipts and verifies that the second response returns the same receipt ID with `duplicate=true`. It does not change orders, stock or payments. It does not prove a new browser checkout triggered the asynchronous queue; record that as a separate test. FraudGuard stores transport metadata only and does not create production transactions or execute Rules. `local-safety.php` permits only this Docker-host endpoint pattern for setup pings and retains the mail guard.
