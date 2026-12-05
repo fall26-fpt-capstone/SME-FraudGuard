@@ -9,6 +9,7 @@ import {
   LogOut,
   ChevronDown,
   ShieldCheck,
+  Pencil,
 } from "lucide-react";
 import type { SecondaryView, UserProfile } from "@/types/fraudguard";
 import { PermissionMatrixModal } from "./PermissionMatrixModal";
@@ -21,6 +22,7 @@ interface UserProfileMenuProps {
   workspaceKey?: string | null;
   expiresAt?: string;
   onNavigate?: (view: SecondaryView) => void;
+  onOpenEditDisplayName?: () => void;
   onOpenChangePassword?: () => void;
   onRefreshSession?: () => void;
   isRefreshingSession?: boolean;
@@ -32,6 +34,7 @@ export function UserProfileMenu({
   currentUser,
   workspaceKey,
   expiresAt,
+  onOpenEditDisplayName,
   onOpenChangePassword,
   onRefreshSession,
   isRefreshingSession = false,
@@ -43,6 +46,7 @@ export function UserProfileMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const [matrixOpen, setMatrixOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -117,6 +121,7 @@ export function UserProfileMenu({
     <>
       <div className={styles.userMenuContainer} ref={containerRef}>
         <button
+          ref={triggerRef}
           className={styles.userMenuTrigger}
           onClick={() => setMenuOpen((prev) => !prev)}
           type="button"
@@ -195,12 +200,29 @@ export function UserProfileMenu({
                 {t.userMenu.shortcuts}
               </div>
 
+              {onOpenEditDisplayName && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.userDropdownLinkBtn}
+                  onClick={() => {
+                    triggerRef.current?.focus();
+                    setMenuOpen(false);
+                    onOpenEditDisplayName();
+                  }}
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                  <span>{t.userMenu.editDisplayName}</span>
+                </button>
+              )}
+
               {onOpenChangePassword && (
                 <button
                   type="button"
                   role="menuitem"
                   className={styles.userDropdownLinkBtn}
                   onClick={() => {
+                    triggerRef.current?.focus();
                     setMenuOpen(false);
                     onOpenChangePassword();
                   }}
