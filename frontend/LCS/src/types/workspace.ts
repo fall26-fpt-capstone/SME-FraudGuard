@@ -170,3 +170,16 @@ export interface WorkspaceApiErrorBody {
   readonly status: number;
   readonly detail?: string;
 }
+
+export type WorkspaceSubdomainStatus =
+  | "AVAILABLE"
+  | "TAKEN"
+  | "RESERVED"
+  | "INVALID_FORMAT";
+
+export interface WorkspaceSubdomainCheckResult {
+  readonly workspaceKey: string;
+  readonly hostname: string | null;
+  readonly available: boolean;
+  readonly status: WorkspaceSubdomainStatus;
+}

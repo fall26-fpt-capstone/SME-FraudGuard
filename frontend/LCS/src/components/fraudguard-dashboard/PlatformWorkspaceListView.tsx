@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Clock,
   FileText,
+  Globe,
   History,
   Pencil,
   RefreshCw,
@@ -26,6 +27,7 @@ import type { TranslationKey } from "@/config/translations";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
+import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
   NormalizedWorkspaceHistoryQuery,
@@ -768,6 +770,7 @@ export function PlatformWorkspaceListView({
   const [detailRefreshError, setDetailRefreshError] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [isInspectingCurrent, setIsInspectingCurrent] = useState(false);
+  const [subdomainModalOpen, setSubdomainModalOpen] = useState(false);
   const [pendingEditConfirm, setPendingEditConfirm] = useState<{
     readonly workspaceId: string;
     readonly enterpriseName: string;
@@ -8582,6 +8585,16 @@ export function PlatformWorkspaceListView({
           <p>{pageSubtitle}</p>
         </div>
         <div className={styles.workspaceDirectoryHeaderActions}>
+          {isAdminViewer && (
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => setSubdomainModalOpen(true)}
+            >
+              <Globe size={14} aria-hidden="true" />
+              <span>{copy.subdomainTool.openBtn}</span>
+            </button>
+          )}
           <button
             type="button"
             className={styles.button}
@@ -8879,6 +8892,14 @@ export function PlatformWorkspaceListView({
         )}
       </section>
 
+      {isAdminViewer && subdomainModalOpen && (
+        <WorkspaceSubdomainCheckModal
+          open={true}
+          onClose={() => setSubdomainModalOpen(false)}
+          onSessionExpired={onSessionExpired}
+          onUnauthenticated={onUnauthenticated}
+        />
+      )}
       {renderDetailModal()}
       {isAdminViewer && detailState.open && pendingEditConfirm && (
         <ActionConfirmDialog
