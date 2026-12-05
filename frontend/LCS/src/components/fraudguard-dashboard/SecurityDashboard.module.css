@@ -6940,6 +6940,64 @@
   color: var(--security-text-secondary);
 }
 
+.workspaceSubdomainDialog {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+
+.workspaceSubdomainForm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.workspaceSubdomainInputRow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.workspaceSubdomainInputRow input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.workspaceSubdomainResultBox {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--security-border);
+  background: var(--security-surface-subtle, rgba(148, 163, 184, 0.08));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workspaceSubdomainResultHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.workspaceSubdomainResultLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--security-text-secondary);
+}
+
+.workspaceSubdomainHostnameRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--security-border);
+}
+
 .workspaceConfirmDangerBtn {
   display: inline-flex;
   align-items: center;
