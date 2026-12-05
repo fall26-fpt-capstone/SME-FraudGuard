@@ -41,6 +41,11 @@ public class ConfigurationServiceImpl implements ConfigurationService {
         access(actor,session,workspace,false);
         return draftResponse(draft(workspace));
     }
+    public Release operational(UUID workspace) {
+        var state=handover.lockForVerifiedPayment(workspace);
+        if(state.activatedAt()==null || state.acceptedReleaseId()==null)throw conflict("Enterprise must be activated before accepting transactions");
+        return releaseResponse(findRelease(workspace,state.acceptedReleaseId()));
+    }
     public Draft save(UUID actor, UUID session, UUID workspace, Save request) {
         access(actor,session,workspace,true);
         long spec=workspaces.specification(actor,session,workspace).version();

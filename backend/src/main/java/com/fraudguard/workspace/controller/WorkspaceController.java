@@ -25,6 +25,13 @@ public class WorkspaceController {
 
     public WorkspaceController(WorkspaceService service) { this.service = service; }
 
+    @PostMapping
+    @Operation(summary="Create an enterprise and its initial SME Admin atomically; setup email delivery is pending")
+    public ResponseEntity<WorkspaceProvisioned> create(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody CreateWorkspaceRequest request) {
+        var result=service.create(actor(jwt),session(jwt),request);
+        return ResponseEntity.created(URI.create("/api/v1/workspaces/"+result.enterprise().id())).cacheControl(CacheControl.noStore()).body(result);
+    }
+
     @GetMapping("/subdomains/suggestion")
     @Operation(summary = "Suggest a subdomain from the enterprise name (Platform Admin only)",
             description = "Removes leading Vietnamese company-type prefixes, accents, spaces and punctuation. Returns availability without creating or reserving anything; does not configure DNS.")

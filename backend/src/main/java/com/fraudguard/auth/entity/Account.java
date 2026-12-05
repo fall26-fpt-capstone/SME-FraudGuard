@@ -3,6 +3,7 @@ package com.fraudguard.auth.entity;
 import com.fraudguard.auth.dto.response.Role;
 import jakarta.persistence.*;
 import java.util.UUID;
+import java.time.Instant;
 
 @Entity
 @Table(name = "auth_accounts")
@@ -26,6 +27,13 @@ public class Account {
     private boolean enabled;
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
+    @Version private Long version;
+    private long accessRevision;
+    @Column(length=254) private String contactEmail;
+    private boolean setupPending;
+    @Column(length=64) private String setupTokenHash;
+    private Instant setupExpiresAt;
+    @Column(length=20) private String deliveryStatus="NOT_REQUIRED";
 
     protected Account() { }
 
@@ -65,4 +73,17 @@ public class Account {
         passwordHash = hash;
         mustChangePassword = false;
     }
+    public void provision(String name,String email) { changeDisplayName(name);contactEmail=email;setupPending=true;queueSetup(); }
+    public void queueSetup() { setupTokenHash=null;setupExpiresAt=null;deliveryStatus="PENDING";accessRevision++; }
+    public void issueSetup(String hash,Instant expires) { setupTokenHash=hash;setupExpiresAt=expires;deliveryStatus="SENT"; }
+    public void finishSetup(String hash) { changePassword(hash);setupPending=false;setupTokenHash=null;setupExpiresAt=null; }
+    public void changePersonnelRole(Role next) { role=next;accessRevision++; }
+    public void touchPermissions() { accessRevision++; }
+    public void lockAccess() { enabled=false;setupTokenHash=null;setupExpiresAt=null;deliveryStatus="NOT_REQUIRED";accessRevision++; }
+    public Long getVersion() { return version; }
+    public String getContactEmail() { return contactEmail; }
+    public boolean isSetupPending() { return setupPending; }
+    public String getSetupTokenHash() { return setupTokenHash; }
+    public Instant getSetupExpiresAt() { return setupExpiresAt; }
+    public String getDeliveryStatus() { return deliveryStatus; }
 }

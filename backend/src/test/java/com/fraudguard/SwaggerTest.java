@@ -19,6 +19,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.configuration.service.RuleLibraryService ruleLibraryService;
+    @MockBean com.fraudguard.workspace.service.OnboardingDocumentService onboardingDocumentService;
+    @MockBean com.fraudguard.ingestion.service.ImportService importService;
+    @MockBean com.fraudguard.reporting.service.ReportingService reportingService;
+    @MockBean com.fraudguard.audit.service.AuditService auditService;
+    @MockBean com.fraudguard.notification.service.NotificationService notificationService;
+    @MockBean com.fraudguard.investigation.service.InvestigationService investigationService;
+    @MockBean com.fraudguard.ingestion.service.IngestionService ingestionService;
+    @MockBean com.fraudguard.detection.service.DetectionService detectionService;
+    @MockBean com.fraudguard.member.service.PersonnelService personnelService;
+    @MockBean com.fraudguard.auth.service.AccountProvisioningService accountProvisioningService;
     @MockBean com.fraudguard.subscription.service.SubscriptionService subscriptionService;
     @MockBean com.fraudguard.workspace.service.HandoverService handoverService;
     @MockBean com.fraudguard.configuration.service.ConfigurationService configurationService;
@@ -53,6 +64,11 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.components.schemas.PlanPurchaseResponse.properties.checkoutUrl.type").value("string"))
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/activation'].post.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/payments/vnpay/ipn'].get.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/ingestion/transactions'].post.security[0].ingestionApiKey").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/transactions'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cases'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreateCaseRequest"))
+                .andExpect(jsonPath("$.paths['/api/v1/cases/{id}/reports'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/SubmitInvestigationReportRequest"))
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/personnel'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreatePersonnelRequest"))
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/suggestion'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/availability'].get").exists())

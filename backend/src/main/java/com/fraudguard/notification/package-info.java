@@ -1,6 +1,5 @@
 /**
- * SRS 3.14: scoped in-app notifications and independent email delivery. External delivery failure
- * does not reverse committed business effects. Package scaffold only; business classes are added
- * with their feature implementation.
+ * Transactional value-free in-app notifications with owner-scoped reads and idempotent read state.
+ * External business email delivery is not configured and is not implied by local notification writes.
  */
 package com.fraudguard.notification;

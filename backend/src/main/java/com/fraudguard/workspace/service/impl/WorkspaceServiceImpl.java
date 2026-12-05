@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fraudguard.auth.dto.response.*;
 import com.fraudguard.auth.service.AuthService;
+import com.fraudguard.auth.service.AccountProvisioningService;
+import com.fraudguard.audit.service.AuditService;
 import com.fraudguard.workspace.dto.request.*;
 import com.fraudguard.workspace.dto.response.*;
 import com.fraudguard.workspace.entity.*;
@@ -35,6 +37,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private static final Set<String> RESERVED_SUBDOMAINS = Set.of(
             "www", "api", "admin", "platform", "auth", "login", "mail", "smtp", "static", "assets", "cdn", "status", "support");
     private final AuthService auth;
+    private final AccountProvisioningService provisioning;
+    private final AuditService audit;
     private final WorkspaceRepository workspaces;
     private final StaffAssignmentRepository assignments;
     private final SpecificationRepository specifications;
@@ -42,13 +46,26 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final ObjectMapper json;
 
     public WorkspaceServiceImpl(AuthService auth, WorkspaceRepository workspaces, StaffAssignmentRepository assignments,
-            SpecificationRepository specifications, WorkspaceHistoryRepository history, ObjectMapper json) {
+            SpecificationRepository specifications, WorkspaceHistoryRepository history, ObjectMapper json, AccountProvisioningService provisioning, AuditService audit) {
         this.auth = auth;
         this.workspaces = workspaces;
         this.assignments = assignments;
         this.specifications = specifications;
         this.history = history;
         this.json = json;
+        this.provisioning = provisioning;
+        this.audit = audit;
+    }
+
+    public WorkspaceProvisioned create(UUID actorId,UUID sessionId,CreateWorkspaceRequest request) {
+        var actor=actor(actorId,sessionId);requireAdmin(actor);
+        if(!subdomainAvailability(request.workspaceKey()).available())throw conflict("Workspace key is unavailable");
+        var workspace=new Workspace(request.workspaceKey(),request.enterpriseName().strip(),request.contactName().strip(),request.contactEmail().strip(),request.contactPhone().strip());
+        workspaces.saveAndFlush(workspace);
+        var administrator=provisioning.provision(actorId,workspace.getId(),workspace.getWorkspaceKey(),request.adminUsername(),
+                request.adminName(),request.adminDeliveryEmail(),Role.SME_ADMIN,"Enterprise provisioning",actor.displayName());
+        record(workspace,actor,"WORKSPACE_CREATED",Map.of("workspaceKey",workspace.getWorkspaceKey(),"administratorId",administrator.id()));
+        return new WorkspaceProvisioned(WorkspaceMapper.response(workspace),administrator);
     }
 
     @Override
@@ -292,6 +309,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         try {
             history.save(new WorkspaceEvent(workspace.getId(), actor.accountId(), actor.displayName(), action,
                     workspace.getVersion(), json.writeValueAsString(details)));
+            audit.record(workspace.getId(),actor.accountId(),action,workspace.getId());
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Workspace history could not be saved", e);
         }

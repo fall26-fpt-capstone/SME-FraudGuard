@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fraudguard.auth.dto.response.*;
 import com.fraudguard.auth.service.AuthService;
+import com.fraudguard.audit.service.AuditService;
 import com.fraudguard.integration.payment.dto.VnpayMessages.*;
 import com.fraudguard.integration.payment.service.VnpayGateway;
 import com.fraudguard.subscription.dto.BillingPeriod;
@@ -42,12 +43,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final ObjectMapper json;
     private final Clock clock;
     private final TransactionTemplate transactions;
+    private final AuditService audit;
     public SubscriptionServiceImpl(AuthService auth,HandoverService handover,PlanOfferRepository offers,
             InitialPlanAllocationRepository allocations,SubscriptionTermRepository terms,PlanPurchaseRepository purchases,
-            SubscriptionEventRepository events,VnpayGateway gateway,ObjectMapper json,Clock clock,PlatformTransactionManager tx) {
+            SubscriptionEventRepository events,VnpayGateway gateway,ObjectMapper json,Clock clock,PlatformTransactionManager tx,AuditService audit) {
         this.auth=auth; this.handover=handover; this.offers=offers; this.allocations=allocations; this.terms=terms;
         this.purchases=purchases; this.events=events; this.gateway=gateway; this.json=json; this.clock=clock;
         transactions=new TransactionTemplate(tx);
+        this.audit=audit;
     }
     public Allocation allocate(UUID actor,UUID session,UUID workspace,SubscriptionRequests.Allocate request) {
         var account=account(actor,session);
@@ -194,7 +197,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private Purchase purchase(PlanPurchase p) { return new Purchase(p.getId(),p.getRequestId(),p.getOfferId(),p.getOfferName(),p.getOfferVersion(),p.getPeriod(),p.getAmount(),p.getCurrency(),p.getTaxTreatment(),p.getStatus(),p.getCreatedAt(),p.getCheckoutExpiresAt(),p.getCheckoutUrl(),p.getProviderTransactionNo(),p.getPaidAt(),p.getAppliedFrom(),p.getAppliedUntil()); }
     private Map<String,Object> paymentDetails(PlanPurchase p) { return Map.of("offerId",p.getOfferId(),"offerVersion",p.getOfferVersion(),"period",p.getPeriod(),"amount",p.getAmount(),"currency",p.getCurrency(),"status",p.getStatus()); }
     private void event(UUID workspace,UUID actor,String action,UUID reference,Object details) {
-        try { events.save(new SubscriptionEvent(workspace,actor,action,reference,json.writeValueAsString(details),clock.instant())); }
+        try { events.save(new SubscriptionEvent(workspace,actor,action,reference,json.writeValueAsString(details),clock.instant()));audit.record(workspace,actor,action,reference); }
         catch (JsonProcessingException e) { throw new IllegalStateException("Subscription history could not be saved",e); }
     }
     private PageRequest page(int page,int size) { if (page<0 || size<1 || size>100 || (long)page*size>Integer.MAX_VALUE) throw bad("Invalid pagination"); return PageRequest.of(page,size); }

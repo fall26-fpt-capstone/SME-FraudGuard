@@ -5,6 +5,8 @@ import com.fraudguard.configuration.dto.response.ConfigurationResponses.*;
 import java.util.UUID;
 
 public interface ConfigurationService {
+    /** Trusted processing query: returns only the release accepted at operational activation. */
+    Release operational(UUID workspace);
     Draft get(UUID actor, UUID session, UUID workspace);
     Draft save(UUID actor, UUID session, UUID workspace, Save request);
     Preview preview(UUID actor, UUID session, UUID workspace, Samples request);

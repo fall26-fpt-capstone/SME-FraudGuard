@@ -6,6 +6,7 @@ import com.fraudguard.workspace.dto.response.*;
 import java.util.UUID;
 
 public interface WorkspaceService {
+    WorkspaceProvisioned create(UUID actorId,UUID sessionId,CreateWorkspaceRequest request);
     void requireConfigurationAccess(UUID actorId, UUID sessionId, UUID workspaceId, boolean write);
     SubdomainResponse suggestSubdomain(UUID actorId, UUID sessionId, String enterpriseName);
     SubdomainResponse checkSubdomain(UUID actorId, UUID sessionId, String workspaceKey);

@@ -1,6 +1,6 @@
 /**
- * SRS 3.6: enterprise member administration and explicit field-view grants. Credential handling
- * belongs to auth; grants do not replace object/assignment checks. Own-workspace member reads
- * are implemented through auth's public directory queries; account and permission mutations remain planned.
+ * Enterprise personnel administration through auth's public provisioning/directory contracts.
+ * Assigned Staff provisions on confirmed requests; own SME Admin controls roles, immediate locks
+ * and explicit field grants. Platform Admin handles safeguarded administrator replacement.
  */
 package com.fraudguard.member;

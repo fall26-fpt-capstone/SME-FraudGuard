@@ -18,6 +18,10 @@ import java.util.*;
 @Service
 public class ConfigurationEvaluatorImpl implements ConfigurationEvaluator {
     public String version() { return "flat-rules-v1"; }
+    public List<JsonNode> csvRows(String text) {
+        if(text==null || text.length()>MAX_TEXT)throw bad("Provide bounded CSV text");
+        var rows=csv(text);if(rows.size()>MAX_ROWS)throw bad("Provide 1-200 rows");return rows;
+    }
     private static final int MAX_ROWS = 200;
     private static final int MAX_TEXT = 262144;
 
@@ -96,6 +100,12 @@ public class ConfigurationEvaluatorImpl implements ConfigurationEvaluator {
     }
 
     public List<Row> evaluate(RuleConfiguration config, Samples request, boolean runRules) {
+        return evaluate(config,request,runRules,true);
+    }
+    public List<Row> evaluateForProcessing(RuleConfiguration config,Samples request,boolean runRules) {
+        return evaluate(config,request,runRules,false);
+    }
+    private List<Row> evaluate(RuleConfiguration config,Samples request,boolean runRules,boolean redact) {
         validate(config);
         if (request == null || request.channel() == null) { throw bad("Select a sample channel"); }
         List<JsonNode> rows;
@@ -147,7 +157,7 @@ public class ConfigurationEvaluatorImpl implements ConfigurationEvaluator {
                 rules.add(new RuleResult(rule.id(),rule.name(),matched,conditions));
             }
             Map<String,Object> safe = new LinkedHashMap<>();
-            normalized.forEach((key,value) -> safe.put(key,fields.get(key).sensitive() ? "[REDACTED]" : value));
+            normalized.forEach((key,value) -> safe.put(key,redact && fields.get(key).sensitive() ? "[REDACTED]" : value));
             result.add(new Row(i+1,error != null ? "INVALID" : !runRules ? "VALID" : rules.stream().anyMatch(RuleResult::matched)
                     ? "ABNORMAL" : "NORMAL",safe,rules,error));
         }

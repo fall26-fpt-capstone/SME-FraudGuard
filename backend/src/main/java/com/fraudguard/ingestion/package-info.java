@@ -1,8 +1,6 @@
 /**
- * SRS 3.8, 3.11.1-3.11.2 and 3.11.6: submission credentials, authenticated REST/Webhook/file
- * acceptance, normalization, cross-channel identity, transaction storage, protected transaction
- * review and import outcomes. Field reveal checks current member grants and relevant investigation
- * assignment. The current implementation is an opt-in local WooCommerce transport-test receiver
- * with metadata-only receipts. Production ingestion, identity and transaction review remain planned.
+ * Workspace-bound submission credentials, shared REST/webhook/file normalization and durable
+ * cross-channel identity. Transactions are protected at rest; read/reveal checks enterprise,
+ * personnel grants and assigned-case access. Native WooCommerce transport tests remain isolated.
  */
 package com.fraudguard.ingestion;

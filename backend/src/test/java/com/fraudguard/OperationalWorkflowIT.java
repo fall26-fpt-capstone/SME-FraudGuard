@@ -1,0 +1,1224 @@
+package com.fraudguard;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.fasterxml.jackson.databind.*;
+import com.fraudguard.auth.dto.request.LoginRequest;
+import com.fraudguard.auth.dto.response.Role;
+import com.fraudguard.auth.entity.Account;
+import com.fraudguard.auth.repository.AccountRepository;
+import com.fraudguard.integration.ai.service.AiClassifier;
+import com.fraudguard.subscription.dto.response.PlanType;
+import com.fraudguard.subscription.entity.PlanOffer;
+import com.fraudguard.subscription.repository.PlanOfferRepository;
+import com.fraudguard.workspace.entity.*;
+import com.fraudguard.workspace.repository.*;
+
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.*;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.*;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.*;
+
+import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+@SpringBootTest(
+        properties = {
+            "data.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "data.identity-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+        })
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@ActiveProfiles("test")
+@Testcontainers(disabledWithoutDocker = true)
+class OperationalWorkflowIT {
+    private static final String PASSWORD = "Synthetic-operational-password-123";
+    private static final String HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
+
+    @Container @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    @Autowired AccountRepository accounts;
+    @Autowired WorkspaceRepository workspaces;
+    @Autowired StaffAssignmentRepository assignments;
+    @Autowired SpecificationRepository specifications;
+    @Autowired PlanOfferRepository offers;
+    @Autowired OnboardingDocumentRepository documents;
+    @MockBean AiClassifier ai;
+    @SpyBean com.fraudguard.integration.storage.service.PayloadProtector protector;
+    @MockBean Clock clock;
+    private Instant clockNow;
+    Workspace workspace;
+    String admin, staff, sme, operator, other, investigator;
+    UUID staffId, operatorId;
+    JsonNode release;
+    private String transactionTime = "2026-12-01T00:00:00Z";
+    private String definition =
+            """
+{"fields":[{"name":"amount","type":"NUMBER","required":true,"sensitive":false},
+           {"name":"contact","type":"STRING","required":false,"sensitive":true}],
+ "jsonMapping":[{"target":"amount","source":"/total","transform":"DECIMAL"},{"target":"contact","source":"/contact","transform":"TRIM"}],
+ "csvMapping":[{"target":"amount","source":"Total","transform":"DECIMAL"},{"target":"contact","source":"Contact","transform":"TRIM"}],
+ "rules":[{"id":"large","name":"Large payment","description":"Review the amount","enabled":true,"logic":"AND","conditions":[{"field":"amount","operator":"GTE","value":800000}]}]}
+""";
+
+    @BeforeEach
+    void prepare() throws Exception {
+        clockNow = Instant.now();
+        when(clock.instant()).thenAnswer(i -> clockNow);
+        when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+        when(ai.classify(any())).thenReturn(Optional.empty());
+        String id = UUID.randomUUID().toString();
+        workspace =
+                workspaces.saveAndFlush(
+                        new Workspace(
+                                "live-" + id,
+                                "Synthetic live " + id,
+                                "Contact",
+                                "test@example.test",
+                                null));
+        specifications.saveAndFlush(
+                new OnboardingSpecification(workspace.getId(), "Synthetic policy", null, null));
+        admin = token(Role.PLATFORM_ADMIN, null);
+        staff = token(Role.IMPLEMENTATION_STAFF, null);
+        staffId = subject(staff);
+        sme = token(Role.SME_ADMIN, workspace);
+        operator = token(Role.OPERATOR, workspace);
+        operatorId = subject(operator);
+        investigator = token(Role.INVESTIGATOR, workspace);
+        var w =
+                workspaces.saveAndFlush(
+                        new Workspace(
+                                "other-" + id,
+                                "Other live " + id,
+                                "Contact",
+                                "test@example.test",
+                                null));
+        other = token(Role.OPERATOR, w);
+        assignments.saveAndFlush(new StaffAssignment(workspace.getId(), staffId));
+    }
+
+    @Test
+    void activatedJsonSubmissionRunsSharedRulesAndDeduplicatesConcurrentRetries() throws Exception {
+        active(false);
+        String key = issue();
+        String payload = submission("payment-1", "800000.00", "SYNTHETIC-PRIVATE");
+        var start = new CountDownLatch(1);
+        List<MvcResult> results;
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Callable<MvcResult> run =
+                    () -> {
+                        start.await();
+                        return submit(key, payload).andReturn();
+                    };
+            var a = pool.submit(run);
+            var b = pool.submit(run);
+            start.countDown();
+            results = List.of(a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS));
+        }
+        assertThat(results).allMatch(r -> r.getResponse().getStatus() == 200);
+        var first = body(results.getFirst());
+        assertThat(
+                        results.stream()
+                                .map(
+                                        r -> {
+                                            try {
+                                                return body(r).path("status").asText();
+                                            } catch (Exception e) {
+                                                throw new RuntimeException(e);
+                                            }
+                                        }))
+                .containsExactlyInAnyOrder("PROCESSED", "DUPLICATE");
+        assertThat(first.path("detection").path("outcome").asText()).isEqualTo("ABNORMAL");
+        submit(key, submission("payment-1", "800000", "SYNTHETIC-PRIVATE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duplicate").value(true));
+        submit(key, submission("payment-1", "900000", "SYNTHETIC-PRIVATE"))
+                .andExpect(status().isConflict());
+        var view =
+                mvc.perform(
+                                get("/api/v1/transactions/" + first.path("id").asText())
+                                        .header("Authorization", "Bearer " + operator))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.values.contact").value("[REDACTED]"))
+                        .andReturn();
+        assertThat(view.getResponse().getContentAsString()).doesNotContain("SYNTHETIC-PRIVATE");
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void numericJsonPreservesExactMoneyAndRequiresTimestampText() throws Exception {
+        active(false);
+        String key = issue();
+        String amount = "9007199254740993.00000001";
+        String numeric =
+                submission("precise", amount, "secret").replace("\"" + amount + "\"", amount);
+        String id =
+                body(submit(key, numeric).andExpect(status().isOk()).andReturn())
+                        .path("id")
+                        .asText();
+        submit(key, submission("precise", amount, "secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duplicate").value(true));
+        var view =
+                mvc.perform(
+                                get("/api/v1/transactions/" + id)
+                                        .header("Authorization", "Bearer " + operator))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        assertThat(view.getResponse().getContentAsString()).contains(amount);
+        submit(
+                        key,
+                        submission("invalid-time", "1", "secret")
+                                .replace("\"" + transactionTime + "\"", "123"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void invalidKeysRevocationActivationAndTenantRolesProtectProduction() throws Exception {
+        String key = issue();
+        submit(key, submission("p1", "100", "secret")).andExpect(status().isConflict());
+        submit("invalid", "{malformed").andExpect(status().isUnauthorized());
+        active(false);
+        String id =
+                body(submit(key, submission("p1", "100", "secret"))
+                                .andExpect(status().isOk())
+                                .andReturn())
+                        .path("id")
+                        .asText();
+        for (String token : List.of(admin, staff, sme, investigator))
+            mvc.perform(
+                            get("/api/v1/transactions/" + id)
+                                    .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/transactions/" + id).header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        var keys =
+                body(
+                        mvc.perform(
+                                        get(wpath("/ingestion-keys"))
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(keys.toString()).doesNotContain(key, "keyHash");
+        call(
+                        post(
+                                wpath(
+                                        "/ingestion-keys/"
+                                                + keys.get(0).path("id").asText()
+                                                + "/revoke")),
+                        staff,
+                        Map.of())
+                .andExpect(status().isNoContent());
+        submit(key, submission("p2", "100", "secret")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void explicitFieldGrantIsRequiredAndRevocationAppliesImmediately() throws Exception {
+        active(false);
+        String key = issue();
+        String id =
+                body(submit(key, submission("p1", "100", "SYNTHETIC-PRIVATE"))
+                                .andExpect(status().isOk())
+                                .andReturn())
+                        .path("id")
+                        .asText();
+        call(
+                        post("/api/v1/transactions/" + id + "/reveal"),
+                        operator,
+                        Map.of("fields", List.of("contact")))
+                .andExpect(status().isForbidden());
+        String permissionPath = wpath("/personnel/" + operatorId + "/field-permissions");
+        call(
+                        put(permissionPath),
+                        sme,
+                        Map.of(
+                                "version",
+                                accounts.findById(operatorId).orElseThrow().getVersion(),
+                                "fields",
+                                List.of("contact")))
+                .andExpect(status().isOk());
+        operator = login(accounts.findById(operatorId).orElseThrow(), workspace);
+        call(
+                        post("/api/v1/transactions/" + id + "/reveal"),
+                        operator,
+                        Map.of("fields", List.of("contact")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contact").value("SYNTHETIC-PRIVATE"));
+        call(
+                        put(permissionPath),
+                        sme,
+                        Map.of(
+                                "version",
+                                accounts.findById(operatorId).orElseThrow().getVersion(),
+                                "fields",
+                                List.of()))
+                .andExpect(status().isOk());
+        operator = login(accounts.findById(operatorId).orElseThrow(), workspace);
+        call(
+                        post("/api/v1/transactions/" + id + "/reveal"),
+                        operator,
+                        Map.of("fields", List.of("contact")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void subscriptionFallsBackAndRecoveryKeepsHistoryWithoutDuplicatingAiAlerts() throws Exception {
+        active(true);
+        String key = issue();
+        var accepted =
+                body(
+                        submit(key, submission("p1", "900000", "secret"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        String id = accepted.path("id").asText();
+        assertThat(accepted.path("detection").path("source").asText()).isEqualTo("RULE_FALLBACK");
+        call(post("/api/v1/transactions/" + id + "/recover-ai"), operator, Map.of())
+                .andExpect(status().isServiceUnavailable());
+        when(ai.classify(any()))
+                .thenReturn(Optional.of(new AiClassifier.Result(true, "synthetic-model-v1")));
+        for (int i = 0; i < 2; i++)
+            call(post("/api/v1/transactions/" + id + "/recover-ai"), operator, Map.of())
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.detection.source").value("AI"));
+        mvc.perform(get("/api/v1/transactions/" + id).header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attempts.length()").value(2));
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void malformedAndOversizedBodiesFailBeforeAnyAcceptance() throws Exception {
+        active(false);
+        String key = issue();
+        submit(key, "{\"transactionId\":\"p1\",\"transactionId\":\"p2\"}")
+                .andExpect(status().isBadRequest());
+        submit(key, submission("p1", "invalid", "secret")).andExpect(status().isBadRequest());
+        submit(key, "x".repeat(262145)).andExpect(status().isPayloadTooLarge());
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void casesRequireEligibleUniqueAiAlertsAndInvestigatorsOnlySeeAssignments() throws Exception {
+        active(true);
+        String key = issue();
+        submit(key, submission("fallback", "900000", "secret")).andExpect(status().isOk());
+        var ruleAlert =
+                body(mvc.perform(
+                                        get("/api/v1/alerts")
+                                                .header("Authorization", "Bearer " + operator))
+                                .andReturn())
+                        .path("items")
+                        .get(0);
+        caseCreate(List.of(ruleAlert.path("id").asText())).andExpect(status().isBadRequest());
+        String alert = aiAlert(key, "ai1");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        assertThat(c.path("status").asText()).isEqualTo("OPEN");
+        caseCreate(List.of(alert)).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/cases/" + id).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isNotFound());
+        var assigned =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/assignment"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "investigatorId",
+                                                subject(investigator),
+                                                "note",
+                                                "Assigned synthetic case"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(assigned.path("status").asText()).isEqualTo("INVESTIGATING");
+        mvc.perform(get("/api/v1/cases/" + id).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk());
+        String unassigned = token(Role.INVESTIGATOR, workspace);
+        mvc.perform(get("/api/v1/cases/" + id).header("Authorization", "Bearer " + unassigned))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/cases/" + id).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/cases/" + id).header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        call(
+                        post("/api/v1/cases/" + id + "/reports"),
+                        operator,
+                        Map.of(
+                                "version",
+                                assigned.path("version").asLong(),
+                                "findings",
+                                "Not assigned",
+                                "proposedConclusion",
+                                "FALSE_ALERT"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void reportsAreVersionedReviewReturnsForWorkAndOnlyOperatorCloses() throws Exception {
+        active(true);
+        String key = issue();
+        String alert = aiAlert(key, "ai1");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/assignment"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "investigatorId",
+                                                subject(investigator),
+                                                "note",
+                                                "Assign"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post("/api/v1/cases/" + id + "/reports"),
+                        investigator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "findings",
+                                "Synthetic report one",
+                                "proposedConclusion",
+                                "INSUFFICIENT_EVIDENCE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(1));
+        c = caseGet(id);
+        call(
+                        post("/api/v1/cases/" + id + "/review"),
+                        investigator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "approved",
+                                true,
+                                "conclusion",
+                                "FALSE_ALERT",
+                                "note",
+                                "Invalid reviewer"))
+                .andExpect(status().isForbidden());
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/review"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "approved",
+                                                false,
+                                                "note",
+                                                "Need more evidence"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post("/api/v1/cases/" + id + "/reports"),
+                        investigator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "findings",
+                                "Synthetic report two",
+                                "proposedConclusion",
+                                "ABNORMAL_LEGITIMATE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.number").value(2));
+        c = caseGet(id);
+        call(
+                        post("/api/v1/cases/" + id + "/review"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "approved",
+                                true,
+                                "conclusion",
+                                "ABNORMAL_LEGITIMATE",
+                                "note",
+                                "Confirmed after review"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+        mvc.perform(
+                        get("/api/v1/cases/" + id + "/reports")
+                                .header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        mvc.perform(
+                        get("/api/v1/cases/" + id + "/history")
+                                .header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(6));
+        c = caseGet(id);
+        call(
+                        post("/api/v1/cases/" + id + "/start"),
+                        operator,
+                        Map.of("version", c.path("version").asLong(), "note", "No reopen policy"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void expiryBlocksNewCasesButExistingInvestigationCanFinish() throws Exception {
+        active(true);
+        String key = issue();
+        String first = aiAlert(key, "ai1"), second = aiAlert(key, "ai2");
+        var c = body(caseCreate(List.of(first)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/start"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "note",
+                                                "Operator investigates"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        clockNow = clockNow.plus(Duration.ofDays(40));
+        caseCreate(List.of(second)).andExpect(status().isForbidden());
+        call(
+                        post("/api/v1/cases/" + id + "/reports"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "findings",
+                                "Completed existing work after expiry",
+                                "proposedConclusion",
+                                "FALSE_ALERT"))
+                .andExpect(status().isOk());
+        c = caseGet(id);
+        call(
+                        post("/api/v1/cases/" + id + "/review"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "approved",
+                                true,
+                                "conclusion",
+                                "FALSE_ALERT",
+                                "note",
+                                "Closed existing work"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void caseTransactionDisclosureRequiresAssignmentAndFieldGrantTogether() throws Exception {
+        active(true);
+        String key = issue();
+        String alert = aiAlert(key, "ai1");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        String tx =
+                body(mvc.perform(
+                                        get("/api/v1/alerts/" + alert)
+                                                .header("Authorization", "Bearer " + operator))
+                                .andExpect(status().isOk())
+                                .andReturn())
+                        .path("transactionId")
+                        .asText();
+        call(
+                        post("/api/v1/cases/" + id + "/assignment"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "investigatorId",
+                                subject(investigator),
+                                "note",
+                                "Assign"))
+                .andExpect(status().isOk());
+        String path = "/api/v1/cases/" + id + "/transactions/" + tx;
+        mvc.perform(get(path).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.values.contact").value("[REDACTED]"));
+        call(post(path + "/reveal"), investigator, Map.of("fields", List.of("contact")))
+                .andExpect(status().isForbidden());
+        UUID inv = subject(investigator);
+        call(
+                        put(wpath("/personnel/" + inv + "/field-permissions")),
+                        sme,
+                        Map.of(
+                                "version",
+                                accounts.findById(inv).orElseThrow().getVersion(),
+                                "fields",
+                                List.of("contact")))
+                .andExpect(status().isOk());
+        investigator = login(accounts.findById(inv).orElseThrow(), workspace);
+        call(post(path + "/reveal"), investigator, Map.of("fields", List.of("contact")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contact").value("SYNTHETIC-CASE-PRIVATE"));
+        call(
+                        patch(wpath("/personnel/" + inv)),
+                        sme,
+                        Map.of(
+                                "version",
+                                accounts.findById(inv).orElseThrow().getVersion(),
+                                "role",
+                                "OPERATOR",
+                                "lock",
+                                false,
+                                "confirmationReference",
+                                "Role change requested"))
+                .andExpect(status().isConflict());
+        call(
+                        patch(wpath("/personnel/" + inv)),
+                        sme,
+                        Map.of(
+                                "version",
+                                accounts.findById(inv).orElseThrow().getVersion(),
+                                "lock",
+                                true,
+                                "confirmationReference",
+                                "Lock immediately"))
+                .andExpect(status().isOk());
+        mvc.perform(get(path).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void csvImportSharesIdentityWithApiAndRetainsOnlyCountsAndSafeRowOutcomes() throws Exception {
+        active(false);
+        String key = issue();
+        submit(key, submission("p1", "100", "secret")).andExpect(status().isOk());
+        String csv =
+                "Id,Time,Total,Contact\np1,"
+                        + transactionTime
+                        + ",100.00,secret\np2,"
+                        + transactionTime
+                        + ",900000,SYNTHETIC-PRIVATE\np3,"
+                        + transactionTime
+                        + ",invalid,private-invalid\np1,"
+                        + transactionTime
+                        + ",999,private-conflict\np4,bad-time,100,private-time\n";
+        var batch =
+                body(
+                        call(
+                                        post("/api/v1/imports/csv"),
+                                        operator,
+                                        Map.of("csv", csv, "idColumn", "Id", "timeColumn", "Time"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                                .andExpect(jsonPath("$.accepted").value(1))
+                                .andExpect(jsonPath("$.duplicates").value(1))
+                                .andExpect(jsonPath("$.errors").value(3))
+                                .andReturn());
+        assertThat(batch.toString())
+                .doesNotContain(
+                        "SYNTHETIC-PRIVATE", "private-invalid", "private-conflict", "private-time");
+        mvc.perform(
+                        get("/api/v1/imports/" + batch.path("id").asText())
+                                .header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+        call(
+                        post("/api/v1/imports/csv"),
+                        operator,
+                        Map.of("csv", csv, "idColumn", "Id", "timeColumn", "Time"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accepted").value(0))
+                .andExpect(jsonPath("$.duplicates").value(2));
+        call(
+                        post("/api/v1/imports/csv"),
+                        operator,
+                        Map.of(
+                                "csv",
+                                "Id,Time\np1," + transactionTime + "\n",
+                                "idColumn",
+                                "Id",
+                                "timeColumn",
+                                "Time"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void excelFormatsUseTheSameMappingAndRejectFormulasWithoutExecutingThem() throws Exception {
+        active(false);
+        for (boolean xlsx : new boolean[] {false, true}) {
+            var bytes = workbook(xlsx, false);
+            var file =
+                    new MockMultipartFile(
+                            "file",
+                            xlsx ? "test.xlsx" : "test.xls",
+                            "application/octet-stream",
+                            bytes);
+            mvc.perform(
+                            multipart("/api/v1/imports/excel")
+                                    .file(file)
+                                    .param("idColumn", "Id")
+                                    .param("timeColumn", "Time")
+                                    .header("Authorization", "Bearer " + operator))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.accepted").value(1));
+        }
+        var formula =
+                new MockMultipartFile(
+                        "file", "formula.xlsx", "application/octet-stream", workbook(true, true));
+        mvc.perform(
+                        multipart("/api/v1/imports/excel")
+                                .file(formula)
+                                .param("idColumn", "Id")
+                                .param("timeColumn", "Time")
+                                .header("Authorization", "Bearer " + operator))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void notificationsAuditAndOverviewAreScopedAndContainNoProductionPlaintext() throws Exception {
+        active(false);
+        String key = issue();
+        submit(key, submission("p1", "900000", "SYNTHETIC-PRIVATE")).andExpect(status().isOk());
+        var notifications =
+                body(
+                        mvc.perform(
+                                        get("/api/v1/notifications")
+                                                .header("Authorization", "Bearer " + operator))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.totalElements").value(1))
+                                .andReturn());
+        assertThat(notifications.toString()).doesNotContain("SYNTHETIC-PRIVATE");
+        String id = notifications.path("items").get(0).path("id").asText();
+        call(post("/api/v1/notifications/" + id + "/read"), other, Map.of())
+                .andExpect(status().isNotFound());
+        var read =
+                body(
+                        call(post("/api/v1/notifications/" + id + "/read"), operator, Map.of())
+                                .andExpect(status().isOk())
+                                .andReturn());
+        clockNow = clockNow.plusSeconds(10);
+        call(post("/api/v1/notifications/" + id + "/read"), operator, Map.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.readAt").value(read.path("readAt").asText()));
+        var audit =
+                body(
+                        mvc.perform(
+                                        get("/api/v1/audit-events")
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(audit.path("totalElements").asInt()).isGreaterThanOrEqualTo(3);
+        assertThat(audit.toString()).doesNotContain("SYNTHETIC-PRIVATE", key);
+        mvc.perform(get("/api/v1/audit-events").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/reporting/overview").header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions").value(1))
+                .andExpect(jsonPath("$.detection.alerts").value(1));
+        mvc.perform(
+                        get("/api/v1/reporting/overview")
+                                .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reportExportChecksCaseScopeAndEscapesSpreadsheetFormulas() throws Exception {
+        active(true);
+        String key = issue();
+        String alert = aiAlert(key, "ai1");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/start"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "note",
+                                                "Start"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post("/api/v1/cases/" + id + "/reports"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "findings",
+                                "=HYPERLINK(\"https://example.test\")",
+                                "proposedConclusion",
+                                "FALSE_ALERT"))
+                .andExpect(status().isOk());
+        var exported =
+                mvc.perform(
+                                get("/api/v1/reporting/cases/" + id + "/export.csv")
+                                        .header("Authorization", "Bearer " + sme))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        assertThat(
+                        exported.getResponse()
+                                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .contains("'=");
+        mvc.perform(
+                        get("/api/v1/reporting/cases/" + id + "/export.csv")
+                                .header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void onboardingDocumentsAreEncryptedAndOnlyOnboardingRolesMayReadThem() throws Exception {
+        var file =
+                new MockMultipartFile(
+                        "file",
+                        "policy.txt",
+                        "text/plain",
+                        "SYNTHETIC-ONBOARDING-PRIVATE"
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var created =
+                body(
+                        mvc.perform(
+                                        multipart(wpath("/documents"))
+                                                .file(file)
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isCreated())
+                                .andReturn());
+        UUID id = UUID.fromString(created.path("id").asText());
+        assertThat(documents.findById(id).orElseThrow().getProtectedDocument())
+                .doesNotContain("SYNTHETIC-ONBOARDING-PRIVATE", "policy.txt");
+        mvc.perform(
+                        get(wpath("/documents/" + id + "/content"))
+                                .header("Authorization", "Bearer " + staff))
+                .andExpect(status().isOk())
+                .andExpect(content().string("SYNTHETIC-ONBOARDING-PRIVATE"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(
+                        get(wpath("/documents/" + id + "/content"))
+                                .header("Authorization", "Bearer " + operator))
+                .andExpect(status().isForbidden());
+        var unsafe = new MockMultipartFile("file", "../policy.txt", "text/plain", new byte[] {1});
+        mvc.perform(
+                        multipart(wpath("/documents"))
+                                .file(unsafe)
+                                .header("Authorization", "Bearer " + sme))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void ruleLibraryCrudNeverMutatesAcceptedReleaseAndRejectsStaleOrForeignFields()
+            throws Exception {
+        active(false);
+        var rule =
+                (com.fasterxml.jackson.databind.node.ObjectNode)
+                        json.readTree(definition).path("rules").get(0);
+        rule.put("id", "library-large");
+        String root = wpath("/rules");
+        call(post(root), sme, Map.of("rule", rule)).andExpect(status().isForbidden());
+        var created =
+                body(
+                        call(post(root), staff, Map.of("rule", rule))
+                                .andExpect(status().isCreated())
+                                .andReturn());
+        String path = root + "/" + created.path("id").asText();
+        rule.put("description", "Updated library explanation");
+        var updated =
+                body(
+                        call(
+                                        put(path),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                created.path("version").asLong(),
+                                                "rule",
+                                                rule))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        rule.put("enabled", false);
+        call(put(path), staff, Map.of("version", created.path("version").asLong(), "rule", rule))
+                .andExpect(status().isConflict());
+        updated =
+                body(
+                        call(
+                                        put(path),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                updated.path("version").asLong(),
+                                                "rule",
+                                                rule))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        mvc.perform(
+                        delete(path)
+                                .param("version", updated.path("version").asText())
+                                .header("Authorization", "Bearer " + staff))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(path).header("Authorization", "Bearer " + sme))
+                .andExpect(status().isNotFound());
+        submit(issue(), submission("p1", "900000", "secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.outcome").value("ABNORMAL"));
+        rule.put("id", "invalid-field");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) rule.path("conditions").get(0))
+                .put("field", "undeclared");
+        call(post(root), staff, Map.of("rule", rule)).andExpect(status().isBadRequest());
+    }
+
+    private byte[] workbook(boolean xlsx, boolean formula) throws Exception {
+        try (Workbook wb = xlsx ? new XSSFWorkbook() : new HSSFWorkbook();
+                var out = new ByteArrayOutputStream()) {
+            var sheet = wb.createSheet("Transactions");
+            var header = sheet.createRow(0);
+            String[] columns = {"Id", "Time", "Total", "Contact"};
+            for (int i = 0; i < columns.length; i++) header.createCell(i).setCellValue(columns[i]);
+            var row = sheet.createRow(1);
+            row.createCell(0).setCellValue("excel-" + (xlsx ? "xlsx" : "xls"));
+            row.createCell(1).setCellValue(transactionTime);
+            if (formula) row.createCell(2).setCellFormula("1+1");
+            else row.createCell(2).setCellValue(100);
+            row.createCell(3).setCellValue("SYNTHETIC-EXCEL-PRIVATE");
+            wb.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    @Test
+    void matchingMultipleRulesStillCreatesOneRuleAlertAndRedactsSensitiveOperands()
+            throws Exception {
+        var config = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(definition);
+        var rules = (com.fasterxml.jackson.databind.node.ArrayNode) config.path("rules");
+        var additional = (com.fasterxml.jackson.databind.node.ObjectNode) rules.get(0).deepCopy();
+        additional.put("id", "contact-review");
+        additional.put("name", "Contact review");
+        additional.put("logic", "OR");
+        ((com.fasterxml.jackson.databind.node.ArrayNode) additional.path("conditions"))
+                .add(
+                        json.valueToTree(
+                                Map.of(
+                                        "field",
+                                        "contact",
+                                        "operator",
+                                        "EQ",
+                                        "value",
+                                        "SYNTHETIC-PRIVATE")));
+        rules.add(additional);
+        definition = json.writeValueAsString(config);
+        active(false);
+        submit(issue(), submission("multiple", "900000", "SYNTHETIC-PRIVATE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.rules.length()").value(2));
+        var response =
+                mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer " + operator))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.totalElements").value(1))
+                        .andExpect(
+                                jsonPath("$.items[0].rules[0].conditions[0].expected")
+                                        .value(800000))
+                        .andExpect(
+                                jsonPath("$.items[0].rules[1].conditions[1].expected")
+                                        .value("[REDACTED]"))
+                        .andReturn();
+        assertThat(response.getResponse().getContentAsString()).doesNotContain("SYNTHETIC-PRIVATE");
+    }
+
+    @Test
+    void importSystemFailurePreservesCommittedRowsAndReportsFailedBatch() throws Exception {
+        active(false);
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        doAnswer(
+                        invocation -> {
+                            if (calls.incrementAndGet() == 2)
+                                throw new org.springframework.web.server.ResponseStatusException(
+                                        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                                        "Synthetic storage outage");
+                            return invocation.callRealMethod();
+                        })
+                .when(protector)
+                .encrypt(any(), any());
+        String csv =
+                "Id,Time,Total,Contact\np1,"
+                        + transactionTime
+                        + ",100,first\np2,"
+                        + transactionTime
+                        + ",100,second\n";
+        call(
+                        post("/api/v1/imports/csv"),
+                        operator,
+                        Map.of("csv", csv, "idColumn", "Id", "timeColumn", "Time"))
+                .andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/api/v1/imports").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("FAILED"))
+                .andExpect(jsonPath("$[0].accepted").value(1))
+                .andExpect(jsonPath("$[0].errors").value(0));
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    private String aiAlert(String key, String externalId) throws Exception {
+        when(ai.classify(any()))
+                .thenReturn(Optional.of(new AiClassifier.Result(true, "synthetic-model-v1")));
+        var tx =
+                body(
+                        submit(key, submission(externalId, "100", "SYNTHETIC-CASE-PRIVATE"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var alerts =
+                body(mvc.perform(
+                                        get("/api/v1/alerts")
+                                                .header("Authorization", "Bearer " + operator))
+                                .andExpect(status().isOk())
+                                .andReturn())
+                        .path("items");
+        for (var a : alerts)
+            if (a.path("source").asText().equals("AI")
+                    && a.path("transactionId").asText().equals(tx.path("id").asText()))
+                return a.path("id").asText();
+        throw new AssertionError("No AI alert");
+    }
+
+    private ResultActions caseCreate(List<String> alerts) throws Exception {
+        return call(
+                post("/api/v1/cases"),
+                operator,
+                Map.of(
+                        "title",
+                        "Synthetic case",
+                        "description",
+                        "Synthetic investigation",
+                        "alertIds",
+                        alerts));
+    }
+
+    private JsonNode caseGet(String id) throws Exception {
+        return body(
+                mvc.perform(
+                                get("/api/v1/cases/" + id)
+                                        .header("Authorization", "Bearer " + operator))
+                        .andExpect(status().isOk())
+                        .andReturn());
+    }
+
+    private void active(boolean subscription) throws Exception {
+        call(
+                        put(wpath("/configuration/draft")),
+                        staff,
+                        json.readTree("{\"definition\":" + definition + "}"))
+                .andExpect(status().isOk());
+        var jt =
+                body(
+                        call(
+                                        post(wpath("/configuration/tests")),
+                                        staff,
+                                        json.readTree(
+                                                "{\"version\":0,\"channel\":\"JSON\",\"rows\":[{\"total\":\"100\"},{\"total\":\"800000\"}],\"expected\":[\"NORMAL\",\"ABNORMAL\"]}"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var ct =
+                body(
+                        call(
+                                        post(wpath("/configuration/tests")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                0,
+                                                "channel",
+                                                "CSV",
+                                                "csv",
+                                                "Total,Contact\n100,\n800000,\n",
+                                                "expected",
+                                                List.of("NORMAL", "ABNORMAL")))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        release =
+                body(
+                        call(
+                                        post(wpath("/configuration/releases")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                0,
+                                                "jsonTestId",
+                                                jt.path("receipt").path("id").asText(),
+                                                "csvTestId",
+                                                ct.path("receipt").path("id").asText(),
+                                                "reviewNote",
+                                                "Synthetic review",
+                                                "approved",
+                                                true))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post(
+                                wpath(
+                                        "/configuration/releases/"
+                                                + release.path("id").asText()
+                                                + "/readiness")),
+                        staff,
+                        Map.of("confirmationReference", "Synthetic approval", "reviewed", true))
+                .andExpect(status().isOk());
+        var offer =
+                offers.saveAndFlush(
+                        new PlanOffer(
+                                "Offer " + UUID.randomUUID(),
+                                "Synthetic",
+                                subscription ? PlanType.SUBSCRIPTION : PlanType.FREE,
+                                subscription ? BigDecimal.valueOf(10000) : BigDecimal.ZERO,
+                                subscription ? BigDecimal.valueOf(100000) : BigDecimal.ZERO,
+                                "VND",
+                                "Synthetic tax",
+                                true));
+        var allocation = new HashMap<String, Object>();
+        allocation.put("offerId", offer.getId());
+        allocation.put("offerVersion", 0);
+        allocation.put("period", subscription ? "MONTH" : null);
+        call(put(wpath("/initial-plan")), admin, allocation).andExpect(status().isOk());
+        var h =
+                body(
+                        mvc.perform(
+                                        get(wpath("/handover"))
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var approved =
+                body(
+                        call(
+                                        post(wpath("/handover/review")),
+                                        admin,
+                                        Map.of(
+                                                "version",
+                                                h.path("version").asLong(),
+                                                "releaseId",
+                                                release.path("id").asText(),
+                                                "approved",
+                                                true))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post(wpath("/activation")),
+                        sme,
+                        Map.of(
+                                "version",
+                                approved.path("version").asLong(),
+                                "releaseId",
+                                release.path("id").asText(),
+                                "accepted",
+                                true))
+                .andExpect(status().isOk());
+        transactionTime = clockNow.plusMillis(1).toString();
+    }
+
+    private String issue() throws Exception {
+        return body(call(post(wpath("/ingestion-keys")), staff, Map.of("label", "Synthetic sender"))
+                        .andExpect(status().isCreated())
+                        .andReturn())
+                .path("apiKey")
+                .asText();
+    }
+
+    private String submission(String id, String amount, String contact) throws Exception {
+        return json.writeValueAsString(
+                Map.of(
+                        "transactionId",
+                        id,
+                        "occurredAt",
+                        transactionTime,
+                        "payload",
+                        Map.of("total", amount, "contact", contact)));
+    }
+
+    private ResultActions submit(String key, String body) throws Exception {
+        return mvc.perform(
+                post("/api/v1/ingestion/transactions")
+                        .header("X-API-Key", key)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body));
+    }
+
+    private String wpath(String suffix) {
+        return "/api/v1/workspaces/" + workspace.getId() + suffix;
+    }
+
+    private ResultActions call(MockHttpServletRequestBuilder r, String token, Object body)
+            throws Exception {
+        return mvc.perform(
+                r.header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(body)));
+    }
+
+    private JsonNode body(MvcResult r) throws Exception {
+        return json.readTree(r.getResponse().getContentAsString());
+    }
+
+    private UUID subject(String token) throws Exception {
+        return UUID.fromString(
+                json.readTree(Base64.getUrlDecoder().decode(token.split("\\.")[1]))
+                        .path("sub")
+                        .asText());
+    }
+
+    private String token(Role role, Workspace w) throws Exception {
+        var a =
+                new Account(
+                        "live-" + UUID.randomUUID(),
+                        HASH,
+                        role,
+                        w == null ? null : w.getId(),
+                        w == null ? null : w.getWorkspaceKey());
+        a.changePassword(HASH);
+        accounts.saveAndFlush(a);
+        return login(a, w);
+    }
+
+    private String login(Account a, Workspace w) throws Exception {
+        return body(mvc.perform(
+                                post("/api/v1/auth/login")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                json.writeValueAsString(
+                                                        new LoginRequest(
+                                                                a.getLoginName(),
+                                                                PASSWORD,
+                                                                w == null
+                                                                        ? LoginRequest.Portal
+                                                                                .PLATFORM
+                                                                        : LoginRequest.Portal
+                                                                                .ENTERPRISE,
+                                                                w == null
+                                                                        ? null
+                                                                        : w.getWorkspaceKey()))))
+                        .andExpect(status().isOk())
+                        .andReturn())
+                .path("accessToken")
+                .asText();
+    }
+}
