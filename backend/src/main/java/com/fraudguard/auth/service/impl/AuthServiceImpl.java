@@ -60,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
         // Check a hash even for an unknown login to reduce account enumeration by timing.
         boolean matches = withinBcryptLimit(request.password())
                 && passwords.matches(request.password(), account == null ? dummyHash : account.getPasswordHash());
-        if (account == null || !matches || !account.isEnabled() || !scopeMatches(account, request)) {
+        if (account == null || !matches || !account.isEnabled() || account.isSetupPending() || !scopeMatches(account, request)) {
             throw denied();
         }
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);

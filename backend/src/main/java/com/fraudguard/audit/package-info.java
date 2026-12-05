@@ -1,6 +1,5 @@
 /**
- * SRS 3.15.2: value-free audit attribution and scoped history. Required local audit changes must
- * share the business transaction. Package scaffold only; business classes are added with their
- * feature implementation.
+ * Value-free operational attribution in the business transaction and own-enterprise SME Admin reads.
+ * Detailed account, workspace, configuration and case histories remain owned by their modules.
  */
 package com.fraudguard.audit;

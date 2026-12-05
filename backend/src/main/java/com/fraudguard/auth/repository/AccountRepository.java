@@ -11,6 +11,10 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AccountRepository extends JpaRepository<Account, UUID> {
+    boolean existsByLoginName(String loginName);
+    java.util.List<Account> findByWorkspaceIdOrderByLoginName(UUID workspaceId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select a from Account a where a.setupTokenHash=:hash")
+    Optional<Account> findForSetup(String hash);
     @Query("select a from Account a where a.workspaceId = :workspaceId and a.role in :roles "
             + "and locate(lower(:search), lower(a.loginName)) > 0")
     Page<Account> findEnterpriseMembers(UUID workspaceId, List<Role> roles, String search, Pageable pageable);

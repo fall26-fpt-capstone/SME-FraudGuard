@@ -1,6 +1,5 @@
 /**
- * SRS 3.13: authorized dashboard summaries, investigation-report views, generation and safe
- * export. Reads other modules through service contracts. Package scaffold only; business classes
- * are added with their feature implementation.
+ * Authorized enterprise counters and case-report CSV export through public module contracts.
+ * Source payloads are excluded; exports enforce current case scope and spreadsheet cell safety.
  */
 package com.fraudguard.reporting;

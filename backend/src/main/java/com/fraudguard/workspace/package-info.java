@@ -1,7 +1,6 @@
 /**
- * SRS 3.3 and 3.5: enterprise/workspace metadata, concurrent Staff assignments, onboarding,
- * readiness, handover and enterprise activation. Metadata, assignments and text specifications
- * and public consultation intake with Platform Admin follow-up are implemented;
- * provisioning, files and lifecycle decisions remain planned.
+ * Enterprise metadata, atomic initial-account provisioning, Staff assignments, specifications,
+ * protected onboarding documents and handover acceptance/activation. DNS/HTTPS and post-activation
+ * release replacement remain separate deployment/workflow decisions.
  */
 package com.fraudguard.workspace;

@@ -339,7 +339,7 @@ class WorkspaceIT {
                     .andExpect(status().isBadRequest());
         }
         mvc.perform(post("/api/v1/workspaces").header("Authorization", bearer(admin)))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isBadRequest());
         mvc.perform(delete(path(first.getId(), "")).header("Authorization", bearer(admin)))
                 .andExpect(status().isMethodNotAllowed());
     }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fraudguard.auth.dto.response.*;
 import com.fraudguard.auth.service.AuthService;
+import com.fraudguard.audit.service.AuditService;
 import com.fraudguard.workspace.dto.request.HandoverRequests.*;
 import com.fraudguard.workspace.dto.response.*;
 import com.fraudguard.workspace.entity.*;
@@ -27,11 +28,13 @@ public class HandoverServiceImpl implements HandoverService {
     private final WorkspaceHistoryRepository history;
     private final ObjectMapper json;
     private final Clock clock;
+    private final AuditService audit;
     public HandoverServiceImpl(AuthService auth, WorkspaceService access, WorkspaceRepository workspaces,
             WorkspaceHandoverRepository handovers, SpecificationRepository specifications,
-            StaffAssignmentRepository assignments, WorkspaceHistoryRepository history, ObjectMapper json, Clock clock) {
+            StaffAssignmentRepository assignments, WorkspaceHistoryRepository history, ObjectMapper json, Clock clock, AuditService audit) {
         this.auth=auth; this.access=access; this.workspaces=workspaces; this.handovers=handovers;
         this.specifications=specifications; this.assignments=assignments; this.history=history; this.json=json; this.clock=clock;
+        this.audit=audit;
     }
     public HandoverStatus status(UUID actor, UUID session, UUID workspace) {
         access.requireConfigurationAccess(actor, session, workspace, false);
@@ -94,7 +97,8 @@ public class HandoverServiceImpl implements HandoverService {
         event(workspace,actor,session,"WORKSPACE_ACTIVATED",response(state)); return response(state);
     }
     private PlanWorkspace planState(UUID workspace) {
-        return new PlanWorkspace(workspace,handovers.findById(workspace).map(WorkspaceHandover::getActivatedAt).orElse(null));
+        var state=handovers.findById(workspace).orElse(null);
+        return new PlanWorkspace(workspace,state==null?null:state.getActivatedAt(),state==null?null:state.getReleaseId());
     }
     private SessionResponse account(UUID actor,UUID session) {
         var account=auth.resolveSession(actor,session); if (account.mustChangePassword()) throw forbidden(); return account;
@@ -133,6 +137,7 @@ public class HandoverServiceImpl implements HandoverService {
             var account=auth.resolveSession(actor,session);
             history.save(new WorkspaceEvent(workspace,actor,account.displayName(),action,
                     workspaces.findById(workspace).orElseThrow(this::missing).getVersion(),json.writeValueAsString(details)));
+            audit.record(workspace,actor,action,workspace);
         } catch (JsonProcessingException e) { throw new IllegalStateException("Handover history could not be saved",e); }
     }
     private ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND,"Workspace not found"); }
