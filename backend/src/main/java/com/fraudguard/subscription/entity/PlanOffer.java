@@ -28,6 +28,7 @@ public class PlanOffer {
     private String taxTreatment;
     @Column(nullable = false)
     private boolean available;
+    private boolean deleted;
     @Version
     private Long version;
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -61,6 +62,8 @@ public class PlanOffer {
         available = false;
         updatedAt = Instant.now();
     }
+    public void deleteUnused() { deleted = true; retire(); }
+    public boolean isDeleted() { return deleted; }
 
     public UUID getId() { return id; }
     public String getName() { return name; }

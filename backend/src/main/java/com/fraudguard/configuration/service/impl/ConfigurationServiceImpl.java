@@ -10,6 +10,7 @@ import com.fraudguard.configuration.entity.*;
 import com.fraudguard.configuration.repository.*;
 import com.fraudguard.configuration.service.*;
 import com.fraudguard.workspace.service.WorkspaceService;
+import com.fraudguard.workspace.service.HandoverService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import java.util.*;
 @Service @Transactional
 public class ConfigurationServiceImpl implements ConfigurationService {
     private final WorkspaceService workspaces;
+    private final HandoverService handover;
     private final ConfigurationDraftRepository drafts;
     private final ConfigurationTestRepository tests;
     private final ConfigurationReleaseRepository releases;
@@ -29,9 +31,10 @@ public class ConfigurationServiceImpl implements ConfigurationService {
     private final ObjectMapper json;
     public ConfigurationServiceImpl(WorkspaceService workspaces, ConfigurationDraftRepository drafts,
             ConfigurationTestRepository tests, ConfigurationReleaseRepository releases,
-            ConfigurationEventRepository events, ConfigurationEvaluator evaluator, ObjectMapper json) {
+            ConfigurationEventRepository events, ConfigurationEvaluator evaluator, ObjectMapper json, HandoverService handover) {
         this.workspaces=workspaces; this.drafts=drafts; this.tests=tests; this.releases=releases;
         this.events=events; this.evaluator=evaluator; this.json=json;
+        this.handover=handover;
     }
 
     public Draft get(UUID actor, UUID session, UUID workspace) {
@@ -53,6 +56,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
             draft.update(spec,definition);
         }
         drafts.saveAndFlush(draft);
+        handover.configurationSaved(actor,session,workspace,draft.getVersion(),spec);
         event(workspace,actor,"DRAFT_SAVED",draft.getVersion().toString());
         return draftResponse(draft);
     }
@@ -135,11 +139,15 @@ public class ConfigurationServiceImpl implements ConfigurationService {
         if (snapshot.specificationVersion()!=workspaces.specification(actor,session,workspace).version()
                 || !snapshot.evaluatorVersion().equals(evaluator.version())) throw conflict("Release requires a fresh review and test");
         if (entity.getReadinessAt()!=null) {
-            if (entity.getConfirmationReference().equals(request.confirmationReference().strip())) return snapshot;
+            if (entity.getConfirmationReference().equals(request.confirmationReference().strip())) {
+                handover.readinessRecorded(actor,session,workspace,release,snapshot.draftVersion(),snapshot.specificationVersion());
+                return snapshot;
+            }
             throw conflict("Readiness evidence is already recorded");
         }
         entity.ready(actor,request.confirmationReference().strip());
         releases.saveAndFlush(entity);
+        handover.readinessRecorded(actor,session,workspace,release,snapshot.draftVersion(),snapshot.specificationVersion());
         event(workspace,actor,"TECHNICALLY_READY",release.toString());
         return releaseResponse(entity);
     }

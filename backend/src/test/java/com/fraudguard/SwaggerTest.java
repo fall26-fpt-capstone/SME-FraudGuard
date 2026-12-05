@@ -19,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.subscription.service.SubscriptionService subscriptionService;
+    @MockBean com.fraudguard.workspace.service.HandoverService handoverService;
     @MockBean com.fraudguard.configuration.service.ConfigurationService configurationService;
     @MockBean com.fraudguard.workspace.service.ConsultationService consultationService;
     @MockBean com.fraudguard.workspace.service.WorkspaceService workspaceService;
@@ -44,6 +46,13 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.workspaceId.format").value("uuid"))
                 .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.workspaceKey.type").value("string"))
                 .andExpect(jsonPath("$.paths['/api/v1/plan-offers'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/plan-offers/{id}'].delete.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/subscription/purchases'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/subscription/purchases'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreatePlanPurchaseRequest"))
+                .andExpect(jsonPath("$.components.schemas.CreatePlanPurchaseRequest.properties.checkoutUrl").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.PlanPurchaseResponse.properties.checkoutUrl.type").value("string"))
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/activation'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/payments/vnpay/ipn'].get.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/suggestion'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/availability'].get").exists())

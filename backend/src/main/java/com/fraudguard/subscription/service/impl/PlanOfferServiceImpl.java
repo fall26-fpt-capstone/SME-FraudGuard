@@ -86,10 +86,22 @@ public class PlanOfferServiceImpl implements PlanOfferService {
     }
 
     @Override
+    public void delete(UUID actorId, UUID sessionId, UUID offerId, long version) {
+        requireAdmin(actorId, sessionId);
+        var offer = offers.findForUpdate(offerId).filter(o -> !o.isDeleted()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan offer not found"));
+        requireVersion(offer, version);
+        if (offers.hasUsage(offerId)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Used offers must be retired; allocation and payment history must remain available");
+        offer.deleteUnused();
+        save(offer, actorId, "DELETED");
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PlanOfferHistoryPage history(UUID actorId, UUID sessionId, UUID offerId, int page, int size) {
         requireAdmin(actorId, sessionId);
-        findOffer(offerId);
+        offers.findById(offerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan offer not found"));
         var result = revisions.findByOfferIdOrderByVersionDesc(offerId, pageRequest(page, size));
         return new PlanOfferHistoryPage(result.getContent().stream().map(PlanOfferMapper::history).toList(),
                 page, size, result.getTotalElements(), result.getTotalPages());
@@ -103,7 +115,7 @@ public class PlanOfferServiceImpl implements PlanOfferService {
     }
 
     private PlanOffer findOffer(UUID id) {
-        return offers.findById(id).orElseThrow(() ->
+        return offers.findById(id).filter(o -> !o.isDeleted()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan offer not found"));
     }
 
