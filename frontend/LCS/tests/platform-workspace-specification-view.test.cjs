@@ -1132,6 +1132,16 @@ test('Modal flow (VI & EN): lazy-loads specification on click using exact UUID, 
       preventDefault() {},
     });
     tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+        tree = renderView();
+      }
+    }
     await flushAll();
     tree = renderView();
 

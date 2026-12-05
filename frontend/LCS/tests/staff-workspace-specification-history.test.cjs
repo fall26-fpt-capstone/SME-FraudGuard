@@ -1222,6 +1222,16 @@ test('2. Nghiệm thu #1 & #2: Mở đặc tả chưa gọi lịch sử; tạo �
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     tree = renderStaff();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi')[0].props.onClick();
+        tree = renderStaff();
+      }
+    }
     await bridge.flush();
     tree = renderStaff();
 

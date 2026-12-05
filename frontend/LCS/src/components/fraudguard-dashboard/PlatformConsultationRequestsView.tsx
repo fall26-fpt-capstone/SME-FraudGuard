@@ -12,14 +12,19 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import {
-  ConsultationServiceError,
   type ConsultationRequestItem,
   type ConsultationRequestListQuery,
   type ConsultationRequestMarkConsultedPayload,
   type ConsultationRequestPageResponse,
   type ConsultationStatusFilter,
 } from "@/types/consultation";
+import {
+  fetchConsultationDetail,
+  fetchConsultationPage,
+  markConsultationRequestConsulted,
+} from "@/services/consultations";
 import { DEFAULT_WORKSPACE_PAGE_SIZE } from "@/services/workspaces";
+import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import {
   buildPaginationTokens,
   formatWorkspaceTimestamp,
@@ -33,16 +38,6 @@ type ViewStatus = "loading" | "ready" | "forbidden" | "api_pending" | "error";
 interface ActionBannerState {
   readonly kind: "success" | "error";
   readonly message: string;
-}
-
-async function defaultLoadConsultationPage(): Promise<never> {
-  await Promise.resolve();
-  throw new ConsultationServiceError("API_NOT_CONNECTED", 503);
-}
-
-async function defaultMarkConsultationConsulted(): Promise<never> {
-  await Promise.resolve();
-  throw new ConsultationServiceError("API_NOT_CONNECTED", 503);
 }
 
 function isAbortError(err: unknown): boolean {
@@ -71,6 +66,10 @@ export interface PlatformConsultationRequestsViewProps {
     query: ConsultationRequestListQuery,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<ConsultationRequestPageResponse>;
+  readonly loadDetail?: (
+    id: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<ConsultationRequestItem>;
   readonly markConsulted?: (
     id: string,
     payload: ConsultationRequestMarkConsultedPayload,
@@ -82,12 +81,15 @@ export function PlatformConsultationRequestsView({
   viewerRole = "PLATFORM_ADMIN",
   onSessionExpired,
   onUnauthenticated,
-  loadPage = defaultLoadConsultationPage,
-  markConsulted = defaultMarkConsultationConsulted,
+  loadPage = fetchConsultationPage,
+  loadDetail,
+  markConsulted = markConsultationRequestConsulted,
 }: PlatformConsultationRequestsViewProps) {
   const { language, t } = useLanguage();
   const copy = t.platformConsultations;
   const isAdminViewer = viewerRole === "PLATFORM_ADMIN";
+  const effectiveLoadDetail =
+    loadDetail ?? (loadPage === fetchConsultationPage ? fetchConsultationDetail : undefined);
 
   const [query, setQuery] = useState<ConsultationRequestListQuery>({
     status: "ALL",
@@ -102,26 +104,49 @@ export function PlatformConsultationRequestsView({
     useState<ConsultationRequestPageResponse | null>(null);
   const [detailItem, setDetailItem] =
     useState<ConsultationRequestItem | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailNotFound, setDetailNotFound] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [pendingConsultConfirm, setPendingConsultConfirm] =
+    useState<ConsultationRequestItem | null>(null);
   const [actionBanner, setActionBanner] = useState<ActionBannerState | null>(
     null,
   );
   const requestSeqRef = useRef(0);
+  const detailRequestSeqRef = useRef(0);
+  const detailAbortRef = useRef<AbortController | null>(null);
+  const markingGuardRef = useRef(false);
 
   const handleCloseDetail = useCallback(() => {
+    detailRequestSeqRef.current += 1;
+    detailAbortRef.current?.abort();
+    detailAbortRef.current = null;
+    setDetailLoading(false);
+    setDetailError(null);
+    setDetailNotFound(false);
     setDetailItem(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      detailAbortRef.current?.abort();
+      detailAbortRef.current = null;
+    };
   }, []);
 
   const detailDialogRef = useDialogFocus(detailItem !== null, handleCloseDetail);
 
   const handlersRef = useRef({
     loadPage,
+    loadDetail: effectiveLoadDetail,
     onSessionExpired,
     onUnauthenticated,
   });
   useEffect(() => {
     handlersRef.current = {
       loadPage,
+      loadDetail: effectiveLoadDetail,
       onSessionExpired,
       onUnauthenticated,
     };
@@ -130,6 +155,7 @@ export function PlatformConsultationRequestsView({
   const handleAuthOrPermissionError = useCallback((err: unknown): boolean => {
     const { code, status } = readErrorMeta(err);
     if (status === 401 || code === "UNAUTHENTICATED" || code === "SESSION_EXPIRED") {
+      setPendingConsultConfirm(null);
       setDetailItem(null);
       setPageData(null);
       setActionBanner(null);
@@ -142,6 +168,7 @@ export function PlatformConsultationRequestsView({
       return true;
     }
     if (status === 403 || code === "FORBIDDEN") {
+      setPendingConsultConfirm(null);
       setDetailItem(null);
       setPageData(null);
       setActionBanner(null);
@@ -225,15 +252,87 @@ export function PlatformConsultationRequestsView({
     setReloadNonce((prev) => prev + 1);
   };
 
-  const handleMarkConsulted = async (item: ConsultationRequestItem) => {
-    if (markingId !== null || item.status !== "PENDING") {
+  const handleOpenDetail = useCallback(
+    (item: ConsultationRequestItem) => {
+      detailRequestSeqRef.current += 1;
+      const seq = detailRequestSeqRef.current;
+      detailAbortRef.current?.abort();
+      detailAbortRef.current = null;
+
+      setDetailItem(item);
+      setDetailError(null);
+      setDetailNotFound(false);
+
+      const loader = handlersRef.current.loadDetail;
+      if (!loader) {
+        setDetailLoading(false);
+        return;
+      }
+
+      const controller = new AbortController();
+      detailAbortRef.current = controller;
+      setDetailLoading(true);
+
+      loader(item.id, { signal: controller.signal })
+        .then((fresh) => {
+          if (controller.signal.aborted || seq !== detailRequestSeqRef.current) {
+            return;
+          }
+          setDetailItem(fresh);
+          setDetailLoading(false);
+        })
+        .catch((err: unknown) => {
+          if (
+            controller.signal.aborted ||
+            seq !== detailRequestSeqRef.current ||
+            isAbortError(err)
+          ) {
+            return;
+          }
+          setDetailLoading(false);
+          if (handleAuthOrPermissionError(err)) {
+            return;
+          }
+          const { code, status } = readErrorMeta(err);
+          if (status === 404 || code === "NOT_FOUND") {
+            setDetailNotFound(true);
+            setDetailError(copy.detail.notFound);
+            setReloadNonce((prev) => prev + 1);
+            return;
+          }
+          setDetailError(copy.detail.loadError);
+        });
+    },
+    [copy.detail.loadError, copy.detail.notFound, handleAuthOrPermissionError],
+  );
+
+  const handleRequestMarkConsulted = (item: ConsultationRequestItem) => {
+    if (markingGuardRef.current || markingId !== null || item.status !== "PENDING") {
       return;
     }
+    setPendingConsultConfirm(item);
+  };
+
+  const handleCancelMarkConsulted = () => {
+    if (markingGuardRef.current || markingId !== null) {
+      return;
+    }
+    setPendingConsultConfirm(null);
+  };
+
+  const handleMarkConsulted = async (item: ConsultationRequestItem) => {
+    if (markingGuardRef.current || markingId !== null || item.status !== "PENDING") {
+      return;
+    }
+    markingGuardRef.current = true;
     setMarkingId(item.id);
     setActionBanner(null);
     try {
       const updated = await markConsulted(item.id, { version: item.version });
+      setPendingConsultConfirm(null);
       setDetailItem((prev) => (prev && prev.id === item.id ? updated : prev));
+      setDetailError(null);
+      setDetailNotFound(false);
       setActionBanner({
         kind: "success",
         message: copy.notices.markedSuccess.replace(
@@ -244,7 +343,37 @@ export function PlatformConsultationRequestsView({
       setReloadNonce((prev) => prev + 1);
     } catch (err: unknown) {
       if (isAbortError(err)) return;
+      setPendingConsultConfirm(null);
       if (handleAuthOrPermissionError(err)) return;
+      const { code, status } = readErrorMeta(err);
+      if (status === 409 || code === "CONFLICT") {
+        setActionBanner({
+          kind: "error",
+          message: copy.notices.markConflict.replace(
+            "{enterprise}",
+            item.enterpriseName,
+          ),
+        });
+        setReloadNonce((prev) => prev + 1);
+        if (detailItem && detailItem.id === item.id) {
+          handleOpenDetail(detailItem);
+        }
+        return;
+      }
+      if (status === 404 || code === "NOT_FOUND") {
+        setActionBanner({
+          kind: "error",
+          message: copy.notices.markNotFound.replace(
+            "{enterprise}",
+            item.enterpriseName,
+          ),
+        });
+        if (detailItem && detailItem.id === item.id) {
+          handleCloseDetail();
+        }
+        setReloadNonce((prev) => prev + 1);
+        return;
+      }
       setActionBanner({
         kind: "error",
         message: copy.notices.markFailed.replace(
@@ -253,6 +382,7 @@ export function PlatformConsultationRequestsView({
         ),
       });
     } finally {
+      markingGuardRef.current = false;
       setMarkingId(null);
     }
   };
@@ -505,7 +635,7 @@ export function PlatformConsultationRequestsView({
                                 item.enterpriseName,
                               )}
                               aria-haspopup="dialog"
-                              onClick={() => setDetailItem(item)}
+                              onClick={() => handleOpenDetail(item)}
                             >
                               {item.enterpriseName}
                             </button>
@@ -539,7 +669,7 @@ export function PlatformConsultationRequestsView({
                               <button
                                 type="button"
                                 className={styles.btnSecondary}
-                                onClick={() => setDetailItem(item)}
+                                onClick={() => handleOpenDetail(item)}
                               >
                                 {copy.actions.viewDetailBtn}
                               </button>
@@ -547,7 +677,7 @@ export function PlatformConsultationRequestsView({
                                 <button
                                   type="button"
                                   className={styles.btnPrimary}
-                                  onClick={() => void handleMarkConsulted(item)}
+                                  onClick={() => handleRequestMarkConsulted(item)}
                                   disabled={markingId !== null}
                                   aria-busy={isRowMarking}
                                 >
@@ -720,6 +850,28 @@ export function PlatformConsultationRequestsView({
             <div
               className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
             >
+              {detailLoading && (
+                <div className={styles.consultationSuccessBanner} role="status" aria-live="polite">
+                  <span>{copy.detail.loading}</span>
+                </div>
+              )}
+
+              {detailError && (
+                <div className={styles.modalErrorBanner} role="alert">
+                  <AlertCircle size={16} aria-hidden="true" />
+                  <span>{detailError}</span>
+                  {!detailNotFound && (
+                    <button
+                      type="button"
+                      className={styles.btnSecondary}
+                      onClick={() => handleOpenDetail(detailItem)}
+                    >
+                      {copy.states.retryBtn}
+                    </button>
+                  )}
+                </div>
+              )}
+
               {actionBanner?.kind === "error" && (
                 <div className={styles.modalErrorBanner} role="alert">
                   <AlertCircle size={16} aria-hidden="true" />
@@ -792,12 +944,12 @@ export function PlatformConsultationRequestsView({
               >
                 {copy.actions.closeBtn}
               </button>
-              {detailItem.status === "PENDING" && (
+              {detailItem.status === "PENDING" && !detailNotFound && (
                 <button
                   type="button"
                   className={styles.btnPrimary}
-                  onClick={() => void handleMarkConsulted(detailItem)}
-                  disabled={markingId !== null}
+                  onClick={() => handleRequestMarkConsulted(detailItem)}
+                  disabled={markingId !== null || detailLoading}
                   aria-busy={markingId === detailItem.id}
                 >
                   {markingId === detailItem.id
@@ -808,6 +960,27 @@ export function PlatformConsultationRequestsView({
             </div>
           </div>
         </div>
+      )}
+
+      {pendingConsultConfirm && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="platform-consultation-confirm-title"
+          descId="platform-consultation-confirm-desc"
+          title={copy.confirm.title}
+          prompt={copy.confirm.prompt
+            .replace("{contact}", pendingConsultConfirm.contactName)
+            .replace("{enterprise}", pendingConsultConfirm.enterpriseName)}
+          cancelLabel={copy.confirm.cancelBtn}
+          confirmLabel={copy.confirm.confirmBtn}
+          confirmingLabel={copy.actions.markingConsultedBtn}
+          isSubmitting={markingId === pendingConsultConfirm.id}
+          tone="primary"
+          initialFocus="cancel"
+          icon={<CheckCircle2 size={15} aria-hidden="true" />}
+          onCancel={handleCancelMarkConsulted}
+          onConfirm={() => void handleMarkConsulted(pendingConsultConfirm)}
+        />
       )}
     </div>
   );

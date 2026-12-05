@@ -6894,6 +6894,50 @@
   font-size: 13px;
   line-height: 1.5;
   color: var(--security-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workspaceConfirmChangeList {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--security-border);
+  background: var(--security-surface-subtle, rgba(148, 163, 184, 0.08));
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.workspaceConfirmChangeItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--security-text);
+  overflow-wrap: anywhere;
+}
+
+.workspaceConfirmChangeLabel {
+  font-weight: 600;
+  color: var(--security-text);
+}
+
+.workspaceConfirmChangeValues {
+  color: var(--security-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.workspaceConfirmChangeValues strong {
+  color: var(--security-text);
+  font-weight: 600;
+}
+
+.workspaceConfirmChangeArrow {
+  color: var(--security-text-secondary);
 }
 
 .workspaceConfirmDangerBtn {

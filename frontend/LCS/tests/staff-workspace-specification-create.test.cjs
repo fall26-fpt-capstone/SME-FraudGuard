@@ -1142,6 +1142,13 @@ test('2. Luồng component đầu-cuối: 404 chung kiểm tra lại detail trư
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'button' && flattenText(n) === 'Hủy')[0].props.onClick();
     tree = renderStaff();
+    const discardDialog1 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-discard-confirm-title'
+    )[0];
+    assert.ok(discardDialog1, 'Cancelling dirty create form must ask discard confirmation');
+    findNodes(discardDialog1, (n) => n.type === 'button' && flattenText(n).trim() === 'Bỏ thay đổi')[0].props.onClick();
+    tree = renderStaff();
     assert.equal(
       upstream.receivedRequests.filter((r) => r.method === 'POST').length,
       0,
@@ -1359,6 +1366,15 @@ test('2. Luồng component đầu-cuối: 404 chung kiểm tra lại detail trư
 
     adminDialog = findNodes(adminTree, (n) => n.props?.role === 'dialog')[0];
     findNodes(adminDialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    adminTree = renderAdmin();
+    const adminEditConfirm = findNodes(
+      adminTree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    findNodes(
+      adminEditConfirm,
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi'
+    )[0].props.onClick();
     adminTree = renderAdmin();
     await adminBridge.flush();
     adminTree = renderAdmin();
@@ -1761,8 +1777,15 @@ test('3. Xử lý 409 Conflict giữ bản nháp + Xem bản hiện có (không 
       draftABiz
     );
 
-    // ...or discard the draft (Hủy) to view B in read mode without any extra write requests!
+    // ...or discard the draft (Hủy -> Bỏ thay đổi) to view B in read mode without any extra write requests!
     findNodes(dialog, (n) => n.type === 'button' && flattenText(n) === 'Hủy')[0].props.onClick();
+    tree = renderStaff();
+    const discardDialog2 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-discard-confirm-title'
+    )[0];
+    assert.ok(discardDialog2, 'Cancelling dirty create form must ask discard confirmation');
+    findNodes(discardDialog2, (n) => n.type === 'button' && flattenText(n).trim() === 'Bỏ thay đổi')[0].props.onClick();
     tree = renderStaff();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     assert.equal(

@@ -1345,6 +1345,14 @@ const rawTranslations = {
         "enterpriseNameLabel": "Tên doanh nghiệp",
         "phoneClearHint": "Để trống nếu muốn xóa số điện thoại đã lưu.",
         "savedNotice": "Đã lưu thông tin doanh nghiệp.",
+        "confirm": {
+          "title": "Lưu thay đổi thông tin doanh nghiệp?",
+          "prompt": "Xác nhận lưu các thay đổi cho {enterprise}.",
+          "cancelBtn": "Quay lại chỉnh sửa",
+          "confirmBtn": "Lưu thay đổi",
+          "noChangesHint": "Chưa có thay đổi nào để lưu.",
+          "clearedValue": "Đã xóa (trống)"
+        },
         "reloadedCurrentNotice": "Đã tải lại dữ liệu mới nhất từ máy chủ. Hãy kiểm tra trước khi lưu.",
         "reconnectedUnchangedNotice": "Đã kết nối lại: hồ sơ trên máy chủ chưa thay đổi. Bạn có thể bấm Lưu để gửi lại thay đổi.",
         "refreshingBeforeEditNotice": "Hồ sơ vừa có cập nhật mới trên máy chủ. Đang tải lại thông tin doanh nghiệp mới nhất...",
@@ -1602,6 +1610,17 @@ const rawTranslations = {
           "editingVersionLabel": "Phiên bản đang chỉnh sửa",
           "clearOptionalHint": "Xóa trắng trường này nếu muốn gỡ nội dung tùy chọn đã lưu.",
           "checkingAccessAfterSaveDesc": "Đang xác minh quyền truy cập doanh nghiệp trước khi hiển thị lại bản nháp...",
+          "confirm": {
+            "saveTitle": "Lưu thay đổi đặc tả?",
+            "savePrompt": "Xác nhận cập nhật đặc tả cho {enterprise}. Các mục đã sửa:",
+            "saveCancelBtn": "Quay lại chỉnh sửa",
+            "saveConfirmBtn": "Lưu thay đổi",
+            "noChangesHint": "Chưa có thay đổi nào trong đặc tả để lưu.",
+            "discardTitle": "Bỏ các thay đổi chưa lưu?",
+            "discardPrompt": "Nội dung đặc tả bạn vừa chỉnh sửa cho {enterprise} chưa được lưu. Nếu rời khỏi lúc này, các thay đổi sẽ bị mất.",
+            "discardCancelBtn": "Tiếp tục chỉnh sửa",
+            "discardConfirmBtn": "Bỏ thay đổi"
+          },
           "notices": {
             "updatedSuccess": "Đã cập nhật đặc tả nghiệp vụ.",
             "reconnectedAbsentWarning": "Đã kết nối lại: máy chủ hiện không có đặc tả cho doanh nghiệp này. Bản nháp vẫn được giữ bên dưới; hệ thống không tự chuyển sang tạo mới."
@@ -1682,10 +1701,21 @@ const rawTranslations = {
     },
     "notices": {
       "markedSuccess": "Đã cập nhật yêu cầu của {enterprise} sang trạng thái Đã tư vấn.",
-      "markFailed": "Không cập nhật được trạng thái yêu cầu của {enterprise}. Trạng thái cũ vẫn được giữ nguyên, vui lòng thử lại."
+      "markFailed": "Không cập nhật được trạng thái yêu cầu của {enterprise}. Trạng thái cũ vẫn được giữ nguyên, vui lòng thử lại.",
+      "markConflict": "Yêu cầu của {enterprise} đã được cập nhật bởi quản trị viên khác. Hệ thống đang tải lại trạng thái mới nhất.",
+      "markNotFound": "Không tìm thấy yêu cầu tư vấn của {enterprise}. Danh sách đang được tải lại."
+    },
+    "confirm": {
+      "title": "Đánh dấu đã tư vấn?",
+      "prompt": "Bạn đã tư vấn cho {contact} của {enterprise} chưa? Hệ thống sẽ ghi nhận bạn là người thực hiện.",
+      "cancelBtn": "Quay lại",
+      "confirmBtn": "Đánh dấu đã tư vấn"
     },
     "detail": {
       "subtitle": "Thông tin liên hệ và nội dung doanh nghiệp đã gửi",
+      "loading": "Đang tải chi tiết mới nhất...",
+      "loadError": "Không thể tải chi tiết yêu cầu tư vấn lúc này. Vui lòng thử lại.",
+      "notFound": "Không tìm thấy yêu cầu tư vấn này trên máy chủ.",
       "enterpriseName": "Tên doanh nghiệp",
       "contactName": "Họ tên người liên hệ",
       "contactEmail": "Email liên hệ",
@@ -3063,6 +3093,14 @@ const rawTranslations = {
         "enterpriseNameLabel": "Enterprise name",
         "phoneClearHint": "Leave blank to clear a previously saved phone number.",
         "savedNotice": "Enterprise details saved.",
+        "confirm": {
+          "title": "Save enterprise changes?",
+          "prompt": "Confirm updates for {enterprise}.",
+          "cancelBtn": "Back to editing",
+          "confirmBtn": "Save changes",
+          "noChangesHint": "There are no changes to save.",
+          "clearedValue": "Cleared (empty)"
+        },
         "reloadedCurrentNotice": "Reloaded the latest server record. Review the current values before saving.",
         "reconnectedUnchangedNotice": "Reconnected: the server record has not changed. You can click Save to submit your edits.",
         "refreshingBeforeEditNotice": "New updates were recorded on the server. Reloading the latest enterprise details...",
@@ -3320,6 +3358,17 @@ const rawTranslations = {
           "editingVersionLabel": "Editing version",
           "clearOptionalHint": "Clear this field to remove a previously saved optional value.",
           "checkingAccessAfterSaveDesc": "Verifying access to this enterprise before displaying your draft...",
+          "confirm": {
+            "saveTitle": "Save specification changes?",
+            "savePrompt": "Confirm specification updates for {enterprise}. Modified sections:",
+            "saveCancelBtn": "Back to editing",
+            "saveConfirmBtn": "Save changes",
+            "noChangesHint": "There are no specification changes to save.",
+            "discardTitle": "Discard unsaved changes?",
+            "discardPrompt": "Your specification edits for {enterprise} have not been saved. Leaving now will discard these changes.",
+            "discardCancelBtn": "Continue editing",
+            "discardConfirmBtn": "Discard changes"
+          },
           "notices": {
             "updatedSuccess": "Updated business specification.",
             "reconnectedAbsentWarning": "Reconnected: no specification was found on the server for this enterprise. Your draft remains below; the form will not switch to initial creation automatically."
@@ -3400,10 +3449,21 @@ const rawTranslations = {
     },
     "notices": {
       "markedSuccess": "Marked the request from {enterprise} as Consulted.",
-      "markFailed": "Could not update the status for {enterprise}. The previous status was kept; please retry."
+      "markFailed": "Could not update the status for {enterprise}. The previous status was kept; please retry.",
+      "markConflict": "The request from {enterprise} was updated by another administrator. Reloading the latest state.",
+      "markNotFound": "The consultation request for {enterprise} was not found. Reloading the list."
+    },
+    "confirm": {
+      "title": "Mark as consulted?",
+      "prompt": "Have you consulted {contact} of {enterprise}? The system will record you as the person who completed it.",
+      "cancelBtn": "Back",
+      "confirmBtn": "Mark as consulted"
     },
     "detail": {
       "subtitle": "Contact information and message submitted by the enterprise",
+      "loading": "Loading latest details...",
+      "loadError": "Could not load the consultation request details right now. Please retry.",
+      "notFound": "This consultation request was not found on the server.",
       "enterpriseName": "Enterprise name",
       "contactName": "Contact person",
       "contactEmail": "Contact email",

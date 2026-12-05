@@ -25,6 +25,7 @@ import {
 import type { TranslationKey } from "@/config/translations";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
   NormalizedWorkspaceHistoryQuery,
@@ -324,6 +325,7 @@ function StaffRemovalConfirmDialog({
           <button
             type="button"
             className={styles.btnSecondary}
+            data-initial-focus="true"
             onClick={onCancel}
             disabled={isRemoving}
           >
@@ -766,6 +768,32 @@ export function PlatformWorkspaceListView({
   const [detailRefreshError, setDetailRefreshError] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [isInspectingCurrent, setIsInspectingCurrent] = useState(false);
+  const [pendingEditConfirm, setPendingEditConfirm] = useState<{
+    readonly workspaceId: string;
+    readonly enterpriseName: string;
+    readonly payload: WorkspaceMetadataUpdatePayload;
+    readonly changes: readonly ConfirmChangeItem[];
+  } | null>(null);
+  const [pendingSpecSaveConfirm, setPendingSpecSaveConfirm] = useState<{
+    readonly workspaceId: string;
+    readonly enterpriseName: string;
+    readonly baseVersion: number;
+    readonly payload: WorkspaceSpecificationCreatePayload;
+    readonly changedSections: readonly ConfirmChangeItem[];
+  } | null>(null);
+  const [pendingSpecDiscardAction, setPendingSpecDiscardAction] = useState<
+    "cancel_editor" | "close_detail" | null
+  >(null);
+  const specBaselineRef = useRef<WorkspaceSpecificationCreatePayload>({
+    businessSpecification: "",
+    fieldDescriptions: null,
+    knownAnomalyConditions: null,
+  });
+  const specDraftRef = useRef<SpecificationFormDraft>({
+    businessSpecification: "",
+    fieldDescriptions: "",
+    knownAnomalyConditions: "",
+  });
 
   const [historyQuery, setHistoryQuery] =
     useState<NormalizedWorkspaceHistoryQuery>({
@@ -1035,6 +1063,19 @@ export function PlatformWorkspaceListView({
     setSpecFieldErrors({});
     setSpecBanner(null);
     setSpecViewNotice("");
+    setPendingEditConfirm(null);
+    setPendingSpecSaveConfirm(null);
+    setPendingSpecDiscardAction(null);
+    specBaselineRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: null,
+      knownAnomalyConditions: null,
+    };
+    specDraftRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    };
     setConflictExistingSpec(null);
     setIsSavingSpec(false);
     setIsCheckingSpecStatus(false);
@@ -1166,7 +1207,39 @@ export function PlatformWorkspaceListView({
     setPendingRemoval(null);
   }, []);
 
-  const detailDialogRef = useDialogFocus(detailState.open, handleCloseDetail);
+  const isSpecificationDraftDirty = useCallback((): boolean => {
+    const activeEditor = specEditorRef.current;
+    if (!activeEditor) {
+      return false;
+    }
+    const baseline = specBaselineRef.current;
+    const draft = specDraftRef.current;
+    const normBiz = draft.businessSpecification.trim();
+    const normDesc = draft.fieldDescriptions.trim() || null;
+    const normAnom = draft.knownAnomalyConditions.trim() || null;
+    return (
+      normBiz !== baseline.businessSpecification ||
+      normDesc !== baseline.fieldDescriptions ||
+      normAnom !== baseline.knownAnomalyConditions
+    );
+  }, []);
+
+  const handleRequestCloseDetail = useCallback(() => {
+    if (
+      !isSavingSpecRef.current &&
+      specEditorRef.current &&
+      isSpecificationDraftDirty()
+    ) {
+      setPendingSpecDiscardAction("close_detail");
+      return;
+    }
+    handleCloseDetail();
+  }, [handleCloseDetail, isSpecificationDraftDirty]);
+
+  const detailDialogRef = useDialogFocus(
+    detailState.open,
+    handleRequestCloseDetail,
+  );
 
   const commitCompleteWorkspaceDetail = useCallback(
     (
@@ -1690,6 +1763,10 @@ export function PlatformWorkspaceListView({
     field: WorkspaceSpecificationField,
     nextValue: string,
   ) => {
+    specDraftRef.current = {
+      ...specDraftRef.current,
+      [field]: nextValue,
+    };
     setSpecDraft((prev) => ({
       ...prev,
       [field]: nextValue,
@@ -1720,6 +1797,16 @@ export function PlatformWorkspaceListView({
     setSpecBanner(null);
     setSpecViewNotice("");
     setConflictExistingSpec(null);
+    specBaselineRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: null,
+      knownAnomalyConditions: null,
+    };
+    specDraftRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    };
     setSpecDraft({
       businessSpecification: "",
       fieldDescriptions: "",
@@ -1763,11 +1850,18 @@ export function PlatformWorkspaceListView({
     setSpecBanner(null);
     setSpecViewNotice("");
     setConflictExistingSpec(null);
-    setSpecDraft({
+    const initialDraft: SpecificationFormDraft = {
       businessSpecification: sourceSpec.businessSpecification,
       fieldDescriptions: sourceSpec.fieldDescriptions ?? "",
       knownAnomalyConditions: sourceSpec.knownAnomalyConditions ?? "",
-    });
+    };
+    specBaselineRef.current = {
+      businessSpecification: sourceSpec.businessSpecification.trim(),
+      fieldDescriptions: sourceSpec.fieldDescriptions?.trim() || null,
+      knownAnomalyConditions: sourceSpec.knownAnomalyConditions?.trim() || null,
+    };
+    specDraftRef.current = initialDraft;
+    setSpecDraft(initialDraft);
     const nextEditor: SpecificationEditorState = {
       mode: "edit",
       workspaceId: sourceSpec.workspaceId,
@@ -1881,6 +1975,18 @@ export function PlatformWorkspaceListView({
     setIsCheckingSpecStatus(false);
     specEditorRef.current = null;
     setSpecEditorState(null);
+    setPendingSpecSaveConfirm(null);
+    setPendingSpecDiscardAction(null);
+    specBaselineRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: null,
+      knownAnomalyConditions: null,
+    };
+    specDraftRef.current = {
+      businessSpecification: "",
+      fieldDescriptions: "",
+      knownAnomalyConditions: "",
+    };
     setSpecDraft({
       businessSpecification: "",
       fieldDescriptions: "",
@@ -1889,6 +1995,27 @@ export function PlatformWorkspaceListView({
     setSpecFieldErrors({});
     setSpecBanner(null);
     setConflictExistingSpec(null);
+  };
+
+  const handleRequestCancelSpecification = () => {
+    if (isSavingSpecRef.current) {
+      return;
+    }
+    if (isSpecificationDraftDirty()) {
+      setPendingSpecDiscardAction("cancel_editor");
+      return;
+    }
+    handleCancelCreateSpecification();
+  };
+
+  const handleConfirmSpecDiscard = () => {
+    const action = pendingSpecDiscardAction;
+    setPendingSpecDiscardAction(null);
+    if (action === "close_detail") {
+      handleCloseDetail();
+    } else if (action === "cancel_editor") {
+      handleCancelCreateSpecification();
+    }
   };
 
   const handleCloseSpecComparison = () => {
@@ -2095,10 +2222,81 @@ export function PlatformWorkspaceListView({
       return;
     }
 
+    if (activeEditor.mode === "edit") {
+      const baseline = specBaselineRef.current;
+      const fields = latestHandlersRef.current.specificationCopy.fields;
+      const changedSections: ConfirmChangeItem[] = [];
+      if (validated.payload.businessSpecification !== baseline.businessSpecification) {
+        changedSections.push({ label: fields.businessSpecification });
+      }
+      if (validated.payload.fieldDescriptions !== baseline.fieldDescriptions) {
+        changedSections.push({ label: fields.fieldDescriptions });
+      }
+      if (
+        validated.payload.knownAnomalyConditions !==
+        baseline.knownAnomalyConditions
+      ) {
+        changedSections.push({ label: fields.knownAnomalyConditions });
+      }
+      if (changedSections.length === 0) {
+        setSpecFieldErrors({});
+        setSpecBanner({
+          kind: "info",
+          message:
+            latestHandlersRef.current.specificationCopy.edit.confirm.noChangesHint,
+        });
+        return;
+      }
+      setSpecFieldErrors({});
+      setSpecBanner(null);
+      setPendingSpecSaveConfirm({
+        workspaceId: activeEditor.workspaceId,
+        enterpriseName:
+          detailState.detail?.enterpriseName ?? detailState.fallbackTitle,
+        baseVersion: activeEditor.baseVersion,
+        payload: validated.payload,
+        changedSections,
+      });
+      return;
+    }
+
+    await executeSpecificationSave(activeEditor, validated.payload);
+  };
+
+  const handleConfirmSpecificationSave = async () => {
+    const pending = pendingSpecSaveConfirm;
+    const activeEditor = specEditorRef.current;
+    if (
+      !pending ||
+      !activeEditor ||
+      activeEditor.mode !== "edit" ||
+      isSavingSpecRef.current
+    ) {
+      return;
+    }
+    await executeSpecificationSave(
+      {
+        ...activeEditor,
+        workspaceId: pending.workspaceId,
+        baseVersion: pending.baseVersion,
+      },
+      pending.payload,
+    );
+  };
+
+  const executeSpecificationSave = async (
+    activeEditor: SpecificationEditorState,
+    payload: WorkspaceSpecificationCreatePayload,
+  ) => {
+    if (isSavingSpecRef.current) {
+      return;
+    }
+
     const targetWorkspaceId = activeEditor.workspaceId;
     const isEditMode = activeEditor.mode === "edit";
-    const fallbackTitle =
-      detailState.detail?.enterpriseName ?? detailState.fallbackTitle;
+    const fallbackTitle = detailState.open
+      ? (detailState.detail?.enterpriseName ?? detailState.fallbackTitle)
+      : "";
 
     specSaveAbortRef.current?.abort();
     const controller = new AbortController();
@@ -2117,13 +2315,13 @@ export function PlatformWorkspaceListView({
               targetWorkspaceId,
               {
                 version: activeEditor.baseVersion,
-                specification: validated.payload,
+                specification: payload,
               },
               { signal: controller.signal },
             )
           : await latestHandlersRef.current.createSpecification(
               targetWorkspaceId,
-              validated.payload,
+              payload,
               { signal: controller.signal },
             );
 
@@ -2138,6 +2336,7 @@ export function PlatformWorkspaceListView({
 
       isSavingSpecRef.current = false;
       setIsSavingSpec(false);
+      setPendingSpecSaveConfirm(null);
 
       if (
         saved.workspaceId.trim().toLowerCase() !==
@@ -2154,6 +2353,16 @@ export function PlatformWorkspaceListView({
 
       specEditorRef.current = null;
       setSpecEditorState(null);
+      specBaselineRef.current = {
+        businessSpecification: "",
+        fieldDescriptions: null,
+        knownAnomalyConditions: null,
+      };
+      specDraftRef.current = {
+        businessSpecification: "",
+        fieldDescriptions: "",
+        knownAnomalyConditions: "",
+      };
       setSpecDraft({
         businessSpecification: "",
         fieldDescriptions: "",
@@ -2189,6 +2398,7 @@ export function PlatformWorkspaceListView({
 
       isSavingSpecRef.current = false;
       setIsSavingSpec(false);
+      setPendingSpecSaveConfirm(null);
 
       const createErrs =
         latestHandlersRef.current.specificationCopy.create.errors;
@@ -4363,11 +4573,12 @@ export function PlatformWorkspaceListView({
           return;
         }
         if (err.code === "NOT_FOUND") {
+          const fallbackTitle = detailState.open ? detailState.fallbackTitle : "";
           resetModalSubStates();
           setDetailState({
             open: true,
             workspaceId: targetWorkspaceId,
-            fallbackTitle: detailState.fallbackTitle,
+            fallbackTitle,
             status: "not_found",
             detail: null,
           });
@@ -4472,11 +4683,12 @@ export function PlatformWorkspaceListView({
           return;
         }
         if (err.code === "NOT_FOUND") {
+          const fallbackTitle = detailState.open ? detailState.fallbackTitle : "";
           resetModalSubStates();
           setDetailState({
             open: true,
             workspaceId: targetWorkspaceId,
-            fallbackTitle: detailState.fallbackTitle,
+            fallbackTitle,
             status: "not_found",
             detail: null,
           });
@@ -4535,7 +4747,74 @@ export function PlatformWorkspaceListView({
       return;
     }
 
-    const targetWorkspaceId = detailState.workspaceId;
+    const currentDetail = detailState.detail;
+    const changes: ConfirmChangeItem[] = [];
+    const baseEnterpriseName = currentDetail.enterpriseName.trim();
+    const baseContactName = currentDetail.contactName.trim();
+    const baseContactEmail = currentDetail.contactEmail.trim();
+    const baseContactPhone = currentDetail.contactPhone?.trim() || null;
+
+    if (validation.payload.enterpriseName !== baseEnterpriseName) {
+      changes.push({
+        label: editCopy.enterpriseNameLabel,
+        before: baseEnterpriseName,
+        after: validation.payload.enterpriseName,
+      });
+    }
+    if (validation.payload.contactName !== baseContactName) {
+      changes.push({
+        label: detailCopy.fields.contactName,
+        before: baseContactName,
+        after: validation.payload.contactName,
+      });
+    }
+    if (validation.payload.contactEmail !== baseContactEmail) {
+      changes.push({
+        label: detailCopy.fields.contactEmail,
+        before: baseContactEmail,
+        after: validation.payload.contactEmail,
+      });
+    }
+    if (validation.payload.contactPhone !== baseContactPhone) {
+      changes.push({
+        label: detailCopy.fields.contactPhone,
+        before: baseContactPhone ?? copy.emptyValue,
+        after:
+          validation.payload.contactPhone ?? editCopy.confirm.clearedValue,
+      });
+    }
+
+    if (changes.length === 0) {
+      setEditBanner({
+        kind: "info",
+        message: editCopy.confirm.noChangesHint,
+      });
+      return;
+    }
+
+    setPendingEditConfirm({
+      workspaceId: detailState.workspaceId,
+      enterpriseName: currentDetail.enterpriseName,
+      payload: validation.payload,
+      changes,
+    });
+  };
+
+  const handleConfirmWorkspaceEdit = async () => {
+    const pending = pendingEditConfirm;
+    if (!pending || isSavingRef.current) {
+      return;
+    }
+    await executeWorkspaceMetadataSave(pending.workspaceId, pending.payload);
+  };
+
+  const executeWorkspaceMetadataSave = async (
+    targetWorkspaceId: string,
+    payload: WorkspaceMetadataUpdatePayload,
+  ) => {
+    if (isSavingRef.current) {
+      return;
+    }
     const reqId = detailRequestSeqRef.current + 1;
     detailRequestSeqRef.current = reqId;
     saveAbortRef.current?.abort();
@@ -4547,7 +4826,7 @@ export function PlatformWorkspaceListView({
     try {
       const updated = await latestHandlersRef.current.saveMetadata(
         targetWorkspaceId,
-        validation.payload,
+        payload,
         { signal: controller.signal },
       );
 
@@ -4563,6 +4842,7 @@ export function PlatformWorkspaceListView({
 
       isSavingRef.current = false;
       setIsSaving(false);
+      setPendingEditConfirm(null);
       modalModeRef.current = "view";
       setModalMode("view");
       setEditFieldErrors({});
@@ -4583,6 +4863,7 @@ export function PlatformWorkspaceListView({
 
       isSavingRef.current = false;
       setIsSaving(false);
+      setPendingEditConfirm(null);
 
       const errs = latestHandlersRef.current.editCopy.errors;
       if (isWorkspaceError(err)) {
@@ -4591,11 +4872,12 @@ export function PlatformWorkspaceListView({
           return;
         }
         if (err.code === "NOT_FOUND") {
+          const fallbackTitle = detailState.open ? detailState.fallbackTitle : "";
           resetModalSubStates();
           setDetailState({
             open: true,
             workspaceId: targetWorkspaceId,
-            fallbackTitle: detailState.fallbackTitle,
+            fallbackTitle,
             status: "not_found",
             detail: null,
           });
@@ -5624,7 +5906,7 @@ export function PlatformWorkspaceListView({
             <button
               type="button"
               className={styles.btnSecondary}
-              onClick={handleCancelCreateSpecification}
+              onClick={handleRequestCancelSpecification}
               disabled={isSavingSpec}
             >
               {editCopy.cancelBtn}
@@ -7597,7 +7879,7 @@ export function PlatformWorkspaceListView({
         className={`${styles.onboardingModalBackdrop} ${styles.workspaceDetailBackdrop}`}
         onClick={(e) => {
           if (e.target === e.currentTarget) {
-            handleCloseDetail();
+            handleRequestCloseDetail();
           }
         }}
       >
@@ -7670,7 +7952,7 @@ export function PlatformWorkspaceListView({
               type="button"
               className={styles.drawerCloseBtn}
               aria-label={detailCopy.closeAria}
-              onClick={handleCloseDetail}
+              onClick={handleRequestCloseDetail}
             >
               <X size={16} aria-hidden="true" />
             </button>
@@ -8598,6 +8880,78 @@ export function PlatformWorkspaceListView({
       </section>
 
       {renderDetailModal()}
+      {isAdminViewer && detailState.open && pendingEditConfirm && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="platform-workspace-edit-confirm-title"
+          descId="platform-workspace-edit-confirm-desc"
+          title={editCopy.confirm.title}
+          prompt={editCopy.confirm.prompt.replace(
+            "{enterprise}",
+            pendingEditConfirm.enterpriseName,
+          )}
+          changes={pendingEditConfirm.changes}
+          cancelLabel={editCopy.confirm.cancelBtn}
+          confirmLabel={editCopy.confirm.confirmBtn}
+          confirmingLabel={editCopy.savingBtn}
+          isSubmitting={isSaving}
+          tone="primary"
+          initialFocus="cancel"
+          icon={<Pencil size={15} aria-hidden="true" />}
+          onCancel={() => {
+            if (!isSavingRef.current) {
+              setPendingEditConfirm(null);
+            }
+          }}
+          onConfirm={() => void handleConfirmWorkspaceEdit()}
+        />
+      )}
+      {!isAdminViewer && detailState.open && pendingSpecSaveConfirm && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="workspace-spec-save-confirm-title"
+          descId="workspace-spec-save-confirm-desc"
+          title={specificationCopy.edit.confirm.saveTitle}
+          prompt={specificationCopy.edit.confirm.savePrompt.replace(
+            "{enterprise}",
+            pendingSpecSaveConfirm.enterpriseName,
+          )}
+          changes={pendingSpecSaveConfirm.changedSections}
+          cancelLabel={specificationCopy.edit.confirm.saveCancelBtn}
+          confirmLabel={specificationCopy.edit.confirm.saveConfirmBtn}
+          confirmingLabel={editCopy.savingBtn}
+          isSubmitting={isSavingSpec}
+          tone="primary"
+          initialFocus="cancel"
+          icon={<FileText size={15} aria-hidden="true" />}
+          onCancel={() => {
+            if (!isSavingSpecRef.current) {
+              setPendingSpecSaveConfirm(null);
+            }
+          }}
+          onConfirm={() => void handleConfirmSpecificationSave()}
+        />
+      )}
+      {!isAdminViewer && detailState.open && pendingSpecDiscardAction && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="workspace-spec-discard-confirm-title"
+          descId="workspace-spec-discard-confirm-desc"
+          title={specificationCopy.edit.confirm.discardTitle}
+          prompt={specificationCopy.edit.confirm.discardPrompt.replace(
+            "{enterprise}",
+            detailState.detail?.enterpriseName ?? detailState.fallbackTitle,
+          )}
+          cancelLabel={specificationCopy.edit.confirm.discardCancelBtn}
+          confirmLabel={specificationCopy.edit.confirm.discardConfirmBtn}
+          isSubmitting={false}
+          tone="danger"
+          initialFocus="cancel"
+          icon={<AlertCircle size={15} aria-hidden="true" />}
+          onCancel={() => setPendingSpecDiscardAction(null)}
+          onConfirm={handleConfirmSpecDiscard}
+        />
+      )}
       {isAdminViewer && detailState.open && pendingRemoval && (
         <StaffRemovalConfirmDialog
           pendingRemoval={pendingRemoval}
