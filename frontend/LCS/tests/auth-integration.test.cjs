@@ -961,7 +961,7 @@ test('Authenticated entry points are disconnected from demo fixtures/role switch
     'src/app/page.tsx',
     'src/app/login/page.tsx',
     'src/app/platform/login/page.tsx',
-    'src/app/fraud-monitoring/page.tsx',
+    'src/app/fraud/layout.tsx',
     'src/app/api/auth/[action]/route.ts',
     'src/components/auth/LoginPage.tsx',
     'src/components/auth/AuthenticatedWorkspace.tsx',
@@ -1438,8 +1438,8 @@ test('Split login forms send independent payloads and portal-aware logout/expiry
       portal: 'PLATFORM',
     },
   ]);
-  assert.deepEqual(entNav, ['/fraud-monitoring']);
-  assert.deepEqual(platNav, ['/fraud-monitoring']);
+  assert.deepEqual(entNav, ['/fraud']);
+  assert.deepEqual(platNav, ['/fraud']);
 
   // 2) Platform logout (including during mandatory initial password setup) and Platform expiry redirect to /platform/login
   const AuthErr = class AuthServiceError extends Error {

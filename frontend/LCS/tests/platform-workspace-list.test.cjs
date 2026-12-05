@@ -687,13 +687,14 @@ test('PlatformWorkspaceListView renders real BE fields in order, paginates, sear
   );
   html = renderNodeHtml(tree);
 
-  // Verify exact 4 columns, no Actions column, no mock Free/Unassigned badges, exact BE order, and full untruncated enterprise name
+  // Details is the last column; the enterprise name stays in the first.
   const headers = findNodes(tree, (n) => n.type === 'th').map((th) => th.props.children);
   assert.deepEqual(headers, [
     'Doanh nghiệp',
     'Mã workspace',
     'Thông tin liên hệ',
     'Cập nhật lần cuối',
+    'Thao tác',
   ]);
   assert.equal(html.includes('Alpha Payment Services Vietnam Co., Ltd.'), true);
   assert.ok(html.indexOf('alpha-pay') < html.indexOf('beta-logistics'));
@@ -706,6 +707,12 @@ test('PlatformWorkspaceListView renders real BE fields in order, paginates, sear
   assert.match(html, /Hiển thị 1-2 trên tổng số 3 doanh nghiệp · Trang 1\/2/);
 
   const rows = findNodes(tree, (n) => n.type === 'tr' && n.key);
+  for (const row of rows) {
+    const cells = findNodes(row, (n) => n.type === 'td');
+    assert.equal(cells.length, 5);
+    assert.equal(findNodes(cells[0], (n) => n.type === 'button').length, 0);
+    assert.equal(findNodes(cells[4], (n) => n.props?.['aria-haspopup'] === 'dialog').length, 1);
+  }
   assert.deepEqual(
     rows.map((r) => r.key),
     [
@@ -959,6 +966,7 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
 
   const workspaceCalls = [];
   const redirects = [];
+  let pathname = '/fraud';
   let expireOnWorkspaceFetch = false;
 
   const wsHarness = makeStatefulHarness();
@@ -968,7 +976,7 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
       react: wsHarness.mockReact,
       'next/navigation': {
         useRouter: () => ({
-          push: (u) => redirects.push(u),
+          push: (u) => { pathname = u; },
           replace: (u) => redirects.push(u),
         }),
       },
@@ -1060,7 +1068,7 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
   try {
     // Home view is platform-health; clicking "Thiết lập Doanh nghiệp" (onboarding) in expanded sidebar loads real workspace list
     let tree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminInitialState })
+      AuthenticatedWorkspaceContent({ initialState: adminInitialState, pathname })
     );
     assert.equal(workspaceCalls.length, 0);
 
@@ -1070,13 +1078,14 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
     )[0];
     assert.ok(onboardingNavBtn);
     onboardingNavBtn.props.onClick();
+    assert.equal(pathname, '/fraud/workspaces');
 
     tree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminInitialState })
+      AuthenticatedWorkspaceContent({ initialState: adminInitialState, pathname })
     );
     await new Promise((r) => setImmediate(r));
     tree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminInitialState })
+      AuthenticatedWorkspaceContent({ initialState: adminInitialState, pathname })
     );
     const fullHtml = renderNodeHtml(tree);
     assert.equal(workspaceCalls.length, 1);
@@ -1092,7 +1101,7 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
     assert.ok(refreshBtn);
     refreshBtn.props.onClick();
     wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminInitialState })
+      AuthenticatedWorkspaceContent({ initialState: adminInitialState, pathname })
     );
     await new Promise((r) => setImmediate(r));
     assert.deepEqual(redirects, ['/platform/login?reason=session_expired']);
@@ -1154,7 +1163,7 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
     )[0];
     assert.ok(staffOnboardingBtn);
     staffOnboardingBtn.props.onClick();
-    staffTree = staffHarness.render(() => StaffWorkspace({ initialState: staffState }));
+    staffTree = staffHarness.render(() => StaffWorkspace({ initialState: staffState, pathname: '/fraud/onboarding' }));
     assert.match(renderNodeHtml(staffTree), /chưa nối API/);
   } finally {
     staffHarness.unmount();

@@ -764,7 +764,7 @@ test('Clicking enterprise name in real table calls /api/workspaces/{uuid} (never
     );
     assert.equal(triggerButtons.length, 2);
     const targetTrigger = triggerButtons[1];
-    assert.equal(targetTrigger.props.children, 'Minh Tâm Thương Mại (Bản danh sách)');
+    assert.equal(targetTrigger.props['aria-label'], 'Xem chi tiết doanh nghiệp Minh Tâm Thương Mại (Bản danh sách)');
     assert.equal(targetTrigger.props['aria-haspopup'], 'dialog');
 
     // Attach mock DOM button to its ref callback to verify focus restoration on close
@@ -1104,6 +1104,7 @@ test('Detail modal handles loading isolation (A -> B without flashing A), close-
   // 7) 401 SESSION_EXPIRED on detail fetch inside AuthenticatedWorkspace redirects Platform Admin to /platform/login?reason=session_expired
   const wsHarness = makeStatefulHarness();
   const redirects = [];
+  let pathname = '/fraud';
   try {
     const { AuthenticatedWorkspaceContent } = load(
       'src/components/auth/AuthenticatedWorkspace.tsx',
@@ -1111,7 +1112,7 @@ test('Detail modal handles loading isolation (A -> B without flashing A), close-
         react: wsHarness.mockReact,
         'next/navigation': {
           useRouter: () => ({
-            push: (u) => redirects.push(u),
+            push: (u) => { pathname = u; },
             replace: (u) => redirects.push(u),
           }),
         },
@@ -1180,7 +1181,7 @@ test('Detail modal handles loading isolation (A -> B without flashing A), close-
     };
 
     let wsTree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminState })
+      AuthenticatedWorkspaceContent({ initialState: adminState, pathname })
     );
     const onboardingBtn = findNodes(
       wsTree,
@@ -1188,11 +1189,11 @@ test('Detail modal handles loading isolation (A -> B without flashing A), close-
     )[0];
     onboardingBtn.props.onClick();
     wsTree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminState })
+      AuthenticatedWorkspaceContent({ initialState: adminState, pathname })
     );
     await new Promise((r) => setImmediate(r));
     wsTree = wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminState })
+      AuthenticatedWorkspaceContent({ initialState: adminState, pathname })
     );
 
     const nameBtn = findNodes(
@@ -1202,7 +1203,7 @@ test('Detail modal handles loading isolation (A -> B without flashing A), close-
     assert.ok(nameBtn);
     nameBtn.props.onClick();
     wsHarness.render(() =>
-      AuthenticatedWorkspaceContent({ initialState: adminState })
+      AuthenticatedWorkspaceContent({ initialState: adminState, pathname })
     );
     await new Promise((r) => setImmediate(r));
     assert.deepEqual(redirects, ['/platform/login?reason=session_expired']);

@@ -743,6 +743,7 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
     ...workspacesService,
   });
 
+  let pathname = '/fraud';
   const staffHarness = makeStatefulHarness();
   const adminHarness = makeStatefulHarness();
 
@@ -752,7 +753,7 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
       'src/components/auth/AuthenticatedWorkspace.tsx',
       {
         react: staffHarness.mockReact,
-        'next/navigation': { useRouter: () => ({ push() {}, replace() {} }) },
+        'next/navigation': { useRouter: () => ({ push: (url) => { pathname = url; }, replace() {} }) },
         '@/context/LanguageContext': {
           LanguageProvider: ({ children }) => children,
           useLanguage: () => ({
@@ -820,7 +821,7 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
 
     const renderStaffApp = () =>
       staffHarness.render(() =>
-        AuthenticatedWorkspaceContent({ initialState: staffInitialState })
+        AuthenticatedWorkspaceContent({ initialState: staffInitialState, pathname })
       );
 
     // Home view for Staff is rule-sets; no workspace API call yet
@@ -834,6 +835,7 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
     )[0];
     assert.ok(assignedNavBtn, 'Expected "Doanh nghiệp được phân công" sidebar button for Staff');
     assignedNavBtn.props.onClick();
+    assert.equal(pathname, '/fraud/assigned-workspaces');
 
     staffTree = renderStaffApp();
     await staffRouter.flush();

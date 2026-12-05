@@ -94,7 +94,7 @@ export function LoginPageContent({
     fetchCurrentSession({ signal: controller.signal })
       .then(() => {
         if (!controller.signal.aborted && !submittedRef.current) {
-          router.replace("/fraud-monitoring");
+          router.replace("/fraud");
         }
       })
       .catch(() => {
@@ -181,7 +181,7 @@ export function LoginPageContent({
     try {
       await loginWithCredentials(validation.payload);
       setPassword("");
-      router.replace("/fraud-monitoring");
+      router.replace("/fraud");
     } catch (err) {
       submittedRef.current = false;
       setFormError(mapServiceErrorMessage(err));

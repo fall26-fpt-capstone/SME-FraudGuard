@@ -1340,7 +1340,8 @@ const rawTranslations = {
       "enterprise": "Doanh nghiệp",
       "workspaceKey": "Mã workspace",
       "contact": "Thông tin liên hệ",
-      "updatedAt": "Cập nhật lần cuối"
+      "updatedAt": "Cập nhật lần cuối",
+      "actions": "Thao tác"
     },
     "pagination": {
       "showingRange": "Hiển thị {from}-{to} trên tổng số {total} doanh nghiệp",
@@ -3150,7 +3151,8 @@ const rawTranslations = {
       "enterprise": "Enterprise",
       "workspaceKey": "Workspace key",
       "contact": "Contact information",
-      "updatedAt": "Last updated"
+      "updatedAt": "Last updated",
+      "actions": "Actions"
     },
     "pagination": {
       "showingRange": "Showing {from}-{to} of {total} enterprises",

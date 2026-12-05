@@ -1425,7 +1425,7 @@ test('2. Luồng chỉnh sửa đặc tả thành công (21h -> 22h, giữ xuố
 
     findNodes(
       adminTree,
-      (n) => n.type === 'button' && flattenText(n) === 'Điện lực Miền Trung SME'
+      (n) => n.type === 'button' && n.props['aria-label'] === 'Xem chi tiết doanh nghiệp Điện lực Miền Trung SME'
     )[0].props.onClick();
     adminTree = renderAdmin();
     await bridge.flush();

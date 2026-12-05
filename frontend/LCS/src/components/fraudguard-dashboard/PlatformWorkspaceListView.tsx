@@ -5351,6 +5351,35 @@ export function PlatformWorkspaceListView({
     staffCopy.assign.showingRange,
   ]);
 
+  const renderDetailCue = () => (
+    <span className={styles.workspaceRowOpenCue} aria-hidden="true">
+      <span>{language === "vi" ? "Chi tiết" : "Details"}</span>
+      <ChevronRight size={13} />
+    </span>
+  );
+
+  const renderDetailButton = (item: WorkspaceDirectoryItem) => (
+    <button
+      ref={(el) => {
+        if (el) {
+          rowTriggerRefs.current.set(item.id, el);
+        } else {
+          rowTriggerRefs.current.delete(item.id);
+        }
+      }}
+      type="button"
+      className={styles.workspaceNameTrigger}
+      aria-label={detailCopy.openAria.replace(
+        "{name}",
+        item.enterpriseName,
+      )}
+      aria-haspopup="dialog"
+      onClick={() => handleOpenDetail(item)}
+    >
+      {isAdminViewer ? renderDetailCue() : item.enterpriseName}
+    </button>
+  );
+
   const renderContactCell = (item: WorkspaceDirectoryItem) => {
     const hasName = item.contactName.trim().length > 0;
     const hasEmail = item.contactEmail.trim().length > 0;
@@ -8707,12 +8736,13 @@ export function PlatformWorkspaceListView({
                     <th scope="col">{copy.columns.workspaceKey}</th>
                     <th scope="col">{copy.columns.contact}</th>
                     <th scope="col">{copy.columns.updatedAt}</th>
+                    {isAdminViewer && <th scope="col">{copy.columns.actions}</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading && (
                     <tr>
-                      <td colSpan={4} className={styles.workspaceStateCell}>
+                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
                         <div
                           className={styles.workspaceStateBox}
                           role="status"
@@ -8733,31 +8763,12 @@ export function PlatformWorkspaceListView({
                     items.map((item) => (
                       <tr key={item.id}>
                         <td className={styles.workspaceWrapCell}>
-                          <div className={styles.workspaceNameCellStack}>
-                            <button
-                              ref={(el) => {
-                                if (el) {
-                                  rowTriggerRefs.current.set(item.id, el);
-                                } else {
-                                  rowTriggerRefs.current.delete(item.id);
-                                }
-                              }}
-                              type="button"
-                              className={styles.workspaceNameTrigger}
-                              aria-label={detailCopy.openAria.replace(
-                                "{name}",
-                                item.enterpriseName,
-                              )}
-                              aria-haspopup="dialog"
-                              onClick={() => handleOpenDetail(item)}
-                            >
-                              {item.enterpriseName}
-                            </button>
-                            <span className={styles.workspaceRowOpenCue} aria-hidden="true">
-                              <span>{language === "vi" ? "Chi tiết" : "Details"}</span>
-                              <ChevronRight size={13} />
-                            </span>
-                          </div>
+                          {isAdminViewer ? <strong>{item.enterpriseName}</strong> : (
+                            <div className={styles.workspaceNameCellStack}>
+                              {renderDetailButton(item)}
+                              {renderDetailCue()}
+                            </div>
+                          )}
                         </td>
                         <td className={styles.workspaceKeyCell}>
                           <code className={styles.workspaceKeyCode}>
@@ -8774,12 +8785,13 @@ export function PlatformWorkspaceListView({
                             copy.emptyValue,
                           )}
                         </td>
+                        {isAdminViewer && <td>{renderDetailButton(item)}</td>}
                       </tr>
                     ))}
 
                   {!isLoading && items.length === 0 && effectiveSearch === "" && (
                     <tr>
-                      <td colSpan={4} className={styles.workspaceStateCell}>
+                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {isAdminViewer
@@ -8798,7 +8810,7 @@ export function PlatformWorkspaceListView({
 
                   {!isLoading && items.length === 0 && effectiveSearch !== "" && (
                     <tr>
-                      <td colSpan={4} className={styles.workspaceStateCell}>
+                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.noMatchesTitle}
