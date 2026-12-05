@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.configuration.service.ConfigurationService configurationService;
     @MockBean com.fraudguard.workspace.service.ConsultationService consultationService;
     @MockBean com.fraudguard.workspace.service.WorkspaceService workspaceService;
     @MockBean com.fraudguard.subscription.service.PlanOfferService planOfferService;
@@ -47,6 +48,9 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/suggestion'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/subdomains/availability'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/members'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/configuration/draft'].put.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/configuration/tests'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/configuration/releases/{releaseId}/readiness'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].post.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/v1/consultation-requests'].get.security[0].bearerAuth").exists())

@@ -2,6 +2,8 @@
 
 This is one Spring Boot modular monolith. Auth implements credential login, JWT sessions, mandatory initial password change, current password change and logout. Subscription implements Platform Admin plan-offer catalogue administration with versioned history. Workspace implements scoped metadata reads/updates, concurrent Staff assignments, text-only onboarding specifications with history, and public consultation intake with Platform Admin follow-up. Member exposes scoped list/detail reads through auth's public directory queries. Other business features remain planned; this does not implement all 65 functional requirements. Legacy demo endpoints, fake authentication, numeric AI scores and case logic have been removed.
 
+Configuration now implements a staff-assisted pre-handover slice: declared fields, JSON/CSV mappings, flat Rules, synchronous sample preview/testing, immutable releases and technical readiness evidence. It does not implement live ingestion, production activation, AI, alerts or case creation. An opt-in local WooCommerce receiver supports transport testing only, as documented below. See the API contract below before integrating frontend configuration screens.
+
 Java 21, Spring Boot 3.3.5, Maven Wrapper, Spring Data JPA, PostgreSQL, Flyway, JUnit 5, ArchUnit and Testcontainers are retained. Spring Security's OAuth2 Resource Server starter supplies JWT verification and Nimbus signing support; it does not add an OAuth login flow. springdoc-openapi 2.6.0 provides Swagger UI and OpenAPI documentation.
 
 ## Specification and responsibility
@@ -24,7 +26,8 @@ The table separates implemented behavior from remaining target work:
 | Onboarding documents | Scoped text specifications and history only. | Onboarding tracks implementation; discussions may happen externally. Retain agreed specifications/confirmation references. Platform Admin, assigned Staff and own-enterprise SME Admin may upload protected supporting files. |
 | Enterprise personnel | SME Admin can list/read members only. | Assigned Staff provisions Operator/Investigator accounts from confirmed enterprise requests, including after handover. SME Admin changes those personnel roles, locks access immediately and administers field-view grants; Platform Admin handles administrator replacement. |
 | Handover | Readiness, approval, production activation and entitlement allocation are not implemented. | Staff tests and submits readiness, Platform Admin approves, SME Admin accepts and activates production. Password setup does not activate production or start an initial Subscription. |
-| Implementation order | Auth, plan catalogue, enterprise metadata, assignments, text specifications and member reads are implemented. | Implement independently usable agreed parts first. Webhook integration, rule configuration/testing and payment processing remain deferred; catalogue CRUD is independent of checkout. Missing steps must not report fabricated success. |
+| Rule configuration | Declared fields, JSON/CSV mapping, flat Rules, sample preview/testing, release snapshots and technical readiness evidence. | Frontend integration, independent rule-library CRUD, live ingestion and production application remain separate work. |
+| Implementation order | Auth, plan catalogue, enterprise metadata, assignments, text specifications, member reads and pre-handover rule configuration/testing are implemented. | Implement independently usable agreed parts first. Webhook integration and payment processing remain deferred; catalogue CRUD is independent of checkout. Missing steps must not report fabricated success. |
 
 **Identity integration contract:** SME Admin obtains the workspace UUID from login `account.workspaceId` or GET `/api/v1/auth/session` `workspaceId`, then uses it in specification routes. The separate `workspaceKey` is the readable login code. Workspace list/detail remains restricted to platform roles; no extra discovery endpoint is needed. Never send the key in `{id}` or use browser-supplied identity as authorization.
 
@@ -101,7 +104,7 @@ Other modules cannot import controllers, entities, repositories, mappers or serv
 - Case lifecycle is Open, Investigating, Pending Review, Closed. Assignment and the four conclusions are separate. Existing authorized case work survives expiry; reopening is not implied.
 - Notification retries do not repeat business effects. Logs/audit/exports/notifications exclude secrets, unauthorized plaintext and temporary samples.
 
-These are constraints; only the auth, plan-offer catalogue, workspace administration and member reads documented below are implemented. Other HTTP routes, external wire formats and target schema migrations will be designed with each feature.
+These are constraints; implemented features are the auth, plan-offer catalogue, workspace administration, member reads, consultation intake, pre-handover configuration/testing and opt-in local webhook receiver documented below. Other HTTP routes, external wire formats and target schema migrations will be designed with each feature.
 
 ## Database history
 
@@ -323,7 +326,7 @@ Availability is advisory: another request may claim the same name later. Future 
 
 `MemberController -> MemberService -> MemberServiceImpl -> AuthService -> auth repository` preserves credential ownership. The auth directory exposes safe public DTOs rather than sharing its entities/repositories or creating a duplicate member account table. Contact/provisioning delivery, account creation, role/access mutations and sensitive-field grants remain deferred. Reads do not grant plaintext or case access.
 
-Workspace provisioning plus initial SME Admin setup, member role/access changes, protected files, field/mapping/rule draft workflows, grants, checkout/payment and activation remain deferred for joint design and implementation. These are not safe standalone CRUD shortcuts. Current implemented routes total 32: 6 auth, 6 offers, 14 workspace/subdomain/assignment/specification, 2 member reads and 4 consultation operations; this is not the API count of the full specification.
+Workspace provisioning plus initial SME Admin setup, member role/access changes, protected files, field-view grants, checkout/payment and activation remain deferred for joint design and implementation. The configuration and local webhook sections below describe their implemented scope separately; those APIs do not activate production or implement the full specification.
 
 Implement one feature at a time with its DTOs, authorization, service interface/implementation, repository, entity/migration where needed and meaningful tests. Update this README as routes become real. Runtime dependency arrows should reflect real service/event relationships after those are implemented.
 
@@ -358,3 +361,131 @@ Admin list/detail items match the dashboard's `ConsultationRequestItem`: `id`, `
 Create starts at version 0. Marking consulted atomically records the current authenticated admin UUID and timestamp, sets status to `CONSULTED` and advances the version. Stale versions or simultaneous writes return 409 without replacing the winning admin's attribution. Repeating the action with the current version is a no-op and preserves timestamps/actor; replaying an old version returns 409. No reopening, editing contact data, DELETE or automatic enterprise conversion is implemented. The stored actor/time is local follow-up attribution, not a platform-wide audit API.
 
 `ConsultationRequestIT` runs against isolated PostgreSQL and real JWT/HTTP security handling: public intake, persistence, field validation and boundaries, minimal receipt, admin pagination/filtering, all disallowed roles/setup accounts, disabled sessions, missing records, stale versions, repeat actions and concurrent admins. Swagger distinguishes public POST from the three Bearer-protected operations. Run `.\mvnw.cmd clean verify` from `backend/`; Docker is required for these integration tests.
+
+## Rule configuration, mapping and sample testing
+
+All routes below use `/api/v1/workspaces/{workspaceId}/configuration` and Bearer authentication. Workspace IDs are UUIDs. Assigned, password-ready Implementation Staff alone may save drafts, preview/test samples, publish and record technical readiness. Platform Admin, assigned Staff and the workspace's own SME Admin may read definitions, releases and count-only test receipts. Operator/Investigator have no access to these onboarding endpoints. Platform roles cannot spoof enterprise scope; every action rechecks the current session and Staff assignment. Mutation operations lock the workspace through its public service, serializing concurrent revisions and assignment removal. Responses use `Cache-Control: no-store`.
+
+| Method and suffix | Request / behavior |
+| --- | --- |
+| `GET /draft` | Current draft; 404 before creation. |
+| `PUT /draft` | `{ "version": null, "definition": ... }` creates a draft; subsequent writes require its current nonnegative `version`. Saving always invalidates previous test eligibility. An onboarding specification must already exist. |
+| `POST /preview` | Normalize samples using the stored draft; no Rule execution or stored sample data. |
+| `POST /tests` | Normalize and evaluate samples; returns transient row results plus a durable count/version receipt. |
+| `GET /tests` | Count-only receipt history, `page=0&size=20`; size 1-100. |
+| `GET /tests/{testId}` | A receipt scoped to this workspace; never returns sample rows. |
+| `POST /releases` | Publish the exact tested draft with JSON/CSV receipt IDs, review note and explicit approval. |
+| `GET /releases` | Immutable definition snapshots, paginated as above. |
+| `GET /releases/{releaseId}` | A release scoped to this workspace. |
+| `POST /releases/{releaseId}/readiness` | Record technical review evidence; does not approve handover, activate an enterprise or start a Subscription. |
+
+A definition contains `fields`, `jsonMapping`, `csvMapping` and `rules`. It is an atomic configuration snapshot, not an arbitrary JSON script. The existing frontend rule library/snapshot selection can assemble the draft's `rules`; independent library CRUD is not implemented by this slice. Frontend DTOs are not silently treated as this backend contract: adapt condition operator names, flat groups and the field catalogue explicitly.
+
+Example definition (illustrative MiuMart policy, not a general fraud threshold):
+
+```json
+{
+  "fields": [
+    {"name":"amount","type":"NUMBER","required":true,"sensitive":false,"description":"Order/payment amount in the configured currency"},
+    {"name":"recipient_mismatch","type":"BOOLEAN","required":true,"sensitive":false,"description":"Billing/shipping city text differs under the agreed canonical-text comparison"}
+  ],
+  "jsonMapping": [
+    {"target":"amount","source":"/total","transform":"DECIMAL"},
+    {"target":"recipient_mismatch","source":"/billing/city","otherSource":"/shipping/city","transform":"DIFFERENT_TEXT"}
+  ],
+  "csvMapping": [
+    {"target":"amount","source":"Total","transform":"DECIMAL"},
+    {"target":"recipient_mismatch","source":"Billing city","otherSource":"Shipping city","transform":"DIFFERENT_TEXT"}
+  ],
+  "rules": [
+    {"id":"recipient-review","name":"Verify recipient on a large payment","description":"Request review; do not block or conclude fraud","enabled":true,"logic":"AND","conditions":[
+      {"field":"amount","operator":"GTE","value":800000},
+      {"field":"recipient_mismatch","operator":"EQ","value":true}
+    ]}
+  ]
+}
+```
+
+### Input and evaluator semantics
+
+- Each declared field has one mapping per channel. Internal names match `[A-Za-z_][A-Za-z0-9_]{0,63}`. `required` and `sensitive` must be explicit. Types are `STRING`, `NUMBER`, `BOOLEAN`, `INSTANT`; descriptions are optional.
+- JSON sources use RFC 6901 JSON pointers, including escaped keys and nested objects. CSV sources are exact column names. Unmapped source fields are not copied into normalized output.
+- Permitted transforms: `IDENTITY`, `TRIM`, `UPPERCASE`, `DECIMAL`, `BOOLEAN`, `ISO_INSTANT`, `DIFFERENT_TEXT`. A transform must agree with its target type. There is no JavaScript, SQL, expression evaluation or URL fetching.
+- `DECIMAL` accepts canonical decimal text/numbers without grouping separators or currency suffixes, precision up to 28 and absolute scale up to 8. Raw JSON decimals in samples/condition values are deserialized exactly without changing other modules' Jackson behavior. No implicit currency conversion is performed; multi-currency policies must declare currency and constrain their conditions accordingly.
+- `BOOLEAN` accepts booleans or trimmed lowercase `true`/`false`. `INSTANT`/`ISO_INSTANT` require an explicit ISO 8601 offset; values compare as UTC instants. Local dates/times and locale-specific numbers are rejected rather than guessed.
+- `DIFFERENT_TEXT` needs `otherSource`; it trims, collapses whitespace and compares case-insensitively. This is not address validation, geocoding, accent removal or alias resolution. Both source values must exist to produce a comparison; agree on source normalization before using a mismatch flag operationally.
+- Rules have unique IDs, names, an enabled flag and one flat `AND` or `OR` group. Nested groups, history/velocity calculation, field-to-field rule operands and production detection are not included. A declared precomputed field does not mean FG has collected or computed its source data.
+- Operators: `EQ`, `NE`, `GT`, `GTE`, `LT`, `LTE`, `IN`, `NOT_IN`, `HAS_VALUE`, `HAS_NO_VALUE`. Ordering is restricted to numbers/instants. Lists are typed JSON arrays. Empty-value operators omit `value`; other operands must match the field type. Text comparison is case-sensitive unless mapping explicitly normalizes it.
+- Missing/null/blank source values are absent. Required values invalidate that row; optional absent values never match ordinary comparisons, including `NE`/`NOT_IN`. Use the dedicated empty-value operators instead. Any enabled Rule match yields `ABNORMAL`; one match and multiple matches have the same classification, without points, scores or severity. Otherwise a valid row is `NORMAL`. Invalid rows are `INVALID`, with no Rule execution. Rule `description` is optional explanatory text (maximum 2,000 characters) and does not affect matching.
+- Each result includes all enabled Rule/condition matches. Sensitive normalized fields are redacted. Mapping errors name the mapping and reason without echoing the offending value. Row numbers are 1-based data-row numbers (CSV header excluded).
+- Technical bounds: 1-100 fields/rules, 1-30 conditions per rule, at least one enabled rule, 1-200 sample rows and 262,144 characters per sample document/configuration. JSON sample/operand trees additionally cap depth at 20 and nodes at 50,000. These are request-protection bounds, not commercial plan quotas. CSV supports UTF-8 BOM, CRLF/LF, quoted commas/newlines and doubled quotes; duplicate/blank headers, missing required source columns, malformed quoting and inconsistent row widths reject the request. Optional source columns may be omitted. Excel is not implemented yet; export to CSV explicitly.
+
+### Sample requests, publication and readiness
+
+For both preview and test, `version` is the stored draft version, `channel` is `JSON` or `CSV`, and exactly one of `rows` (JSON array) or `csv` (text) is supplied. Optional `expected` is a row-aligned array of `NORMAL`/`ABNORMAL`; a null element denotes an unlabeled row. Unknown DTO properties, including client-provided results/actor IDs, are rejected. JSON sample objects also reject duplicate keys.
+
+```json
+{
+  "version":0,
+  "channel":"JSON",
+  "rows":[
+    {"total":"170000","billing":{"city":"City A"},"shipping":{"city":"City A"}},
+    {"total":"900000","billing":{"city":"City A"},"shipping":{"city":"City B"}}
+  ],
+  "expected":["NORMAL","ABNORMAL"]
+}
+```
+
+Equivalent CSV request:
+
+```json
+{
+  "version":0,
+  "channel":"CSV",
+  "csv":"Total,Billing city,Shipping city\n170000,City A,City A\n900000,City A,City B\n",
+  "expected":["NORMAL","ABNORMAL"]
+}
+```
+
+A passing receipt requires no invalid rows, no labeled mismatches and both a matching and nonmatching sample for every enabled rule in that channel. Abnormal samples are expected test cases, not failures. Unlabeled samples may pass structural/coverage checks but require review against the specification; passing is not proof of fraud-detection accuracy.
+
+Publish with `{ "version":0, "jsonTestId":"<uuid>", "csvTestId":"<uuid>", "reviewNote":"Review against specification ...", "approved":true }`. Both receipts must be passing, belong to the workspace, match the exact draft/specification/evaluator version and cover their respective channels. Client-calculated pass flags are never accepted. Repeating the same publication returns the existing release; changing its evidence returns 409. Later draft edits do not change published snapshots. An updated onboarding specification requires saving the draft and retesting before publication/readiness. Technical readiness uses `{ "confirmationReference":"Approved specification or meeting reference", "reviewed":true }`; it is historical evidence only, not a substitute for the future Platform Admin/SME Admin activation gates.
+
+Sample rows/results exist only during the synchronous request/response and are never written to configuration tables, files, audit events, production transactions, alerts or cases. No background job or durable sample-retention store exists. Persisted test receipts contain actor/time/version references and aggregate counts only; event records contain action/reference metadata. A frontend integrating these APIs must not persist returned sample data indefinitely in browser storage. Error/HTTP logging must remain free of request bodies.
+
+`ConfigurationEvaluator` is the public contract intended for reuse by future production detection; there is no second production evaluator yet. Production webhook provisioning/authentication, source API keys, order/payment event eligibility, cross-channel production idempotency, live ingestion, rule-library CRUD, enterprise activation, AI/fallback and operational alert screens remain separate work. No migration prior to V8 is modified. V8 adds configuration draft, receipt, release and metadata-event tables without seeding business data.
+
+Validation: run `./mvnw.cmd clean verify` on Windows (Docker required). `ConfigurationEvaluatorTest` covers JSON/CSV equivalence, exact decimal boundaries, optional-empty semantics, quoted CSV, redaction, row errors, schema/type rejection and offset-aware instants. `RuleConfigurationIT` exercises real JWT/HTTP security and PostgreSQL draft/test/release/readiness behavior, stale evidence, scoped receipts, revocation, malformed inputs and concurrent edits. These API tests do not prove frontend integration or WooCommerce webhook delivery.
+
+## Local WooCommerce webhook transport test
+
+This optional receiver is a transport milestone, not the production SRS 3.8.5 workflow. It does not bind a connection to an enterprise, normalize transactions, execute Rules, infer payment collection, create alerts or bypass activation. Its connection UUID identifies one local sender, not a workspace. Do not connect real merchant data.
+
+The receiver is disabled by default. Enable it with `--sandbox.woocommerce.enabled=true` under the `local` profile. It is excluded when `prod` or `production` is active, even alongside `local`. Configure private properties in ignored `backend/.env`, preserving existing auth/database values:
+
+```properties
+sandbox.woocommerce.connection-id=<new UUID>
+sandbox.woocommerce.secret=<32+ random characters; identical to WooCommerce secret>
+sandbox.woocommerce.source=http://localhost:8088/
+```
+
+Generate a UUID with `[guid]::NewGuid()` and a secret with `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. Save them privately. After `./mvnw.cmd clean verify`, start from `backend/`:
+
+```powershell
+java -jar target/fraudguard-service-0.1.0-SNAPSHOT.jar --spring.profiles.active=local --sandbox.woocommerce.enabled=true
+```
+
+`POST /api/v1/sandbox/webhooks/woocommerce/{connectionId}` accepts:
+
+| Content type | Contract |
+| --- | --- |
+| `application/json` | Exact-body Base64 HMAC-SHA256 in `X-WC-Webhook-Signature`, configured `X-WC-Webhook-Source`, `X-WC-Webhook-Topic: order.created`. JSON object with positive integer `id`. Returns HTTP 200 with `id`, `status: RECEIVED_FOR_TESTING`, `sourceOrderId`, UTC `receivedAt`, `duplicate`. |
+| `application/x-www-form-urlencoded` | Native unsigned setup ping containing only `webhook_id=<positive integer>`. Returns HTTP 200 `{"status":"PING_ONLY"}`, without storing a receipt. This proves reachability, not authentication. |
+
+WooCommerce signs only the body. Source/topic headers are consistency checks; delivery IDs are not trusted for deduplication. V9 stores only receipt/connection UUIDs, source order ID, SHA-256 body digest and receipt time. An atomic unique constraint on `(connection_id, payload_sha256)` returns the same receipt for exact-body replays, including concurrent submissions and changed delivery IDs. Modified bodies are separate transport tests, not business transaction decisions. No raw customer data, secret or normalized values are stored. Keep HTTP logging free of request bodies.
+
+Bodies are limited to 256 KiB and JSON depth to 20; duplicate keys and trailing JSON are rejected. Missing/invalid signatures return 401, unknown connections 404, invalid source/topic/order JSON 400, oversized bodies 413, unsupported content types 415. Database failure never returns a successful receipt. Existing Bearer-protected routes retain authentication. No public receipt listing exists.
+
+For Docker WordPress, use delivery URL `http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/<connection UUID>`; `localhost` inside the container is not the Windows backend. The [MiuMart connection instructions](../infra/woocommerce/README.md#local-webhook-connection) cover native UI/CLI setup and signed replay verification. The local-only WordPress guard permits only this Docker-host endpoint pattern for setup pings. Production exposure requires separate design.
+
+`WooCommerceWebhookIT` covers HTTP security, signatures, persistence, duplicate/concurrent sends, malformed JSON, body size and ping isolation against PostgreSQL. `WooCommerceSandboxConfigTest` checks default/production exclusion. These tests prove transport reception, not checkout scheduling, production ingestion or detection accuracy.

@@ -1,7 +1,7 @@
 /**
  * SRS 3.7: declared fields, channel mappings, flat rule definitions, versioned drafts, temporary
- * sample tests and explicit exact-revision application. Test execution reuses detection semantics
- * through service contracts. Package scaffold only; business classes are added with their feature
- * implementation.
+ * sample tests, immutable releases and technical readiness evidence. ConfigurationEvaluator is the
+ * shared normalization/evaluation contract for sample tests and future production detection.
+ * Release/readiness does not activate an enterprise or create production transactions/alerts.
  */
 package com.fraudguard.configuration;
