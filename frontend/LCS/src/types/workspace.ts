@@ -51,6 +51,7 @@ export interface NormalizedWorkspaceHistoryQuery {
 export interface WorkspaceHistoryItem {
   readonly id: string;
   readonly actorId: string;
+  readonly actorName?: string | null;
   readonly action: string;
   readonly workspaceVersion: number;
   readonly occurredAt: string;
@@ -168,4 +169,17 @@ export interface WorkspaceApiErrorBody {
   readonly errorCode: WorkspaceErrorCode;
   readonly status: number;
   readonly detail?: string;
+}
+
+export type WorkspaceSubdomainStatus =
+  | "AVAILABLE"
+  | "TAKEN"
+  | "RESERVED"
+  | "INVALID_FORMAT";
+
+export interface WorkspaceSubdomainCheckResult {
+  readonly workspaceKey: string;
+  readonly hostname: string | null;
+  readonly available: boolean;
+  readonly status: WorkspaceSubdomainStatus;
 }

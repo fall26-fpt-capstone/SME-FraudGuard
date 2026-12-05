@@ -1388,7 +1388,17 @@ test('End-to-end modal flow: disambiguates similar loginNames by UUID, blocks do
       .props.onChange({ target: { value: 'Liên hệ B Sau Phân Công' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1945,7 +1955,17 @@ test('Regression (An -> Bình): viewing Staff assignments after another Admin up
     phoneInput.props.onChange({ target: { value: '0909999999' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await new Promise((r) => setImmediate(r));
     tree = renderView();
     await new Promise((r) => setImmediate(r));
@@ -2199,8 +2219,19 @@ test('Regression: post-assign pending window, failed detail reload retry, concur
       return { ...recordA };
     };
 
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+        await new Promise((r) => setImmediate(r));
+        tree = renderView();
+      }
+    }
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
 
     assert.equal(putPayloads.length, 1);
@@ -2246,8 +2277,19 @@ test('Regression: post-assign pending window, failed detail reload retry, concur
     assert.ok(retryReloadInEditBtn, 'UI must still allow retrying reload after failure');
 
     // Confirm version was NOT bumped by submitting once more (still sends version 5!)
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+        await new Promise((r) => setImmediate(r));
+        tree = renderView();
+      }
+    }
     assert.equal(putPayloads.length, 2);
     assert.equal(putPayloads[1].version, 5, 'Version must remain 5 after failed reload');
 
@@ -2273,7 +2315,17 @@ test('Regression: post-assign pending window, failed detail reload retry, concur
     });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await new Promise((r) => setImmediate(r));
     tree = renderView();
     await new Promise((r) => setImmediate(r));
@@ -2331,7 +2383,22 @@ test('Regression: post-assign pending window, failed detail reload retry, concur
     )[0].props.onClick();
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'input')
+      .find((i) => i.props.name === 'contactPhone')
+      .props.onChange({ target: { value: '0977888999' } });
+    tree = renderView();
+    dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await new Promise((r) => setImmediate(r));
     tree = renderView();
     await new Promise((r) => setImmediate(r));

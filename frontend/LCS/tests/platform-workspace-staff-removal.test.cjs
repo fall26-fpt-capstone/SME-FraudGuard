@@ -1672,6 +1672,13 @@ test('Scenarios 1, 2, 3, 4 & 5a: remove Staff A while keeping Staff B, Cancel (0
       preventDefault() {},
     });
     tree = renderView();
+    const editConfirm1 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    assert.ok(editConfirm1, 'Edit submit must open confirmation dialog');
+    findNodes(editConfirm1, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+    tree = renderView();
     await flushAll();
     tree = renderView();
 
@@ -1882,6 +1889,13 @@ test('Scenario 5b (PR #17 An -> Bình regression with Staff removal): removing S
 
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    const editConfirm2 = findNodes(
+      tree,
+      (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+    )[0];
+    assert.ok(editConfirm2, 'Edit submit must open confirmation dialog');
+    findNodes(editConfirm2, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
     tree = renderView();
     await new Promise((r) => setImmediate(r));
     tree = renderView();

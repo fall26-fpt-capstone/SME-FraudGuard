@@ -16,6 +16,7 @@ import {
   KeyRound,
   LogOut,
   Moon,
+  Pencil,
   RefreshCw,
   Shield,
   Sun,
@@ -24,13 +25,16 @@ import {
 import type { AuthClientSession, AuthPortal } from "@/types/auth";
 import type { SecondaryView } from "@/types/fraudguard";
 import {
+  MAX_DISPLAY_NAME_LENGTH,
   buildLoginRedirectPath,
   isPlatformBackendRole,
   readPreferredTheme,
   resolvePortalForRole,
   sessionToShellUserProfile,
+  validateDisplayNameInput,
   validatePasswordChangeInput,
   writePreferredTheme,
+  type DisplayNameValidationErrorCode,
   type PasswordValidationErrorCode,
 } from "@/utils/auth";
 import {
@@ -39,6 +43,7 @@ import {
   fetchCurrentSession,
   logoutCurrentSession,
   submitInitialPassword,
+  updateAccountDisplayName,
 } from "@/services/auth";
 import { getSectionsForRole } from "@/routes/navigation";
 import { getRoleHomeView } from "@/routes/role-home";
@@ -363,6 +368,149 @@ function PasswordChangeForm({
   );
 }
 
+export interface DisplayNameFormProps {
+  readonly currentDisplayName?: string | null;
+  readonly loginName: string;
+  readonly isSubmitting: boolean;
+  readonly onSubmit: (displayName: string) => Promise<boolean>;
+  readonly onCancel: () => void;
+}
+
+export function DisplayNameForm({
+  currentDisplayName,
+  loginName,
+  isSubmitting,
+  onSubmit,
+  onCancel,
+}: DisplayNameFormProps) {
+  const { t } = useLanguage();
+  const profileCopy = t.auth.profile;
+
+  const [displayName, setDisplayName] = useState(currentDisplayName ?? "");
+  const [fieldError, setFieldError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [infoHint, setInfoHint] = useState("");
+  const submitGuardRef = useRef(false);
+
+  const mapValidationMessage = (code: DisplayNameValidationErrorCode): string =>
+    code === "DISPLAY_NAME_TOO_LONG"
+      ? profileCopy.errors.tooLong
+      : profileCopy.errors.required;
+
+  const mapServerError = (err: unknown): string => {
+    if (err instanceof AuthServiceError) {
+      if (err.code === "FORBIDDEN_FLOW") return profileCopy.errors.forbiddenFlow;
+      if (err.code === "CONFLICT") return profileCopy.errors.conflict;
+      if (err.code === "BACKEND_UNAVAILABLE" || err.code === "UPSTREAM_ERROR") {
+        return profileCopy.errors.backendUnavailable;
+      }
+      if (err.code === "VALIDATION_ERROR") {
+        return profileCopy.errors.validationError;
+      }
+    }
+    return profileCopy.errors.backendUnavailable;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitGuardRef.current || isSubmitting) return;
+    setFieldError("");
+    setFormError("");
+    setInfoHint("");
+
+    const validated = validateDisplayNameInput(displayName);
+    if (!validated.ok) {
+      setFieldError(mapValidationMessage(validated.code));
+      return;
+    }
+
+    const currentTrimmed = currentDisplayName?.trim() ?? "";
+    if (validated.payload.displayName === currentTrimmed) {
+      setInfoHint(profileCopy.noChangesHint);
+      return;
+    }
+
+    submitGuardRef.current = true;
+    try {
+      await onSubmit(validated.payload.displayName);
+    } catch (err) {
+      setFormError(mapServerError(err));
+    } finally {
+      submitGuardRef.current = false;
+    }
+  };
+
+  const inputId = "auth-profile-display-name";
+
+  return (
+    <form className={styles.authForm} onSubmit={handleSubmit} noValidate>
+      {formError && (
+        <div className={styles.authErrorBanner} role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>{formError}</span>
+        </div>
+      )}
+
+      {infoHint && (
+        <div className={styles.workspaceNoticeBanner} role="status" aria-live="polite">
+          <span>{infoHint}</span>
+        </div>
+      )}
+
+      <div className={styles.authField}>
+        <label className={styles.authLabel} htmlFor={inputId}>
+          {profileCopy.displayNameLabel}
+        </label>
+        <input
+          id={inputId}
+          name="displayName"
+          type="text"
+          className={`${styles.authInput} ${fieldError ? styles.authInputInvalid : ""}`}
+          value={displayName}
+          placeholder={profileCopy.displayNamePlaceholder}
+          onChange={(e) => {
+            setDisplayName(e.target.value);
+            if (fieldError) setFieldError("");
+            if (formError) setFormError("");
+            if (infoHint) setInfoHint("");
+          }}
+          disabled={isSubmitting}
+          aria-required="true"
+          aria-invalid={Boolean(fieldError)}
+          aria-describedby={fieldError ? `${inputId}-error` : `${inputId}-hint`}
+        />
+        <span id={`${inputId}-hint`} className={styles.muted}>
+          {profileCopy.loginNameHint.replace("{loginName}", loginName)} ({displayName.length}/{MAX_DISPLAY_NAME_LENGTH})
+        </span>
+        {fieldError && (
+          <span id={`${inputId}-error`} className={styles.authFieldError} role="alert">
+            {fieldError}
+          </span>
+        )}
+      </div>
+
+      <div className={styles.authFormActions}>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          {profileCopy.cancelBtn}
+        </button>
+        <button
+          type="submit"
+          className={styles.btnPrimary}
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+        >
+          {isSubmitting ? profileCopy.savingBtn : profileCopy.saveBtn}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function AuthenticatedWorkspaceContent({
   initialState,
   showDemoLink = false,
@@ -383,6 +531,8 @@ export function AuthenticatedWorkspaceContent({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [isMutatingPassword, setIsMutatingPassword] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [isMutatingProfile, setIsMutatingProfile] = useState(false);
   const [isRefreshingSession, setIsRefreshingSession] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -397,6 +547,12 @@ export function AuthenticatedWorkspaceContent({
   const passwordDialogRef = useDialogFocus(passwordModalOpen, () => {
     if (!isMutatingPassword) {
       setPasswordModalOpen(false);
+    }
+  });
+
+  const profileDialogRef = useDialogFocus(profileModalOpen, () => {
+    if (!isMutatingProfile) {
+      setProfileModalOpen(false);
     }
   });
 
@@ -526,6 +682,7 @@ export function AuthenticatedWorkspaceContent({
     inFlightControllerRef.current = null;
     setIsLoggingOut(true);
     setPasswordModalOpen(false);
+    setProfileModalOpen(false);
 
     const outcome = await logoutCurrentSession();
     setViewState({ status: "loading" });
@@ -615,6 +772,42 @@ export function AuthenticatedWorkspaceContent({
     } finally {
       if (sessionEpochRef.current === epoch && !signal.aborted) {
         setIsMutatingPassword(false);
+      }
+    }
+  };
+
+  const handleDisplayNameSubmit = async (displayName: string): Promise<boolean> => {
+    const { epoch, signal } = beginRequestInCurrentEpoch();
+    setIsMutatingProfile(true);
+    try {
+      const updated = await updateAccountDisplayName({ displayName }, { signal });
+      if (sessionEpochRef.current !== epoch || signal.aborted) {
+        return false;
+      }
+      knownPortalRef.current = resolvePortalForRole(updated.account.role);
+      setViewState({ status: "authenticated", session: updated });
+      setProfileModalOpen(false);
+      toast("success", t.auth.profile.successToast);
+      return true;
+    } catch (err) {
+      if (sessionEpochRef.current !== epoch || signal.aborted) {
+        return false;
+      }
+      if (
+        err instanceof AuthServiceError &&
+        (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED")
+      ) {
+        setProfileModalOpen(false);
+        invalidateSessionAndRedirect("session_expired");
+        return false;
+      }
+      if (err instanceof AuthServiceError && err.code === "FORBIDDEN_FLOW") {
+        void verifySession(false);
+      }
+      throw err;
+    } finally {
+      if (sessionEpochRef.current === epoch && !signal.aborted) {
+        setIsMutatingProfile(false);
       }
     }
   };
@@ -872,6 +1065,7 @@ export function AuthenticatedWorkspaceContent({
           workspaceKey={session.account.workspaceKey}
           expiresAt={session.expiresAt}
           onNavigate={handleNavigate}
+          onOpenEditDisplayName={() => setProfileModalOpen(true)}
           onOpenChangePassword={() => setPasswordModalOpen(true)}
           onRefreshSession={() => void verifySession(true)}
           isRefreshingSession={isRefreshingSession}
@@ -988,6 +1182,15 @@ export function AuthenticatedWorkspaceContent({
               <div className={styles.authActionRow}>
                 <button
                   type="button"
+                  className={styles.btnSecondary}
+                  onClick={() => setProfileModalOpen(true)}
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                  <span>{t.userMenu.editDisplayName}</span>
+                </button>
+
+                <button
+                  type="button"
                   className={styles.btnPrimary}
                   onClick={() => setPasswordModalOpen(true)}
                 >
@@ -1039,6 +1242,56 @@ export function AuthenticatedWorkspaceContent({
           )}
         </main>
       </div>
+
+      {profileModalOpen && session && (
+        <div
+          className={styles.builderOverlay}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isMutatingProfile) {
+              setProfileModalOpen(false);
+            }
+          }}
+        >
+          <div
+            ref={profileDialogRef}
+            className={styles.builderModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-edit-display-name-title"
+            tabIndex={-1}
+          >
+            <div className={styles.builderHeader}>
+              <div>
+                <h2 id="auth-edit-display-name-title" className={styles.builderTitle}>
+                  {t.auth.profile.title}
+                </h2>
+                <span className={styles.muted}>
+                  {t.auth.profile.subtitle}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={styles.drawerCloseBtn}
+                onClick={() => setProfileModalOpen(false)}
+                disabled={isMutatingProfile}
+                aria-label={t.actions.close}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={styles.builderBody}>
+              <DisplayNameForm
+                currentDisplayName={session.account.displayName}
+                loginName={session.account.loginName}
+                isSubmitting={isMutatingProfile}
+                onSubmit={handleDisplayNameSubmit}
+                onCancel={() => setProfileModalOpen(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {passwordModalOpen && (
         <div

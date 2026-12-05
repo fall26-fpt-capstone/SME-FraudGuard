@@ -138,8 +138,10 @@ No new package is needed for this documentation/standard. Use npm and the curren
   - Operator Alerts list (`AlertsView.tsx`, `AlertsView.module.css`): refined triage tabs, filter controls, table panel, alert title and details cue, clean code wrapping, and pagination.
   - Operator Investigation Case Detail modal (`CasesView.tsx`, `CaseReportWorkflowPanel.tsx`, `SecurityDashboard.module.css`): status badge in modal header, unified surface with section dividers instead of nested heavy borders, distinct multi-alert items and per-alert report cards, improved form spacing/textarea sizing, and 3-column Processing History table (`Event`, `Performed by`, `Date/time`).
   - Alert Detail drawer above Case Detail modal (`AlertCaseDrawer.tsx`, `SecurityDashboard.module.css`): ambient floating shadow, frosted sticky header, layered above modal (`z-index: 52/53`) with topmost `Escape` and focus restoration via `useDialogFocus`.
-- **Planned for subsequent phases (not redesigned in Phase 1):**
-  - Role-specific views and screens for Platform Admin, Implementation Staff, SME Admin, and Investigator beyond inherited shared tokens and shell styles.
+- **Applied in Phase 2 (Platform Admin -> Enterprise Setup):**
+  - Platform Workspace directory (`PlatformWorkspaceListView.tsx`, `SecurityDashboard.module.css`): distinct clickable enterprise trigger with `Details` cue vs subtle monospace `workspaceKey` badge, widened `780px` Apple-style floating detail modal with unified hairline section dividers, persistent enterprise title + `workspaceKey` in header, role-scoped segmented section bar (`Overview`, `Business specification`, plus Admin-only `Assigned staff` and `History`), landing-page-aligned form inputs (`44px` min-height, `10px` radius, pinned footer `Save` button), and explicit target summary before confirming staff assignment/removal.
+- **Planned for subsequent phases (not yet redesigned):**
+  - Remaining role-specific views and screens for Implementation Staff, SME Admin, and Investigator beyond inherited shared tokens, shell styles, and shared workspace modal components.
 
 ### Known differences
 

@@ -742,6 +742,7 @@ const rawTranslations = {
     "apiKeys": "Quản lý API Keys & Webhook",
     "rbac": "Xem ma trận phân quyền (RBAC)",
     "auditTrail": "Nhật ký bảo mật (Audit Trail)",
+    "editDisplayName": "Chỉnh sửa tên hiển thị",
     "changePassword": "Đổi mật khẩu hiện tại",
     "verifySession": "Kiểm tra phiên đăng nhập",
     "verifyingSession": "Đang kiểm tra phiên...",
@@ -1233,6 +1234,26 @@ const rawTranslations = {
         "validationError": "Mật khẩu mới chưa đáp ứng quy định độ dài hoặc xác nhận của máy chủ."
       }
     },
+    "profile": {
+      "title": "Chỉnh sửa tên hiển thị",
+      "subtitle": "Tên này hiển thị trên thanh tiêu đề và menu tài khoản. Tên đăng nhập và vai trò giữ nguyên.",
+      "displayNameLabel": "Tên hiển thị",
+      "displayNamePlaceholder": "Nhập tên hiển thị (tối đa 120 ký tự)",
+      "loginNameHint": "Tên đăng nhập hiện tại: {loginName}",
+      "noChangesHint": "Tên hiển thị chưa thay đổi.",
+      "saveBtn": "Lưu thay đổi",
+      "savingBtn": "Đang lưu...",
+      "cancelBtn": "Hủy",
+      "successToast": "Đã cập nhật tên hiển thị thành công.",
+      "errors": {
+        "required": "Vui lòng nhập tên hiển thị.",
+        "tooLong": "Tên hiển thị không được vượt quá 120 ký tự.",
+        "forbiddenFlow": "Vui lòng hoàn tất đổi mật khẩu lần đầu trước khi cập nhật tên hiển thị.",
+        "conflict": "Có thao tác cập nhật đồng thời trên tài khoản này. Vui lòng thử lại.",
+        "backendUnavailable": "Không thể kết nối tới dịch vụ xác thực để cập nhật tên hiển thị.",
+        "validationError": "Tên hiển thị chưa hợp lệ. Vui lòng kiểm tra lại."
+      }
+    },
     "workspace": {
       "loadingSession": "Đang xác minh phiên làm việc từ máy chủ...",
       "unavailableTitle": "Không thể kết nối tới dịch vụ xác thực",
@@ -1267,6 +1288,47 @@ const rawTranslations = {
     "staffSubtitle": "Tra cứu thông tin hành chính và đọc đặc tả nghiệp vụ của các doanh nghiệp bạn đang được phân công phụ trách.",
     "refreshBtn": "Làm mới",
     "refreshingBtn": "Đang tải...",
+    "subdomainTool": {
+      "openBtn": "Kiểm tra subdomain",
+      "title": "Kiểm tra subdomain",
+      "subtitle": "Gợi ý từ tên doanh nghiệp hoặc kiểm tra trực tiếp mã subdomain dự kiến trước khi cấp phát.",
+      "enterpriseNameLabel": "Tên doanh nghiệp",
+      "enterpriseNamePlaceholder": "Ví dụ: Công ty TNHH Điện An Phú",
+      "suggestBtn": "Gợi ý subdomain",
+      "suggestingBtn": "Đang gợi ý...",
+      "workspaceKeyLabel": "Mã subdomain",
+      "workspaceKeyPlaceholder": "Ví dụ: dienanphu-hcm",
+      "checkBtn": "Kiểm tra",
+      "checkingBtn": "Đang kiểm tra...",
+      "resultHeading": "Trạng thái kiểm tra",
+      "proposedHostnameLabel": "Địa chỉ dự kiến",
+      "idleHint": "Nhập tên doanh nghiệp để nhận gợi ý hoặc nhập trực tiếp mã subdomain cần kiểm tra.",
+      "checkingHint": "Đang đối chiếu với máy chủ...",
+      "noReservationNote": "Kết quả kiểm tra không giữ chỗ subdomain.",
+      "closeBtn": "Đóng",
+      "closeAria": "Đóng hộp thoại kiểm tra subdomain",
+      "states": {
+        "idle": "Chưa kiểm tra",
+        "checking": "Đang kiểm tra",
+        "available": "Có thể sử dụng",
+        "unavailable": "Không thể sử dụng",
+        "error": "Chưa kiểm tra được"
+      },
+      "reasons": {
+        "available": "Mã subdomain này hiện hợp lệ và có thể sử dụng.",
+        "taken": "Mã subdomain này đã được sử dụng.",
+        "reserved": "Mã subdomain này thuộc danh sách dành riêng của hệ thống.",
+        "invalidFormat": "Mã subdomain chưa đúng định dạng (1 đến 63 ký tự chữ thường không dấu, chữ số hoặc dấu gạch ngang; không bắt đầu hay kết thúc bằng dấu gạch ngang)."
+      },
+      "errors": {
+        "enterpriseRequired": "Vui lòng nhập tên doanh nghiệp để gợi ý subdomain.",
+        "enterpriseTooLong": "Tên doanh nghiệp không được vượt quá 255 ký tự.",
+        "keyTooLong": "Mã subdomain không được vượt quá 255 ký tự.",
+        "forbidden": "Bạn không có quyền kiểm tra subdomain. Tính năng chỉ dành cho Quản trị nền tảng.",
+        "invalidInput": "Dữ liệu đầu vào chưa hợp lệ. Vui lòng kiểm tra lại.",
+        "network": "Chưa kiểm tra được do lỗi kết nối hoặc máy chủ chưa phản hồi. Vui lòng thử lại."
+      }
+    },
     "searchLabel": "Tìm doanh nghiệp theo tên hoặc mã workspace",
     "searchPlaceholder": "Tìm theo tên doanh nghiệp hoặc mã workspace...",
     "clearSearchBtn": "Xóa tìm kiếm",
@@ -1345,6 +1407,14 @@ const rawTranslations = {
         "enterpriseNameLabel": "Tên doanh nghiệp",
         "phoneClearHint": "Để trống nếu muốn xóa số điện thoại đã lưu.",
         "savedNotice": "Đã lưu thông tin doanh nghiệp.",
+        "confirm": {
+          "title": "Lưu thay đổi thông tin doanh nghiệp?",
+          "prompt": "Xác nhận lưu các thay đổi cho {enterprise}.",
+          "cancelBtn": "Quay lại chỉnh sửa",
+          "confirmBtn": "Lưu thay đổi",
+          "noChangesHint": "Chưa có thay đổi nào để lưu.",
+          "clearedValue": "Đã xóa (trống)"
+        },
         "reloadedCurrentNotice": "Đã tải lại dữ liệu mới nhất từ máy chủ. Hãy kiểm tra trước khi lưu.",
         "reconnectedUnchangedNotice": "Đã kết nối lại: hồ sơ trên máy chủ chưa thay đổi. Bạn có thể bấm Lưu để gửi lại thay đổi.",
         "refreshingBeforeEditNotice": "Hồ sơ vừa có cập nhật mới trên máy chủ. Đang tải lại thông tin doanh nghiệp mới nhất...",
@@ -1602,6 +1672,17 @@ const rawTranslations = {
           "editingVersionLabel": "Phiên bản đang chỉnh sửa",
           "clearOptionalHint": "Xóa trắng trường này nếu muốn gỡ nội dung tùy chọn đã lưu.",
           "checkingAccessAfterSaveDesc": "Đang xác minh quyền truy cập doanh nghiệp trước khi hiển thị lại bản nháp...",
+          "confirm": {
+            "saveTitle": "Lưu thay đổi đặc tả?",
+            "savePrompt": "Xác nhận cập nhật đặc tả cho {enterprise}. Các mục đã sửa:",
+            "saveCancelBtn": "Quay lại chỉnh sửa",
+            "saveConfirmBtn": "Lưu thay đổi",
+            "noChangesHint": "Chưa có thay đổi nào trong đặc tả để lưu.",
+            "discardTitle": "Bỏ các thay đổi chưa lưu?",
+            "discardPrompt": "Nội dung đặc tả bạn vừa chỉnh sửa cho {enterprise} chưa được lưu. Nếu rời khỏi lúc này, các thay đổi sẽ bị mất.",
+            "discardCancelBtn": "Tiếp tục chỉnh sửa",
+            "discardConfirmBtn": "Bỏ thay đổi"
+          },
           "notices": {
             "updatedSuccess": "Đã cập nhật đặc tả nghiệp vụ.",
             "reconnectedAbsentWarning": "Đã kết nối lại: máy chủ hiện không có đặc tả cho doanh nghiệp này. Bản nháp vẫn được giữ bên dưới; hệ thống không tự chuyển sang tạo mới."
@@ -1682,10 +1763,21 @@ const rawTranslations = {
     },
     "notices": {
       "markedSuccess": "Đã cập nhật yêu cầu của {enterprise} sang trạng thái Đã tư vấn.",
-      "markFailed": "Không cập nhật được trạng thái yêu cầu của {enterprise}. Trạng thái cũ vẫn được giữ nguyên, vui lòng thử lại."
+      "markFailed": "Không cập nhật được trạng thái yêu cầu của {enterprise}. Trạng thái cũ vẫn được giữ nguyên, vui lòng thử lại.",
+      "markConflict": "Yêu cầu của {enterprise} đã được cập nhật bởi quản trị viên khác. Hệ thống đang tải lại trạng thái mới nhất.",
+      "markNotFound": "Không tìm thấy yêu cầu tư vấn của {enterprise}. Danh sách đang được tải lại."
+    },
+    "confirm": {
+      "title": "Đánh dấu đã tư vấn?",
+      "prompt": "Bạn đã tư vấn cho {contact} của {enterprise} chưa? Hệ thống sẽ ghi nhận bạn là người thực hiện.",
+      "cancelBtn": "Quay lại",
+      "confirmBtn": "Đánh dấu đã tư vấn"
     },
     "detail": {
       "subtitle": "Thông tin liên hệ và nội dung doanh nghiệp đã gửi",
+      "loading": "Đang tải chi tiết mới nhất...",
+      "loadError": "Không thể tải chi tiết yêu cầu tư vấn lúc này. Vui lòng thử lại.",
+      "notFound": "Không tìm thấy yêu cầu tư vấn này trên máy chủ.",
       "enterpriseName": "Tên doanh nghiệp",
       "contactName": "Họ tên người liên hệ",
       "contactEmail": "Email liên hệ",
@@ -2460,6 +2552,7 @@ const rawTranslations = {
     "apiKeys": "Manage API Keys & Webhooks",
     "rbac": "View Permission Matrix (RBAC)",
     "auditTrail": "Security Audit Trail",
+    "editDisplayName": "Edit display name",
     "changePassword": "Change current password",
     "verifySession": "Verify active session",
     "verifyingSession": "Verifying session...",
@@ -2951,6 +3044,26 @@ const rawTranslations = {
         "validationError": "New password did not satisfy server length or confirmation rules."
       }
     },
+    "profile": {
+      "title": "Edit display name",
+      "subtitle": "This name appears in the header and account menu. Your login identifier and role remain unchanged.",
+      "displayNameLabel": "Display name",
+      "displayNamePlaceholder": "Enter display name (up to 120 characters)",
+      "loginNameHint": "Current login identifier: {loginName}",
+      "noChangesHint": "Display name has not changed.",
+      "saveBtn": "Save changes",
+      "savingBtn": "Saving...",
+      "cancelBtn": "Cancel",
+      "successToast": "Display name updated.",
+      "errors": {
+        "required": "Please enter a display name.",
+        "tooLong": "Display name must be 120 characters or fewer.",
+        "forbiddenFlow": "Complete initial password setup before updating your display name.",
+        "conflict": "A concurrent update occurred on this account. Please retry.",
+        "backendUnavailable": "Cannot reach the authentication service to update your display name.",
+        "validationError": "Display name is invalid. Please check your input."
+      }
+    },
     "workspace": {
       "loadingSession": "Verifying active session with the server...",
       "unavailableTitle": "Authentication service unavailable",
@@ -2985,6 +3098,47 @@ const rawTranslations = {
     "staffSubtitle": "View administrative details and submitted business specifications for enterprises assigned to you.",
     "refreshBtn": "Refresh",
     "refreshingBtn": "Loading...",
+    "subdomainTool": {
+      "openBtn": "Check subdomain",
+      "title": "Check subdomain",
+      "subtitle": "Suggest a key from an enterprise name or check a proposed subdomain directly before provisioning.",
+      "enterpriseNameLabel": "Enterprise name",
+      "enterpriseNamePlaceholder": "Example: Dien An Phu Co., Ltd.",
+      "suggestBtn": "Suggest subdomain",
+      "suggestingBtn": "Suggesting...",
+      "workspaceKeyLabel": "Subdomain key",
+      "workspaceKeyPlaceholder": "Example: dienanphu-hcm",
+      "checkBtn": "Check",
+      "checkingBtn": "Checking...",
+      "resultHeading": "Check status",
+      "proposedHostnameLabel": "Proposed address",
+      "idleHint": "Enter an enterprise name for a suggestion, or type a subdomain key directly to check availability.",
+      "checkingHint": "Checking with the server...",
+      "noReservationNote": "Availability checks do not reserve a subdomain.",
+      "closeBtn": "Close",
+      "closeAria": "Close subdomain check dialog",
+      "states": {
+        "idle": "Not checked",
+        "checking": "Checking",
+        "available": "Available",
+        "unavailable": "Unavailable",
+        "error": "Unable to check"
+      },
+      "reasons": {
+        "available": "This subdomain key is valid and currently available.",
+        "taken": "This subdomain key is already in use.",
+        "reserved": "This subdomain key is reserved by the system.",
+        "invalidFormat": "Invalid subdomain format (1 to 63 lowercase ASCII letters, digits, or hyphens; cannot start or end with a hyphen)."
+      },
+      "errors": {
+        "enterpriseRequired": "Please enter an enterprise name to suggest a subdomain.",
+        "enterpriseTooLong": "Enterprise name must be 255 characters or fewer.",
+        "keyTooLong": "Subdomain input must be 255 characters or fewer.",
+        "forbidden": "Permission denied. Only Platform Admins can check subdomains.",
+        "invalidInput": "Input is invalid. Please review and try again.",
+        "network": "Could not check subdomain due to a connection or server error. Please retry."
+      }
+    },
     "searchLabel": "Search enterprises by name or workspace key",
     "searchPlaceholder": "Search by enterprise name or workspace key...",
     "clearSearchBtn": "Clear search",
@@ -3063,6 +3217,14 @@ const rawTranslations = {
         "enterpriseNameLabel": "Enterprise name",
         "phoneClearHint": "Leave blank to clear a previously saved phone number.",
         "savedNotice": "Enterprise details saved.",
+        "confirm": {
+          "title": "Save enterprise changes?",
+          "prompt": "Confirm updates for {enterprise}.",
+          "cancelBtn": "Back to editing",
+          "confirmBtn": "Save changes",
+          "noChangesHint": "There are no changes to save.",
+          "clearedValue": "Cleared (empty)"
+        },
         "reloadedCurrentNotice": "Reloaded the latest server record. Review the current values before saving.",
         "reconnectedUnchangedNotice": "Reconnected: the server record has not changed. You can click Save to submit your edits.",
         "refreshingBeforeEditNotice": "New updates were recorded on the server. Reloading the latest enterprise details...",
@@ -3320,6 +3482,17 @@ const rawTranslations = {
           "editingVersionLabel": "Editing version",
           "clearOptionalHint": "Clear this field to remove a previously saved optional value.",
           "checkingAccessAfterSaveDesc": "Verifying access to this enterprise before displaying your draft...",
+          "confirm": {
+            "saveTitle": "Save specification changes?",
+            "savePrompt": "Confirm specification updates for {enterprise}. Modified sections:",
+            "saveCancelBtn": "Back to editing",
+            "saveConfirmBtn": "Save changes",
+            "noChangesHint": "There are no specification changes to save.",
+            "discardTitle": "Discard unsaved changes?",
+            "discardPrompt": "Your specification edits for {enterprise} have not been saved. Leaving now will discard these changes.",
+            "discardCancelBtn": "Continue editing",
+            "discardConfirmBtn": "Discard changes"
+          },
           "notices": {
             "updatedSuccess": "Updated business specification.",
             "reconnectedAbsentWarning": "Reconnected: no specification was found on the server for this enterprise. Your draft remains below; the form will not switch to initial creation automatically."
@@ -3400,10 +3573,21 @@ const rawTranslations = {
     },
     "notices": {
       "markedSuccess": "Marked the request from {enterprise} as Consulted.",
-      "markFailed": "Could not update the status for {enterprise}. The previous status was kept; please retry."
+      "markFailed": "Could not update the status for {enterprise}. The previous status was kept; please retry.",
+      "markConflict": "The request from {enterprise} was updated by another administrator. Reloading the latest state.",
+      "markNotFound": "The consultation request for {enterprise} was not found. Reloading the list."
+    },
+    "confirm": {
+      "title": "Mark as consulted?",
+      "prompt": "Have you consulted {contact} of {enterprise}? The system will record you as the person who completed it.",
+      "cancelBtn": "Back",
+      "confirmBtn": "Mark as consulted"
     },
     "detail": {
       "subtitle": "Contact information and message submitted by the enterprise",
+      "loading": "Loading latest details...",
+      "loadError": "Could not load the consultation request details right now. Please retry.",
+      "notFound": "This consultation request was not found on the server.",
       "enterpriseName": "Enterprise name",
       "contactName": "Contact person",
       "contactEmail": "Contact email",

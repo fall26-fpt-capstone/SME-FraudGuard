@@ -983,7 +983,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
 
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1067,7 +1077,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
     inputs.find((i) => i.props.name === 'contactPhone').props.onChange({ target: { value: '' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1118,7 +1138,17 @@ test('Primary acceptance flow: Edit contactName "Liên hệ A" -> "Liên hệ B"
       .props.onChange({ target: { value: '+84 988 777 666' } });
     tree = renderView();
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
-    await findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    tree = renderView();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'platform-workspace-edit-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Lưu thay đổi'))[0].props.onClick();
+      }
+    }
     await flushBff();
     tree = renderView();
     await flushBff();
@@ -1168,6 +1198,7 @@ test('History renders STAFF_ASSIGNED, STAFF_REMOVED, SPECIFICATION_CREATED, SPEC
     },
     {
       id: 'e0000004-0000-4000-8000-000000000004',
+      actorName: 'QA Staff',
       actorId: implStaffAccountId,
       action: 'SPECIFICATION_UPDATED',
       workspaceVersion: 4,
@@ -1357,6 +1388,7 @@ test('History renders STAFF_ASSIGNED, STAFF_REMOVED, SPECIFICATION_CREATED, SPEC
 
     // Row 1 (SPECIFICATION_UPDATED): shows Trước thay đổi / Sau thay đổi for changed sections, hides unchanged fieldDescriptions
     const specUpdatedHtml = renderNodeHtml(historyRows[1]);
+    assert.ok(specUpdatedHtml.includes('QA Staff'));
     assert.equal(specUpdatedHtml.includes('Trước thay đổi'), true);
     assert.equal(specUpdatedHtml.includes('Sau thay đổi'), true);
     assert.equal(
@@ -1729,5 +1761,20 @@ test('History handles empty state, independent pagination, workspace switch race
       false,
       `Demo import leaked into ${rel}`
     );
+  }
+});
+
+test('history retains the backend actor name through both bridge and client parsing', () => {
+  const { parseWorkspaceHistoryItem } = load('src/services/workspaces.ts');
+  const event = {
+    id: 'e0000005-0000-4000-8000-000000000005',
+    actorId: '10101010-1010-4010-8010-101010101010',
+    action: 'METADATA_UPDATED', workspaceVersion: 1,
+    occurredAt: '2026-12-04T12:00:00Z', details: null,
+  };
+  for (const actorName of ['QA Staff', null, undefined]) {
+    const result = parseWorkspaceHistoryItem(parseWorkspaceHistoryItem({ ...event, actorName }));
+    assert.equal(result.actorName, actorName ?? null);
+    assert.equal(result.actorId, event.actorId);
   }
 });

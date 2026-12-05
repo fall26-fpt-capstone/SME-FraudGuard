@@ -26,6 +26,8 @@ import type {
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
   WorkspaceStaffAssignmentsQuery,
+  WorkspaceSubdomainCheckResult,
+  WorkspaceSubdomainStatus,
 } from "@/types/workspace";
 import {
   AuthServiceError,
@@ -884,6 +886,7 @@ export function parseWorkspaceHistoryItem(
   return {
     id,
     actorId,
+    actorName: typeof record.actorName === "string" ? record.actorName.trim() || null : null,
     action,
     workspaceVersion,
     occurredAt,
@@ -2849,4 +2852,172 @@ export async function updateWorkspaceSpecification(
   }
 
   return item;
+}
+
+const ALLOWED_SUBDOMAIN_STATUSES = new Set<WorkspaceSubdomainStatus>([
+  "AVAILABLE",
+  "TAKEN",
+  "RESERVED",
+  "INVALID_FORMAT",
+]);
+
+export function parseWorkspaceSubdomainResponse(
+  value: unknown,
+): WorkspaceSubdomainCheckResult | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const workspaceKey = record.workspaceKey;
+  const hostname = record.hostname;
+  const available = record.available;
+  const status = record.status;
+
+  if (
+    typeof workspaceKey !== "string" ||
+    (hostname !== null && typeof hostname !== "string") ||
+    typeof available !== "boolean" ||
+    typeof status !== "string" ||
+    !ALLOWED_SUBDOMAIN_STATUSES.has(status as WorkspaceSubdomainStatus) ||
+    available !== (status === "AVAILABLE")
+  ) {
+    return null;
+  }
+
+  return {
+    workspaceKey,
+    hostname,
+    available,
+    status: status as WorkspaceSubdomainStatus,
+  };
+}
+
+export function handleWorkspaceSubdomainSuggestionBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => {
+      const enterpriseName = url.searchParams.get("enterpriseName");
+      if (
+        enterpriseName === null ||
+        !enterpriseName.trim() ||
+        enterpriseName.length > MAX_ENTERPRISE_NAME_LENGTH
+      ) {
+        return {
+          ok: false,
+          detail: "Enterprise name must contain 1 to 255 characters.",
+        };
+      }
+      const qs = new URLSearchParams({ enterpriseName }).toString();
+      return {
+        ok: true,
+        path: `${WORKSPACES_UPSTREAM_PATH}/subdomains/suggestion?${qs}`,
+      };
+    },
+    (json) =>
+      parseWorkspaceSubdomainResponse(json) as unknown as Record<
+        string,
+        unknown
+      > | null,
+    "Invalid workspace subdomain suggestion response format.",
+  );
+}
+
+export function handleWorkspaceSubdomainAvailabilityBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => {
+      const workspaceKey = url.searchParams.get("workspaceKey");
+      if (
+        workspaceKey === null ||
+        workspaceKey.length > MAX_ENTERPRISE_NAME_LENGTH
+      ) {
+        return {
+          ok: false,
+          detail: "Workspace key input must not exceed 255 characters.",
+        };
+      }
+      const qs = new URLSearchParams({ workspaceKey }).toString();
+      return {
+        ok: true,
+        path: `${WORKSPACES_UPSTREAM_PATH}/subdomains/availability?${qs}`,
+      };
+    },
+    (json) =>
+      parseWorkspaceSubdomainResponse(json) as unknown as Record<
+        string,
+        unknown
+      > | null,
+    "Invalid workspace subdomain availability response format.",
+  );
+}
+
+export async function fetchWorkspaceSubdomainSuggestion(
+  enterpriseName: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceSubdomainCheckResult> {
+  if (
+    typeof enterpriseName !== "string" ||
+    !enterpriseName.trim() ||
+    enterpriseName.length > MAX_ENTERPRISE_NAME_LENGTH
+  ) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Enterprise name must contain 1 to 255 characters.",
+    );
+  }
+  const qs = new URLSearchParams({ enterpriseName }).toString();
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/subdomains/suggestion?${qs}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceSubdomainResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace subdomain suggestion payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceSubdomainAvailability(
+  workspaceKey: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceSubdomainCheckResult> {
+  if (
+    typeof workspaceKey !== "string" ||
+    workspaceKey.length > MAX_ENTERPRISE_NAME_LENGTH
+  ) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Workspace key input must not exceed 255 characters.",
+    );
+  }
+  const qs = new URLSearchParams({ workspaceKey }).toString();
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/subdomains/availability?${qs}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceSubdomainResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace subdomain availability payload.",
+    );
+  }
+  return parsed;
 }

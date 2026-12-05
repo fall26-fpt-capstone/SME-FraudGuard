@@ -13,7 +13,8 @@ export function useDialogFocus(open: boolean, onClose: () => void) {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]')).filter(el => el.getClientRects().length > 0);
-    (focusable()[0] ?? dialog).focus();
+    const initialTarget = dialog.querySelector<HTMLElement>('[data-initial-focus="true"]:not(:disabled)');
+    (initialTarget && initialTarget.getClientRects().length > 0 ? initialTarget : (focusable()[0] ?? dialog)).focus();
     const handleKey = (event: KeyboardEvent) => {
       const dialogs = Array.from(document.querySelectorAll('[aria-modal="true"]')).filter(el => el.getClientRects().length > 0);
       if (dialogs.at(-1) !== dialog) return;

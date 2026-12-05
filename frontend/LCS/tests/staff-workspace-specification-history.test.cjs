@@ -429,6 +429,7 @@ async function startContractSpecHistoryUpstream({
             pushEvent(rawId, {
               id: `e0000000-0000-4000-8000-00000000000${eventClockCounter}`,
               actorId: actor.accountId,
+              actorName: 'QA Reviewer',
               action: 'SPECIFICATION_UPDATED',
               workspaceVersion: ws.version,
               occurredAt: ts,
@@ -1143,7 +1144,7 @@ test('2. Nghiệm thu #1 & #2: Mở đặc tả chưa gọi lịch sử; tạo �
     ).slice(1); // skip header tr
     assert.equal(mainRows.length, 2);
     assert.equal(flattenText(mainRows[0]).includes('Cập nhật đặc tả'), true);
-    assert.equal(flattenText(mainRows[0]).includes(staffUpdaterId), true);
+    assert.equal(flattenText(mainRows[0]).includes('QA Reviewer'), true);
     assert.equal(flattenText(mainRows[0]).includes(staffCreatorId), false);
     assert.equal(flattenText(mainRows[1]).includes('Tạo đặc tả'), true);
     assert.equal(flattenText(mainRows[1]).includes(staffCreatorId), true);
@@ -1221,6 +1222,16 @@ test('2. Nghiệm thu #1 & #2: Mở đặc tả chưa gọi lịch sử; tạo �
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     findNodes(dialog, (n) => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
     tree = renderStaff();
+    {
+      const cDialog = findNodes(
+        tree,
+        (n) => n.props?.role === 'dialog' && n.props?.['aria-labelledby'] === 'workspace-spec-save-confirm-title'
+      )[0];
+      if (cDialog) {
+        findNodes(cDialog, (n) => n.type === 'button' && flattenText(n).trim() === 'Lưu thay đổi')[0].props.onClick();
+        tree = renderStaff();
+      }
+    }
     await bridge.flush();
     tree = renderStaff();
 

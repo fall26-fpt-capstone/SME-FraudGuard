@@ -50,3 +50,18 @@ export async function POST(
   });
   return toNextResponse(result);
 }
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ action: string }> },
+): Promise<NextResponse> {
+  const { action } = await context.params;
+  const result = await handleAuthBridgeRequest({
+    method: "PUT",
+    action,
+    requestUrl: request.url,
+    headers: request.headers,
+    readBodyText: () => request.text(),
+  });
+  return toNextResponse(result);
+}

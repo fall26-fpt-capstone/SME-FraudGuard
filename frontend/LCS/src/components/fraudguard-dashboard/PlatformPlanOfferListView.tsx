@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, Pencil } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { createPlanOffer, fetchPlanOfferDetail, fetchPlanOfferHistory, fetchPlanOfferPage, retirePlanOffer, updatePlanOffer, type PlanOfferInput, type PlanOfferHistoryPage, type PlanOffer, type PlanOfferQuery, type PlanOfferPage } from "@/services/plan-offers";
 import { WorkspaceServiceError } from "@/services/workspaces";
+import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import styles from "./SecurityDashboard.module.css";
 
 interface Props {
@@ -36,9 +38,19 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<PlanOfferHistoryPage | null>(null);
   const [historyPage, setHistoryPage] = useState(0);
+  const [pendingEditConfirm, setPendingEditConfirm] = useState<{
+    readonly offerId: string;
+    readonly offerName: string;
+    readonly version: number;
+    readonly metadata: PlanOfferInput;
+    readonly changes: readonly ConfirmChangeItem[];
+  } | null>(null);
+  const [pendingRetireOffer, setPendingRetireOffer] = useState<PlanOffer | null>(null);
   const detailRequest = useRef<AbortController | null>(null);
+  const savingGuardRef = useRef(false);
 
   const closeDetail = () => {
+    if (savingGuardRef.current) return;
     detailRequest.current?.abort();
     setDetailOpen(false);
     setDetail(null);
@@ -46,6 +58,8 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     setDetailLoading(false);
     setDetailError("");
     setHistory(null);
+    setPendingEditConfirm(null);
+    setPendingRetireOffer(null);
     setMode("detail");
   };
   const detailDialogRef = useDialogFocus(detailOpen, closeDetail);
@@ -109,34 +123,162 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
         ? (vi ? "Bạn không có quyền thay đổi gói." : "You cannot change this offer.") : fallback);
   };
 
-  const saveOffer = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (saving) return;
+  const formatOfferPrice = (amount: number | null, currency: string | null) =>
+    amount === null ? (vi ? "Chưa có" : "Not provided") : `${amount} ${currency ?? ""}`.trim();
+
+  const executeSaveOffer = async (
+    targetMode: "create" | "edit",
+    payload: PlanOfferInput & { available?: boolean },
+    target?: { readonly offerId: string; readonly version: number },
+  ) => {
+    if (savingGuardRef.current || saving) return;
+    savingGuardRef.current = true;
     setSaving(true);
     setDetailError("");
     try {
-      const { available: ignoredAvailable, ...metadata } = draft;
-      void ignoredAvailable;
-      const saved = mode === "create" ? await createPlanOffer(draft) : await updatePlanOffer(detail!.id, detail!.version, metadata);
+      const saved = targetMode === "create"
+        ? await createPlanOffer(payload as PlanOfferInput & { available: boolean })
+        : await updatePlanOffer(target!.offerId, target!.version, payload);
+      setPendingEditConfirm(null);
       setDetail(saved);
       setDetailId(saved.id);
       setMode("detail");
       setRetry((value) => value + 1);
     } catch (cause) {
+      setPendingEditConfirm(null);
       handleWriteError(cause, vi ? "Không lưu được gói. Kiểm tra dữ liệu rồi thử lại." : "Could not save the offer. Check the fields and retry.");
-    } finally { setSaving(false); }
+    } finally {
+      savingGuardRef.current = false;
+      setSaving(false);
+    }
   };
 
-  const retireOffer = async () => {
-    if (!detail || saving || !window.confirm(vi ? `Ngừng cung cấp gói ${detail.name}?` : `Stop offering ${detail.name}?`)) return;
+  const saveOffer = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (savingGuardRef.current || saving) return;
+    setDetailError("");
+
+    const normalizedName = draft.name.trim();
+    const normalizedDescription = draft.description.trim();
+    const normalizedCurrency = draft.currency.trim().toUpperCase();
+    const normalizedTax = draft.taxTreatment.trim();
+    const monthlyPrice = draft.planType === "FREE" ? 0 : draft.monthlyPrice;
+    const annualPrice = draft.planType === "FREE" ? 0 : draft.annualPrice;
+
+    if (
+      !normalizedName ||
+      normalizedName.length > 120 ||
+      !normalizedDescription ||
+      normalizedDescription.length > 2000 ||
+      !/^[A-Z]{3}$/.test(normalizedCurrency) ||
+      !normalizedTax ||
+      normalizedTax.length > 500 ||
+      !Number.isFinite(monthlyPrice) ||
+      monthlyPrice < 0 ||
+      !Number.isFinite(annualPrice) ||
+      annualPrice < 0
+    ) {
+      setDetailError(vi ? "Vui lòng kiểm tra lại các trường thông tin gói dịch vụ." : "Please check the plan offer fields and try again.");
+      return;
+    }
+
+    const metadata: PlanOfferInput = {
+      name: normalizedName,
+      description: normalizedDescription,
+      planType: draft.planType,
+      monthlyPrice,
+      annualPrice,
+      currency: normalizedCurrency,
+      taxTreatment: normalizedTax,
+    };
+
+    if (mode === "create") {
+      await executeSaveOffer("create", { ...metadata, available: draft.available });
+      return;
+    }
+
+    if (!detail) return;
+    const emptyText = vi ? "Chưa có" : "Not provided";
+    const changes: ConfirmChangeItem[] = [];
+    if (metadata.name !== detail.name.trim()) {
+      changes.push({ label: vi ? "Tên gói" : "Offer name", before: detail.name, after: metadata.name });
+    }
+    if (metadata.description !== (detail.description ?? "").trim()) {
+      changes.push({ label: vi ? "Mô tả" : "Description", before: detail.description?.trim() || emptyText, after: metadata.description });
+    }
+    if (metadata.planType !== detail.planType) {
+      changes.push({
+        label: vi ? "Loại gói" : "Plan type",
+        before: detail.planType === "FREE" ? "Free" : "Subscription",
+        after: metadata.planType === "FREE" ? "Free" : "Subscription",
+      });
+    }
+    if (metadata.monthlyPrice !== (detail.monthlyPrice ?? 0)) {
+      changes.push({
+        label: vi ? "Giá tháng" : "Monthly price",
+        before: formatOfferPrice(detail.monthlyPrice, detail.currency),
+        after: formatOfferPrice(metadata.monthlyPrice, metadata.currency),
+      });
+    }
+    if (metadata.annualPrice !== (detail.annualPrice ?? 0)) {
+      changes.push({
+        label: vi ? "Giá năm" : "Annual price",
+        before: formatOfferPrice(detail.annualPrice, detail.currency),
+        after: formatOfferPrice(metadata.annualPrice, metadata.currency),
+      });
+    }
+    if (metadata.currency !== (detail.currency ?? "VND").trim().toUpperCase()) {
+      changes.push({
+        label: vi ? "Tiền tệ" : "Currency",
+        before: detail.currency ?? "VND",
+        after: metadata.currency,
+      });
+    }
+    if (metadata.taxTreatment !== (detail.taxTreatment ?? "").trim()) {
+      changes.push({
+        label: vi ? "Thông tin thuế" : "Tax treatment",
+        before: detail.taxTreatment?.trim() || emptyText,
+        after: metadata.taxTreatment,
+      });
+    }
+
+    if (changes.length === 0) {
+      setDetailError(vi ? "Chưa có thay đổi nào để lưu." : "There are no changes to save.");
+      return;
+    }
+
+    setPendingEditConfirm({
+      offerId: detail.id,
+      offerName: detail.name,
+      version: detail.version,
+      metadata,
+      changes,
+    });
+  };
+
+  const requestRetireOffer = () => {
+    if (!detail || savingGuardRef.current || saving) return;
+    setPendingRetireOffer(detail);
+  };
+
+  const confirmRetireOffer = async () => {
+    const target = pendingRetireOffer;
+    if (!target || savingGuardRef.current || saving) return;
+    savingGuardRef.current = true;
     setSaving(true);
     setDetailError("");
     try {
-      setDetail(await retirePlanOffer(detail.id, detail.version));
+      const updated = await retirePlanOffer(target.id, target.version);
+      setPendingRetireOffer(null);
+      setDetail(updated);
       setRetry((value) => value + 1);
     } catch (cause) {
+      setPendingRetireOffer(null);
       handleWriteError(cause, vi ? "Không ngừng cung cấp được gói." : "Could not stop offering this plan.");
-    } finally { setSaving(false); }
+    } finally {
+      savingGuardRef.current = false;
+      setSaving(false);
+    }
   };
 
   const openHistory = async (page = 0) => {
@@ -210,7 +352,7 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
             <label>{vi ? "Tiền tệ" : "Currency"}<input className={styles.control} required pattern="[A-Z]{3}" maxLength={3} value={draft.currency} onChange={(event) => setDraft({ ...draft, currency: event.target.value.toUpperCase() })} /></label>
             <label>{vi ? "Thông tin thuế" : "Tax treatment"}<textarea className={styles.control} required maxLength={500} value={draft.taxTreatment} onChange={(event) => setDraft({ ...draft, taxTreatment: event.target.value })} /></label>
             {mode === "create" && <label><input type="checkbox" checked={draft.available} onChange={(event) => setDraft({ ...draft, available: event.target.checked })} /> {vi ? "Đang cung cấp" : "Available"}</label>}
-            <div className={styles.setupFooter}><button type="submit" className={styles.btnPrimary} disabled={saving}>{saving ? (vi ? "Đang lưu…" : "Saving…") : (vi ? "Lưu" : "Save")}</button><button type="button" className={styles.btnSecondary} onClick={() => mode === "edit" ? setMode("detail") : closeDetail()}>{vi ? "Hủy" : "Cancel"}</button></div>
+            <div className={styles.setupFooter}><button type="submit" className={styles.btnPrimary} disabled={saving}>{saving ? (vi ? "Đang lưu…" : "Saving…") : mode === "create" ? (vi ? "Tạo gói" : "Create offer") : (vi ? "Lưu thay đổi" : "Save changes")}</button><button type="button" className={styles.btnSecondary} onClick={() => mode === "edit" ? setMode("detail") : closeDetail()}>{vi ? "Hủy" : "Cancel"}</button></div>
           </form>}
           {mode === "history" && history && <><div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{vi ? "Thời gian" : "Time"}</th><th>{vi ? "Sự kiện" : "Event"}</th><th>{vi ? "Tên gói" : "Offer name"}</th><th>{vi ? "Phiên bản" : "Version"}</th></tr></thead><tbody>{history.items.map((entry) => <tr key={`${entry.offer.version}-${entry.changedAt}`}><td>{new Date(entry.changedAt).toLocaleString(vi ? "vi-VN" : "en-US")}</td><td>{entry.action}</td><td>{entry.offer.name}</td><td>{entry.offer.version}</td></tr>)}</tbody></table></div>{history.items.length === 0 && <p>{vi ? "Chưa có lịch sử." : "No history yet."}</p>}<div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} disabled={historyPage === 0} onClick={() => void openHistory(historyPage - 1)}>{vi ? "Trước" : "Previous"}</button><button type="button" className={styles.btnSecondary} disabled={historyPage + 1 >= history.totalPages} onClick={() => void openHistory(historyPage + 1)}>{vi ? "Sau" : "Next"}</button><button type="button" className={styles.btnSecondary} onClick={() => setMode("detail")}>{vi ? "Quay lại" : "Back"}</button></div></>}
           {mode === "detail" && detail && <><dl className={styles.specificationReadOnly}>
@@ -222,10 +364,54 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
             <div><dt>{vi ? "Thông tin thuế" : "Tax treatment"}</dt><dd>{detail.taxTreatment ?? (vi ? "Chưa có" : "Not provided")}</dd></div>
             <div><dt>{vi ? "Tình trạng cung cấp" : "Availability"}</dt><dd>{detail.available ? (vi ? "Đang cung cấp" : "Available") : (vi ? "Ngừng cung cấp" : "Unavailable")}</dd></div>
             <div><dt>{vi ? "Phiên bản" : "Version"}</dt><dd>{detail.version}</dd></div>
-          </dl><div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} onClick={openEdit}>{vi ? "Chỉnh sửa" : "Edit"}</button>{detail.available && <button type="button" className={styles.btnSecondary} disabled={saving} onClick={() => void retireOffer()}>{vi ? "Ngừng cung cấp" : "Stop offering"}</button>}<button type="button" className={styles.btnSecondary} onClick={() => void openHistory()}>{vi ? "Lịch sử" : "History"}</button></div></>}
+          </dl><div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} onClick={openEdit}>{vi ? "Chỉnh sửa" : "Edit"}</button>{detail.available && <button type="button" className={styles.btnSecondary} disabled={saving} onClick={requestRetireOffer}>{vi ? "Ngừng cung cấp" : "Stop offering"}</button>}<button type="button" className={styles.btnSecondary} onClick={() => void openHistory()}>{vi ? "Lịch sử" : "History"}</button></div></>}
           <div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} onClick={closeDetail}>{vi ? "Đóng" : "Close"}</button></div>
         </div>
       </div>
     </div>}
+    {pendingEditConfirm && (
+      <ActionConfirmDialog
+        open={true}
+        titleId="plan-offer-edit-confirm-title"
+        descId="plan-offer-edit-confirm-desc"
+        title={vi ? "Lưu thay đổi gói dịch vụ?" : "Save plan offer changes?"}
+        prompt={vi ? `Xác nhận cập nhật gói "${pendingEditConfirm.offerName}".` : `Confirm updates for "${pendingEditConfirm.offerName}".`}
+        changes={pendingEditConfirm.changes}
+        cancelLabel={vi ? "Quay lại chỉnh sửa" : "Back to editing"}
+        confirmLabel={vi ? "Lưu thay đổi" : "Save changes"}
+        confirmingLabel={vi ? "Đang lưu…" : "Saving…"}
+        isSubmitting={saving}
+        tone="primary"
+        initialFocus="cancel"
+        icon={<Pencil size={15} aria-hidden="true" />}
+        onCancel={() => {
+          if (!savingGuardRef.current) setPendingEditConfirm(null);
+        }}
+        onConfirm={() => void executeSaveOffer("edit", pendingEditConfirm.metadata, { offerId: pendingEditConfirm.offerId, version: pendingEditConfirm.version })}
+      />
+    )}
+    {pendingRetireOffer && (
+      <ActionConfirmDialog
+        open={true}
+        titleId="plan-offer-retire-confirm-title"
+        descId="plan-offer-retire-confirm-desc"
+        title={vi ? "Ngừng cung cấp gói dịch vụ?" : "Stop offering this plan?"}
+        prompt={vi ? `Ngừng cung cấp gói "${pendingRetireOffer.name}"?` : `Stop offering "${pendingRetireOffer.name}"?`}
+        hint={vi
+          ? "Gói sẽ được chuyển sang trạng thái Ngừng cung cấp. Thông tin gói và lịch sử thay đổi vẫn được giữ lại, và hệ thống hiện không hỗ trợ mở cung cấp lại."
+          : "This offer will be marked Unavailable. Offer details and change history are retained, and reactivating a retired offer is not supported."}
+        cancelLabel={vi ? "Quay lại" : "Back"}
+        confirmLabel={vi ? "Ngừng cung cấp" : "Stop offering"}
+        confirmingLabel={vi ? "Đang xử lý…" : "Processing…"}
+        isSubmitting={saving}
+        tone="danger"
+        initialFocus="cancel"
+        icon={<AlertCircle size={15} aria-hidden="true" />}
+        onCancel={() => {
+          if (!savingGuardRef.current) setPendingRetireOffer(null);
+        }}
+        onConfirm={() => void confirmRetireOffer()}
+      />
+    )}
   </div>;
 }
