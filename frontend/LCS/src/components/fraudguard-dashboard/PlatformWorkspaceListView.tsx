@@ -14,6 +14,7 @@ import {
   Globe,
   History,
   Pencil,
+  Plus,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -27,6 +28,7 @@ import type { TranslationKey } from "@/config/translations";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
+import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
@@ -52,6 +54,9 @@ import type {
   WorkspaceStaffAssignmentPageResponse,
   WorkspaceStaffAssignmentResult,
   WorkspaceStaffAssignmentsQuery,
+  WorkspaceCreatePayload,
+  WorkspaceProvisionedResponse,
+  WorkspaceSubdomainCheckResult,
 } from "@/types/workspace";
 import {
   DEFAULT_WORKSPACE_PAGE_SIZE,
@@ -82,6 +87,9 @@ import {
   updateWorkspaceSpecification,
   validateWorkspaceMetadataInput,
   validateWorkspaceSpecificationCreateInput,
+  createWorkspace,
+  fetchWorkspaceSubdomainAvailability,
+  fetchWorkspaceSubdomainSuggestion,
 } from "@/services/workspaces";
 import styles from "./SecurityDashboard.module.css";
 
@@ -149,6 +157,18 @@ export interface PlatformWorkspaceListViewProps {
     payload: WorkspaceMetadataUpdatePayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceDirectoryItem>;
+  readonly provisionWorkspace?: (
+    payload: WorkspaceCreatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceProvisionedResponse>;
+  readonly suggestSubdomain?: (
+    enterpriseName: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceSubdomainCheckResult>;
+  readonly checkSubdomainAvailability?: (
+    workspaceKey: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceSubdomainCheckResult>;
   readonly searchDebounceMs?: number;
 }
 
@@ -557,6 +577,14 @@ export function describeWorkspaceHistoryEvent(
     };
   }
 
+  if (event.action === "WORKSPACE_CREATED") {
+    return {
+      title: historyCopy.actions.workspaceCreated,
+      summaryLines: [historyCopy.summaries.workspaceCreatedSummary],
+      hasLongChangeText: false,
+    };
+  }
+
   if (event.action === "SPECIFICATION_UPDATED") {
     const beforeObj = asPlainObject(details?.before);
     const afterObj = asPlainObject(details?.after);
@@ -720,6 +748,9 @@ export function PlatformWorkspaceListView({
   assignStaff = assignWorkspaceStaff,
   removeStaff = removeWorkspaceStaff,
   saveMetadata = updateWorkspaceMetadata,
+  provisionWorkspace = createWorkspace,
+  suggestSubdomain = fetchWorkspaceSubdomainSuggestion,
+  checkSubdomainAvailability = fetchWorkspaceSubdomainAvailability,
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
@@ -771,6 +802,9 @@ export function PlatformWorkspaceListView({
   const [isSaving, setIsSaving] = useState(false);
   const [isInspectingCurrent, setIsInspectingCurrent] = useState(false);
   const [subdomainModalOpen, setSubdomainModalOpen] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createdProvisioned, setCreatedProvisioned] =
+    useState<WorkspaceProvisionedResponse | null>(null);
   const [pendingEditConfirm, setPendingEditConfirm] = useState<{
     readonly workspaceId: string;
     readonly enterpriseName: string;
@@ -8617,6 +8651,16 @@ export function PlatformWorkspaceListView({
           {isAdminViewer && (
             <button
               type="button"
+              className={styles.btnPrimary}
+              onClick={() => setCreateModalOpen(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>{copy.create.openBtn}</span>
+            </button>
+          )}
+          {isAdminViewer && (
+            <button
+              type="button"
               className={styles.btnSecondary}
               onClick={() => setSubdomainModalOpen(true)}
             >
@@ -8641,6 +8685,56 @@ export function PlatformWorkspaceListView({
         className={`${styles.panel} ${styles.tablePanel}`}
         aria-busy={isLoading}
       >
+        {isAdminViewer && createdProvisioned && (
+          <div
+            className={styles.workspaceCreateSuccessStrip}
+            role="status"
+            aria-live="polite"
+          >
+            <div className={styles.workspaceBannerRow}>
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <div className={styles.workspaceCreateSuccessBody}>
+                <strong>{copy.create.success.bannerTitle}</strong>
+                <p className={styles.workspaceCreateSuccessLine}>
+                  <span>{copy.create.success.enterpriseSummaryLabel} </span>
+                  <strong>{createdProvisioned.enterprise.enterpriseName}</strong>
+                  <span> (</span>
+                  <code className={styles.workspaceKeyCode}>
+                    {createdProvisioned.enterprise.workspaceKey}
+                  </code>
+                  <span>) · {copy.create.success.adminLoginSummaryLabel} </span>
+                  <code className={styles.workspaceKeyCode}>
+                    {createdProvisioned.administrator.loginName}
+                  </code>
+                  <span> · {copy.create.success.deliveryEmailSummaryLabel} </span>
+                  <span>{createdProvisioned.administrator.contactEmail}</span>
+                </p>
+                <p className={styles.workspaceCreateSuccessLine}>
+                  {copy.create.success.nextStepHint}
+                </p>
+              </div>
+            </div>
+            <div className={styles.workspaceBannerActions}>
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => handleOpenDetail(createdProvisioned.enterprise)}
+              >
+                <Building2 size={14} aria-hidden="true" />
+                <span>{copy.create.success.openDetailBtn}</span>
+              </button>
+              <button
+                type="button"
+                className={styles.button}
+                aria-label={copy.create.success.dismissAria}
+                onClick={() => setCreatedProvisioned(null)}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className={styles.workspaceDirectoryControls}>
           <form
             className={styles.workspaceSearchForm}
@@ -8904,6 +8998,22 @@ export function PlatformWorkspaceListView({
         )}
       </section>
 
+      {isAdminViewer && createModalOpen && (
+        <WorkspaceCreateModal
+          open={true}
+          onClose={() => setCreateModalOpen(false)}
+          onCreated={(provisioned) => {
+            setCreateModalOpen(false);
+            setCreatedProvisioned(provisioned);
+            setReloadNonce((n) => n + 1);
+          }}
+          onSessionExpired={onSessionExpired}
+          onUnauthenticated={onUnauthenticated}
+          submitCreate={provisionWorkspace}
+          suggestSubdomain={suggestSubdomain}
+          checkAvailability={checkSubdomainAvailability}
+        />
+      )}
       {isAdminViewer && subdomainModalOpen && (
         <WorkspaceSubdomainCheckModal
           open={true}

@@ -6004,6 +6004,34 @@
   flex-wrap: wrap;
 }
 
+.workspaceCreateSuccessStrip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--low-border);
+  background: var(--low-bg);
+  color: var(--low-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.workspaceCreateSuccessBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.workspaceCreateSuccessLine {
+  margin: 0;
+  color: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
 .workspaceInlineError {
   display: flex;
   align-items: center;

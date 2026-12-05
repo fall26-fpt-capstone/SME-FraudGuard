@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { handleWorkspaceListBridgeRequest } from "@/services/workspaces";
+import {
+  handleWorkspaceCreateBridgeRequest,
+  handleWorkspaceListBridgeRequest,
+} from "@/services/workspaces";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +30,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     method: "GET",
     requestUrl: request.url,
     headers: request.headers,
+  });
+  return toNextResponse(result);
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const result = await handleWorkspaceCreateBridgeRequest({
+    method: "POST",
+    requestUrl: request.url,
+    headers: request.headers,
+    readBodyText: () => request.text(),
   });
   return toNextResponse(result);
 }
