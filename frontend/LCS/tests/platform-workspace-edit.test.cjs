@@ -1105,8 +1105,8 @@ test('Inline modal edit flow covers Edit visibility, fresh version payload, Canc
       (n) => n.type === 'button' && n.props.className === 'workspaceNameTrigger'
     );
     assert.deepEqual(
-      rowButtonsAfterRenameInFilter.map((b) => b.props.children),
-      ['Alpha Two Services']
+      rowButtonsAfterRenameInFilter.map((b) => b.props['aria-label']),
+      ['Xem chi tiết doanh nghiệp Alpha Two Services']
     );
 
     // 6) Second consecutive edit in the SAME open modal uses the newly returned version (6)!
@@ -1158,9 +1158,9 @@ test('Inline modal edit flow covers Edit visibility, fresh version payload, Canc
 
     assert.deepEqual(
       findNodes(tree, (n) => n.type === 'button' && n.props.className === 'workspaceNameTrigger').map(
-        (b) => b.props.children
+        (b) => b.props['aria-label']
       ),
-      ['Alpha Two Services', 'Zeta Renamed Corp']
+      ['Xem chi tiết doanh nghiệp Alpha Two Services', 'Xem chi tiết doanh nghiệp Zeta Renamed Corp']
     );
   } finally {
     harness.unmount();

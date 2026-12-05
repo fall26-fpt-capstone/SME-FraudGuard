@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const cookieStore = await cookies();
   const hasSessionCookie = Boolean(cookieStore.get(AUTH_COOKIE_NAME)?.value);
-  redirect(hasSessionCookie ? "/fraud-monitoring" : "/login");
+  redirect(hasSessionCookie ? "/fraud" : "/login");
 }

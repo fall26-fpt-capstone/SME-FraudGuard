@@ -494,7 +494,7 @@ test('B & C. Workspace Edit diff/unchanged/cancel + Specification Edit changed s
     let tree = await settle(renderAdmin);
     const adminRowBtn = findNodes(
       tree,
-      (n) => n.type === 'button' && flattenText(n).includes('Công ty Minh Hòa'),
+      (n) => n.type === 'button' && n.props['aria-label'] === 'Xem chi tiết doanh nghiệp Công ty Minh Hòa',
     )[0];
     assert.ok(adminRowBtn, `Expected enterprise row button in: ${renderHtml(tree).slice(0, 300)}`);
     adminRowBtn.props.onClick();

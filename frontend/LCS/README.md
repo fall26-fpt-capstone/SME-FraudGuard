@@ -39,11 +39,11 @@ Git does not track empty directories. Reserved directories contain only `.gitkee
 
 ### Routing note
 
-The reference folder structure is adapted to Next.js rather than switching frameworks. `src/app/page.tsx`, `src/app/login/page.tsx` (Enterprise Workspace sign-in), `src/app/platform/login/page.tsx` (Platform Administration sign-in) and `src/app/fraud-monitoring/page.tsx` remain the route entry points. They compose existing components. Do not add `.tsx` screens to `src/pages`: Next.js would register them as Pages Router URLs. Keep view components in `src/components` and register actual routes through `src/app`.
+The reference folder structure is adapted to Next.js rather than switching frameworks. `src/app/page.tsx`, `src/app/login/page.tsx` (Enterprise Workspace sign-in), `src/app/platform/login/page.tsx` (Platform Administration sign-in) and `src/app/fraud/layout.tsx` are the application entry points. They compose existing components. Do not add `.tsx` screens to `src/pages`: Next.js would register them as Pages Router URLs. Keep view components in `src/components` and register actual routes through `src/app`.
 
 Use `@/types/fraudguard`, `@/context/LanguageContext`, `@/hooks/useDialogFocus` and `@/utils/...` for shared imports. CSS remains beside its owning components; moving files must not change visual behavior.
 
-There is no `src/pages` directory. Dashboard sections still switch within `/fraud-monitoring`; `src/routes/navigation.ts` shares menu definitions between Sidebar and ProductHeader, while `src/routes/role-home.ts` selects the initial section for each role. Neither creates URL routes.
+The authenticated dashboard uses `/fraud` for the role's home view and `/fraud/[section]` for sidebar links. Its shared layout keeps the shell mounted during navigation. The old `/fraud-monitoring` URL redirects to `/fraud`.
 
 Authenticated account identity, role and mandatory password-setup state come from `/api/v1/auth/session` through `src/services/auth.ts`. Permission checks live in `src/utils/permissions.ts`; enterprise access and usage helpers live in `src/utils/enterprise.ts`. The display permission matrix is in `src/config/permissions.ts`. Enterprise and permission matrix types are in `src/types`. Frontend helpers control UI presentation only, not backend authorization.
 
