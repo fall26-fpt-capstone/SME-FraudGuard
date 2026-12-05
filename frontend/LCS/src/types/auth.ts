@@ -30,6 +30,10 @@ export interface PasswordChangePayload {
   readonly confirmation: string;
 }
 
+export interface UpdateProfilePayload {
+  readonly displayName: string;
+}
+
 export interface AuthSessionAccount {
   readonly accountId: string;
   readonly loginName: string;
@@ -37,6 +41,7 @@ export interface AuthSessionAccount {
   readonly workspaceId: string | null;
   readonly workspaceKey: string | null;
   readonly mustChangePassword: boolean;
+  readonly displayName?: string | null;
 }
 
 export interface AuthClientSession {

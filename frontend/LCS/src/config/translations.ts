@@ -742,6 +742,7 @@ const rawTranslations = {
     "apiKeys": "Quản lý API Keys & Webhook",
     "rbac": "Xem ma trận phân quyền (RBAC)",
     "auditTrail": "Nhật ký bảo mật (Audit Trail)",
+    "editDisplayName": "Chỉnh sửa tên hiển thị",
     "changePassword": "Đổi mật khẩu hiện tại",
     "verifySession": "Kiểm tra phiên đăng nhập",
     "verifyingSession": "Đang kiểm tra phiên...",
@@ -1231,6 +1232,26 @@ const rawTranslations = {
         "conflict": "Có thao tác cập nhật đồng thời trên tài khoản này. Vui lòng thử lại.",
         "backendUnavailable": "Không thể kết nối tới dịch vụ xác thực để cập nhật mật khẩu.",
         "validationError": "Mật khẩu mới chưa đáp ứng quy định độ dài hoặc xác nhận của máy chủ."
+      }
+    },
+    "profile": {
+      "title": "Chỉnh sửa tên hiển thị",
+      "subtitle": "Tên này hiển thị trên thanh tiêu đề và menu tài khoản. Tên đăng nhập và vai trò giữ nguyên.",
+      "displayNameLabel": "Tên hiển thị",
+      "displayNamePlaceholder": "Nhập tên hiển thị (tối đa 120 ký tự)",
+      "loginNameHint": "Tên đăng nhập hiện tại: {loginName}",
+      "noChangesHint": "Tên hiển thị chưa thay đổi.",
+      "saveBtn": "Lưu thay đổi",
+      "savingBtn": "Đang lưu...",
+      "cancelBtn": "Hủy",
+      "successToast": "Đã cập nhật tên hiển thị thành công.",
+      "errors": {
+        "required": "Vui lòng nhập tên hiển thị.",
+        "tooLong": "Tên hiển thị không được vượt quá 120 ký tự.",
+        "forbiddenFlow": "Vui lòng hoàn tất đổi mật khẩu lần đầu trước khi cập nhật tên hiển thị.",
+        "conflict": "Có thao tác cập nhật đồng thời trên tài khoản này. Vui lòng thử lại.",
+        "backendUnavailable": "Không thể kết nối tới dịch vụ xác thực để cập nhật tên hiển thị.",
+        "validationError": "Tên hiển thị chưa hợp lệ. Vui lòng kiểm tra lại."
       }
     },
     "workspace": {
@@ -2490,6 +2511,7 @@ const rawTranslations = {
     "apiKeys": "Manage API Keys & Webhooks",
     "rbac": "View Permission Matrix (RBAC)",
     "auditTrail": "Security Audit Trail",
+    "editDisplayName": "Edit display name",
     "changePassword": "Change current password",
     "verifySession": "Verify active session",
     "verifyingSession": "Verifying session...",
@@ -2979,6 +3001,26 @@ const rawTranslations = {
         "conflict": "A concurrent update occurred on this account. Please retry.",
         "backendUnavailable": "Cannot reach the authentication service to update your password.",
         "validationError": "New password did not satisfy server length or confirmation rules."
+      }
+    },
+    "profile": {
+      "title": "Edit display name",
+      "subtitle": "This name appears in the header and account menu. Your login identifier and role remain unchanged.",
+      "displayNameLabel": "Display name",
+      "displayNamePlaceholder": "Enter display name (up to 120 characters)",
+      "loginNameHint": "Current login identifier: {loginName}",
+      "noChangesHint": "Display name has not changed.",
+      "saveBtn": "Save changes",
+      "savingBtn": "Saving...",
+      "cancelBtn": "Cancel",
+      "successToast": "Display name updated.",
+      "errors": {
+        "required": "Please enter a display name.",
+        "tooLong": "Display name must be 120 characters or fewer.",
+        "forbiddenFlow": "Complete initial password setup before updating your display name.",
+        "conflict": "A concurrent update occurred on this account. Please retry.",
+        "backendUnavailable": "Cannot reach the authentication service to update your display name.",
+        "validationError": "Display name is invalid. Please check your input."
       }
     },
     "workspace": {

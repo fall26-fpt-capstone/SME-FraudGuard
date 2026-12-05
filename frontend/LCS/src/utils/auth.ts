@@ -7,10 +7,12 @@ import type {
   LoginNoticeReason,
   LoginRequestPayload,
   PasswordChangePayload,
+  UpdateProfilePayload,
 } from "@/types/auth";
 import type { UserProfile, UserRole } from "@/types/fraudguard";
 
 export const THEME_STORAGE_KEY = "fraudguard_preferred_theme";
+export const MAX_DISPLAY_NAME_LENGTH = 120;
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -117,6 +119,7 @@ export function parseSanitizedSessionAccount(value: unknown): AuthSessionAccount
   const rawWorkspaceId = record.workspaceId;
   const rawWorkspaceKey = record.workspaceKey;
   const mustChangePassword = record.mustChangePassword;
+  const rawDisplayName = record.displayName;
 
   if (!UUID_PATTERN.test(accountId)) {
     return null;
@@ -130,6 +133,17 @@ export function parseSanitizedSessionAccount(value: unknown): AuthSessionAccount
   if (typeof mustChangePassword !== "boolean") {
     return null;
   }
+  if (
+    rawDisplayName !== undefined &&
+    rawDisplayName !== null &&
+    (typeof rawDisplayName !== "string" || rawDisplayName.length > 128)
+  ) {
+    return null;
+  }
+  const normalizedDisplayName =
+    typeof rawDisplayName === "string" && rawDisplayName.trim().length > 0
+      ? rawDisplayName
+      : undefined;
 
   if (isPlatformBackendRole(role)) {
     if (rawWorkspaceId !== null || rawWorkspaceKey !== null) {
@@ -142,6 +156,7 @@ export function parseSanitizedSessionAccount(value: unknown): AuthSessionAccount
       workspaceId: null,
       workspaceKey: null,
       mustChangePassword,
+      ...(normalizedDisplayName ? { displayName: normalizedDisplayName } : {}),
     };
   }
 
@@ -162,6 +177,7 @@ export function parseSanitizedSessionAccount(value: unknown): AuthSessionAccount
     workspaceId: rawWorkspaceId,
     workspaceKey: rawWorkspaceKey,
     mustChangePassword,
+    ...(normalizedDisplayName ? { displayName: normalizedDisplayName } : {}),
   };
 }
 
@@ -189,11 +205,12 @@ export function toClientSession(
  * without inventing full names, contact emails, plans, or workspace UUIDs.
  */
 export function sessionToShellUserProfile(session: AuthClientSession): UserProfile {
-  const trimmed = session.account.loginName.trim();
-  const avatarLetter = (trimmed[0] ?? "U").toUpperCase();
+  const effectiveName =
+    session.account.displayName?.trim() || session.account.loginName;
+  const avatarLetter = (effectiveName.trim()[0] ?? "U").toUpperCase();
   return {
     id: session.account.accountId,
-    name: session.account.loginName,
+    name: effectiveName,
     email: "",
     role: session.displayRole,
     enterpriseId: session.account.workspaceId ?? undefined,
@@ -201,6 +218,33 @@ export function sessionToShellUserProfile(session: AuthClientSession): UserProfi
     avatarLetter,
     avatarBg: ROLE_AVATAR_BG[session.displayRole],
     description: "",
+  };
+}
+
+export type DisplayNameValidationErrorCode =
+  | "DISPLAY_NAME_REQUIRED"
+  | "DISPLAY_NAME_TOO_LONG";
+
+export type DisplayNameValidationResult =
+  | { readonly ok: true; readonly payload: UpdateProfilePayload }
+  | { readonly ok: false; readonly code: DisplayNameValidationErrorCode };
+
+export function validateDisplayNameInput(
+  rawDisplayName: unknown,
+): DisplayNameValidationResult {
+  if (typeof rawDisplayName !== "string") {
+    return { ok: false, code: "DISPLAY_NAME_REQUIRED" };
+  }
+  const trimmed = rawDisplayName.trim();
+  if (!trimmed) {
+    return { ok: false, code: "DISPLAY_NAME_REQUIRED" };
+  }
+  if (rawDisplayName.length > MAX_DISPLAY_NAME_LENGTH) {
+    return { ok: false, code: "DISPLAY_NAME_TOO_LONG" };
+  }
+  return {
+    ok: true,
+    payload: { displayName: trimmed },
   };
 }
 

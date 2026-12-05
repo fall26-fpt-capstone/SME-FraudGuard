@@ -5,11 +5,13 @@ import type {
   LoginRequestPayload,
   LogoutResult,
   PasswordChangePayload,
+  UpdateProfilePayload,
 } from "@/types/auth";
 import {
   buildLoginRequestPayload,
   parseSanitizedSessionAccount,
   toClientSession,
+  validateDisplayNameInput,
   validatePasswordChangeInput,
 } from "@/utils/auth";
 
@@ -24,6 +26,7 @@ const UPSTREAM_TIMEOUT_MS = 10000;
 const UPSTREAM_PATHS = {
   login: "/api/v1/auth/login",
   session: "/api/v1/auth/session",
+  profile: "/api/v1/auth/profile",
   "initial-password": "/api/v1/auth/initial-password",
   password: "/api/v1/auth/password",
   logout: "/api/v1/auth/logout",
@@ -453,7 +456,8 @@ export async function handleAuthBridgeRequest(
     };
   }
 
-  if (method !== "POST") {
+  const expectedMethod = action === "profile" ? "PUT" : "POST";
+  if (method !== expectedMethod) {
     return errorResult(405, "VALIDATION_ERROR", "Method not allowed.");
   }
 
@@ -675,6 +679,83 @@ export async function handleAuthBridgeRequest(
         expiresAt: clientSession.expiresAt,
       },
       setCookie: cookieHeader,
+    };
+  }
+
+  if (action === "profile") {
+    if (!token) {
+      return errorResult(401, "UNAUTHENTICATED");
+    }
+
+    const keys = Object.keys(parsedBody);
+    if (keys.length !== 1 || keys[0] !== "displayName") {
+      return errorResult(400, "VALIDATION_ERROR", "Only displayName is allowed.");
+    }
+
+    const validatedProfile = validateDisplayNameInput(parsedBody.displayName);
+    if (!validatedProfile.ok) {
+      return errorResult(400, "VALIDATION_ERROR", validatedProfile.code);
+    }
+
+    let upstreamRes: Response;
+    try {
+      upstreamRes = await callUpstream(
+        baseUrl,
+        UPSTREAM_PATHS.profile,
+        {
+          method: "PUT",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ displayName: validatedProfile.payload.displayName }),
+        },
+        fetchImpl,
+      );
+    } catch {
+      return errorResult(503, "BACKEND_UNAVAILABLE");
+    }
+
+    const upstreamParsed = await parseUpstreamJsonOrText(upstreamRes);
+    if (upstreamRes.status === 401) {
+      return errorResult(
+        401,
+        "SESSION_EXPIRED",
+        undefined,
+        buildClearSessionCookieHeader(secure),
+      );
+    }
+    if (upstreamRes.status === 403) {
+      return errorResult(403, "FORBIDDEN_FLOW", upstreamParsed.detail);
+    }
+    if (upstreamRes.status === 400) {
+      return errorResult(400, "VALIDATION_ERROR", upstreamParsed.detail);
+    }
+    if (upstreamRes.status === 409) {
+      return errorResult(409, "CONFLICT", upstreamParsed.detail);
+    }
+    if (!upstreamRes.ok) {
+      return errorResult(
+        upstreamRes.status >= 500 ? 502 : upstreamRes.status,
+        upstreamRes.status >= 500 ? "BACKEND_UNAVAILABLE" : "UPSTREAM_ERROR",
+      );
+    }
+
+    const updatedAccount = parseSanitizedSessionAccount(upstreamParsed.json);
+    const updatedSession = updatedAccount
+      ? toClientSession(updatedAccount, readVerifiedJwtExpiresAt(token))
+      : null;
+    if (!updatedSession) {
+      return errorResult(502, "UPSTREAM_ERROR", "Malformed profile update response.");
+    }
+
+    return {
+      status: 200,
+      body: {
+        account: updatedSession.account,
+        ...(updatedSession.expiresAt ? { expiresAt: updatedSession.expiresAt } : {}),
+      },
     };
   }
 
@@ -1019,6 +1100,39 @@ export async function changeCurrentPassword(
         [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
       },
       body: JSON.stringify(payload),
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new AuthServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+
+  const data = await parseBridgeResponse(response);
+  if (!response.ok) {
+    throwBridgeFailure(response, data);
+  }
+  return parseClientSessionPayload(data);
+}
+
+export async function updateAccountDisplayName(
+  payload: UpdateProfilePayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<AuthClientSession> {
+  const fetchFn = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchFn("/api/auth/profile", {
+      method: "PUT",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ displayName: payload.displayName }),
       signal: options?.signal,
     });
   } catch (err) {

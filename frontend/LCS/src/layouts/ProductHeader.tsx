@@ -28,6 +28,7 @@ interface ProductHeaderProps extends AlertNavigationProps {
   workspaceKey?: string | null;
   expiresAt?: string;
   onNavigate?: (view: SecondaryView) => void;
+  onOpenEditDisplayName?: () => void;
   onOpenChangePassword?: () => void;
   onRefreshSession?: () => void;
   isRefreshingSession?: boolean;
@@ -49,6 +50,7 @@ export function ProductHeader({
   workspaceKey,
   expiresAt,
   onNavigate,
+  onOpenEditDisplayName,
   onOpenChangePassword,
   onRefreshSession,
   isRefreshingSession = false,
@@ -144,6 +146,7 @@ export function ProductHeader({
             workspaceKey={workspaceKey}
             expiresAt={expiresAt}
             onNavigate={onNavigate}
+            onOpenEditDisplayName={onOpenEditDisplayName}
             onOpenChangePassword={onOpenChangePassword}
             onRefreshSession={onRefreshSession}
             isRefreshingSession={isRefreshingSession}
