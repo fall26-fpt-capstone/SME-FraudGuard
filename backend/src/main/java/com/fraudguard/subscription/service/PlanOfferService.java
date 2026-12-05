@@ -10,5 +10,6 @@ public interface PlanOfferService {
     PlanOfferResponse get(UUID actorId, UUID sessionId, UUID offerId);
     PlanOfferResponse update(UUID actorId, UUID sessionId, UUID offerId, UpdatePlanOfferRequest request);
     PlanOfferResponse retire(UUID actorId, UUID sessionId, UUID offerId, RetirePlanOfferRequest request);
+    void delete(UUID actorId, UUID sessionId, UUID offerId, long version);
     PlanOfferHistoryPage history(UUID actorId, UUID sessionId, UUID offerId, int page, int size);
 }

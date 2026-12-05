@@ -25,3 +25,10 @@ auth:
   jwt:
     secret: ${AUTH_JWT_SECRET}
     ttl: PT15M
+
+payment:
+  vnpay:
+    enabled: ${VNPAY_ENABLED:false}
+    tmn-code: ${VNPAY_TMN_CODE:}
+    hash-secret: ${VNPAY_HASH_SECRET:}
+    return-url: ${VNPAY_RETURN_URL:}

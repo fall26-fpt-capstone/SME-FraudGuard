@@ -82,6 +82,7 @@ public class AuthSecurityConfig {
                     a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/logout").permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/consultation-requests").permitAll();
+                    a.requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn", "/api/v1/payments/vnpay/return").permitAll();
                     if (docsEnabled) { a.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll(); }
                     a.requestMatchers(HttpMethod.GET, "/api/v1/auth/session").authenticated()
                             .requestMatchers(HttpMethod.POST, "/api/v1/auth/initial-password").hasAuthority("PASSWORD_SETUP")

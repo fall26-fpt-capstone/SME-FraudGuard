@@ -69,6 +69,13 @@ public class PlanOfferController {
         return service.history(actor(jwt), session(jwt), id, page, size);
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete an unused offer while retaining administrative history")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestParam long version) {
+        service.delete(actor(jwt), session(jwt), id, version);
+        return ResponseEntity.noContent().build();
+    }
+
     private UUID actor(Jwt jwt) { return UUID.fromString(jwt.getSubject()); }
     private UUID session(Jwt jwt) { return UUID.fromString(jwt.getId()); }
 }

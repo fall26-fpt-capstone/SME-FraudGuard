@@ -89,8 +89,25 @@ class PlanOfferIT {
         assertThat(history.items()).allMatch(h -> h.actorId().equals(actorId));
         assertThat(history.items().get(2).offer().monthlyPrice()).isEqualByComparingTo("125.50");
         assertThat(history.items().get(0).offer().monthlyPrice()).isEqualByComparingTo("250.75");
-        mvc.perform(delete("/api/v1/plan-offers/" + created.id()).header("Authorization", bearer(adminToken)))
-                .andExpect(status().isMethodNotAllowed());
+        mvc.perform(delete("/api/v1/plan-offers/" + created.id()).param("version",String.valueOf(retired.version())).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/plan-offers/" + created.id()).header("Authorization", bearer(adminToken)))
+                .andExpect(status().isNotFound());
+        assertThat(history(created.id()).items().getFirst().action()).isEqualTo("DELETED");
+    }
+
+    @Test
+    void unusedDeletionRequiresCurrentAdminVersionAndIsHiddenFromSearch() throws Exception {
+        var offer=create(offer("Delete "+UUID.randomUUID(),"10000",true));
+        for(var token:List.of(staffToken,enterpriseToken,setupToken)) {
+            mvc.perform(delete("/api/v1/plan-offers/"+offer.id()).param("version","0").header("Authorization",bearer(token)))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(delete("/api/v1/plan-offers/"+offer.id()).param("version","1").header("Authorization",bearer(adminToken))).andExpect(status().isConflict());
+        mvc.perform(delete("/api/v1/plan-offers/"+offer.id()).param("version","0").header("Authorization",bearer(adminToken))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/plan-offers").param("search",offer.name()).header("Authorization",bearer(adminToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(delete("/api/v1/plan-offers/"+offer.id()).param("version","0").header("Authorization",bearer(adminToken))).andExpect(status().isNotFound());
     }
 
     @Test
