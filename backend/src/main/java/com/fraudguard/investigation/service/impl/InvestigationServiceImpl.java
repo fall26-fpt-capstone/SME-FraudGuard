@@ -28,6 +28,15 @@ import java.util.*;
 @Service
 @Transactional
 public class InvestigationServiceImpl implements InvestigationService {
+    public Map<String, Long> periodCounts(
+            UUID workspace, java.time.Instant from, java.time.Instant to) {
+        return Map.of(
+                "openedCases",
+                cases.countPeriod(workspace, from, to),
+                "currentlyClosedCases",
+                cases.countClosedPeriod(workspace, from, to));
+    }
+
     private final AuthService auth;
     private final AccountProvisioningService accounts;
     private final HandoverService handover;
@@ -157,6 +166,44 @@ public class InvestigationServiceImpl implements InvestigationService {
         c.assign(actor, clock.instant());
         cases.saveAndFlush(c);
         event(c, actor, "SELF_INVESTIGATION_STARTED", request.note());
+        return view(c);
+    }
+
+    public Case note(UUID actor, UUID session, UUID id, CaseRequests.Note request) {
+        var a = reader(actor, session);
+        if (a.role() == Role.SME_ADMIN) throw forbidden();
+        lock(a);
+        var c = access(a, id);
+        version(c, request.version());
+        if (!c.getStatus().equals("INVESTIGATING") || !actor.equals(c.getAssignedTo()))
+            throw conflict("Only the assigned investigator may save findings during investigation");
+        var permitted =
+                links.findByCaseId(id).stream()
+                        .map(
+                                l ->
+                                        detection
+                                                .eligibleAlert(a.workspaceId(), l.getAlertId())
+                                                .transactionId())
+                        .collect(java.util.stream.Collectors.toSet());
+        if (!permitted.containsAll(request.transactionIds()))
+            throw bad("Evidence transaction is not linked to this case");
+        // Force a version change even with a fixed test clock or multiple updates in one
+        // microsecond.
+        c.touch(
+                clock.instant().isAfter(c.getUpdatedAt())
+                        ? clock.instant()
+                        : c.getUpdatedAt().plusNanos(1000));
+        cases.saveAndFlush(c);
+        event(
+                c,
+                actor,
+                "FINDINGS_SAVED",
+                write(
+                        Map.of(
+                                "findings",
+                                request.findings().strip(),
+                                "transactionIds",
+                                request.transactionIds())));
         return view(c);
     }
 

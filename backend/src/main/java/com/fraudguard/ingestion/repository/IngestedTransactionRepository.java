@@ -17,4 +17,9 @@ public interface IngestedTransactionRepository extends JpaRepository<IngestedTra
             UUID workspaceId, Pageable page);
 
     long countByWorkspaceId(UUID workspaceId);
+
+    @org.springframework.data.jpa.repository.Query(
+            "select count(x) from IngestedTransaction x where x.workspaceId=:workspace and"
+                + " x.acceptedAt>=:from and x.acceptedAt<:to")
+    long countPeriod(UUID workspace, java.time.Instant from, java.time.Instant to);
 }

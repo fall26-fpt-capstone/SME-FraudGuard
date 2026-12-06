@@ -2,32 +2,40 @@ package com.fraudguard.workspace.service.impl;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fraudguard.auth.dto.response.*;
-import com.fraudguard.auth.service.AuthService;
-import com.fraudguard.auth.service.AccountProvisioningService;
 import com.fraudguard.audit.service.AuditService;
+import com.fraudguard.auth.dto.response.*;
+import com.fraudguard.auth.service.AccountProvisioningService;
+import com.fraudguard.auth.service.AuthService;
 import com.fraudguard.workspace.dto.request.*;
 import com.fraudguard.workspace.dto.response.*;
 import com.fraudguard.workspace.entity.*;
 import com.fraudguard.workspace.mapper.WorkspaceMapper;
 import com.fraudguard.workspace.repository.*;
 import com.fraudguard.workspace.service.WorkspaceService;
+
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.text.Normalizer;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.text.Normalizer;
 import java.util.regex.Pattern;
 
 @Service
 @Transactional
 public class WorkspaceServiceImpl implements WorkspaceService {
+    public java.util.Map<String, Long> operationalCounts() {
+        long total = workspaces.count(), activated = workspaces.activatedCount();
+        return java.util.Map.of("enterprises", total, "activeEnterprises", activated,
+                "onboardingEnterprises", total - activated);
+    }
+
     private static final String SUBDOMAIN_SUFFIX = ".fraudguard.top";
     private static final Pattern SUBDOMAIN_LABEL = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
     private static final Pattern COMPANY_PREFIX = Pattern.compile(

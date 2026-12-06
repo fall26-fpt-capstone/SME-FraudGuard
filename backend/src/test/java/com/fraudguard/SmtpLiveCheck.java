@@ -2,14 +2,16 @@ package com.fraudguard;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
+import com.fraudguard.integration.email.template.FraudGuardMailTemplate;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.mail.MailSenderAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 
 /**
  * Explicit opt-in only: -Dtest=SmtpLiveCheck. Sends one smoke email to the configured sender
@@ -33,15 +35,21 @@ class SmtpLiveCheck {
             String username = context.getEnvironment().getProperty("spring.mail.username", "");
             if (username.isBlank())
                 fail("Configure local SMTP credentials before the opt-in live check");
-            var message = new SimpleMailMessage();
-            message.setFrom(username);
-            message.setTo(username);
-            message.setSubject("FraudGuard - Kiểm tra kết nối SMTP");
-            message.setText(
+            var transport = context.getBean(JavaMailSender.class);
+            var message = transport.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(username, "FraudGuard");
+            helper.setTo(username);
+            helper.setSubject("FraudGuard - Kiểm tra kết nối SMTP");
+            helper.setText(
                     "Email kiểm tra từ backend FraudGuard. SMTP đã nhận yêu cầu gửi nếu bài kiểm"
                         + " tra thành công. Email này không chứa mật khẩu hoặc liên kết kích hoạt"
-                        + " tài khoản.");
-            context.getBean(JavaMailSender.class).send(message);
+                        + " tài khoản.",
+                    FraudGuardMailTemplate.smtpCheck(
+                            context.getEnvironment()
+                                    .getProperty(
+                                            "email.portal-url", "http://localhost:3000/fraud")));
+            transport.send(message);
         } catch (Exception ignored) {
             fail("Live SMTP check failed; provider details are suppressed to protect credentials");
         }

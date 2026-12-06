@@ -62,6 +62,14 @@ public class InvestigationController {
         return response(service.start(actor(jwt), session(jwt), id, request));
     }
 
+    @PostMapping("/{id}/notes")
+    public ResponseEntity<Case> note(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody CaseRequests.Note request) {
+        return response(service.note(actor(jwt), session(jwt), id, request));
+    }
+
     @PostMapping("/{id}/reports")
     public ResponseEntity<Report> report(
             @AuthenticationPrincipal Jwt jwt,

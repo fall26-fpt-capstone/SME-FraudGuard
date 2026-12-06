@@ -16,6 +16,8 @@ public interface InvestigationService {
 
     Case start(UUID actor, UUID session, UUID id, CaseRequests.Start request);
 
+    Case note(UUID actor, UUID session, UUID id, CaseRequests.Note request);
+
     Report submit(UUID actor, UUID session, UUID id, CaseRequests.Report request);
 
     Case review(UUID actor, UUID session, UUID id, CaseRequests.Review request);
@@ -30,4 +32,6 @@ public interface InvestigationService {
     void requireRoleChangeSafe(UUID workspace, UUID account);
 
     Map<String, Long> counts(UUID workspace);
+
+    Map<String, Long> periodCounts(UUID workspace, java.time.Instant from, java.time.Instant to);
 }

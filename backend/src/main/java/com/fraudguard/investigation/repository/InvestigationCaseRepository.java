@@ -19,4 +19,14 @@ public interface InvestigationCaseRepository extends JpaRepository<Investigation
             UUID workspaceId, UUID assignedTo, String status);
 
     long countByWorkspaceIdAndStatus(UUID workspaceId, String status);
+
+    @org.springframework.data.jpa.repository.Query(
+            "select count(x) from InvestigationCase x where x.workspaceId=:workspace and"
+                + " x.createdAt>=:from and x.createdAt<:to")
+    long countPeriod(UUID workspace, java.time.Instant from, java.time.Instant to);
+
+    @org.springframework.data.jpa.repository.Query(
+            "select count(x) from InvestigationCase x where x.workspaceId=:workspace and"
+                + " x.createdAt>=:from and x.createdAt<:to and x.status='CLOSED'")
+    long countClosedPeriod(UUID workspace, java.time.Instant from, java.time.Instant to);
 }

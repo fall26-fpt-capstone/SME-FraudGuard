@@ -43,4 +43,8 @@ public interface IngestionService {
             UUID actor, UUID session, UUID caseId, UUID transaction, Reveal request);
 
     long count(UUID workspace);
+
+    Map<String, Long> periodCounts(UUID workspace, java.time.Instant from, java.time.Instant to);
+
+    Map<String, Long> operationalCounts(java.time.Instant from, java.time.Instant to);
 }

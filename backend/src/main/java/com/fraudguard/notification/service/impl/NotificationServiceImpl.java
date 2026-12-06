@@ -2,7 +2,9 @@ package com.fraudguard.notification.service.impl;
 
 import com.fraudguard.auth.service.*;
 import com.fraudguard.notification.dto.response.NotificationResponses.*;
+import com.fraudguard.notification.entity.EmailDelivery;
 import com.fraudguard.notification.entity.UserNotification;
+import com.fraudguard.notification.repository.EmailDeliveryRepository;
 import com.fraudguard.notification.repository.UserNotificationRepository;
 import com.fraudguard.notification.service.NotificationService;
 
@@ -22,16 +24,19 @@ public class NotificationServiceImpl implements NotificationService {
     private final AccountProvisioningService accounts;
     private final UserNotificationRepository notifications;
     private final Clock clock;
+    private final EmailDeliveryRepository deliveries;
 
     public NotificationServiceImpl(
             AuthService auth,
             AccountProvisioningService accounts,
             UserNotificationRepository notifications,
-            Clock clock) {
+            Clock clock,
+            EmailDeliveryRepository deliveries) {
         this.auth = auth;
         this.accounts = accounts;
         this.notifications = notifications;
         this.clock = clock;
+        this.deliveries = deliveries;
     }
 
     public void publish(UUID workspace, UUID recipient, String kind, UUID reference) {
@@ -39,8 +44,13 @@ public class NotificationServiceImpl implements NotificationService {
         if (!account.enabled()) return;
         if (kind == null || !kind.matches("[A-Z_]{1,40}"))
             throw new IllegalArgumentException("Invalid notification kind");
-        notifications.save(
-                new UserNotification(workspace, recipient, kind, reference, clock.instant()));
+        var item =
+                notifications.save(
+                        new UserNotification(
+                                workspace, recipient, kind, reference, clock.instant()));
+        deliveries.save(
+                new EmailDelivery(
+                        item.getId(), workspace, recipient, clock.instant()));
     }
 
     public Notifications list(UUID actor, UUID session, int page, int size) {

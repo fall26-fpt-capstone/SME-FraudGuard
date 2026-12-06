@@ -1,9 +1,12 @@
 package com.fraudguard.detection.controller;
 
+import com.fraudguard.detection.dto.request.AlertReviewRequest;
 import com.fraudguard.detection.dto.response.DetectionResponses.*;
 import com.fraudguard.detection.service.DetectionService;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+import jakarta.validation.Valid;
 
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,6 +36,24 @@ public class DetectionController {
     @GetMapping("/{id}")
     public ResponseEntity<Alert> get(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return response(service.alert(actor(jwt), session(jwt), id));
+    }
+
+    @PutMapping("/{id}/review")
+    public ResponseEntity<Alert> review(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestBody
+                    AlertReviewRequest request) {
+        return response(service.review(actor(jwt), session(jwt), id, request));
+    }
+
+    @GetMapping("/{id}/review-history")
+    public ResponseEntity<ReviewHistory> history(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return response(service.reviewHistory(actor(jwt), session(jwt), id, page, size));
     }
 
     private UUID actor(Jwt jwt) {

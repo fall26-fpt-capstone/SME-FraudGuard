@@ -3,9 +3,11 @@ package com.fraudguard.auth.security;
 import com.fraudguard.auth.dto.response.SessionResponse;
 import com.fraudguard.auth.service.AuthService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
-import io.swagger.v3.oas.models.OpenAPI;
+
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,12 +23,14 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
+
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 @Configuration
 public class AuthSecurityConfig {
@@ -82,7 +86,8 @@ public class AuthSecurityConfig {
                     a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/setup").permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/consultation-requests").permitAll();
-                    a.requestMatchers(HttpMethod.POST, "/api/v1/ingestion/transactions", "/api/v1/ingestion/webhooks").permitAll();
+                    a.requestMatchers(HttpMethod.POST, "/api/v1/ingestion/transactions", "/api/v1/ingestion/webhooks",
+                            "/api/v1/ingestion/woocommerce/*").permitAll();
                     a.requestMatchers(HttpMethod.GET, "/api/v1/payments/vnpay/ipn", "/api/v1/payments/vnpay/return").permitAll();
                     if (docsEnabled) { a.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll(); }
                     a.requestMatchers(HttpMethod.GET, "/api/v1/auth/session").authenticated()

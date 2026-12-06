@@ -1,18 +1,17 @@
 package com.fraudguard.integration.email.service.impl;
 
 import com.fraudguard.integration.email.service.SetupMailSender;
+import com.fraudguard.integration.email.template.FraudGuardMailTemplate;
 
 import jakarta.mail.internet.InternetAddress;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.util.HtmlUtils;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -49,11 +48,7 @@ public class SmtpSetupMailSender implements SetupMailSender {
             helper.setSubject("FraudGuard - Thiết lập mật khẩu tài khoản");
             // Fragment tokens do not reach web-server access logs; FE submits the token in JSON.
             String link = setupUrl + "#token=" + token;
-            String html =
-                    new ClassPathResource("templates/email/account-setup.html")
-                            .getContentAsString(StandardCharsets.UTF_8)
-                            .replace("{{setupLink}}", HtmlUtils.htmlEscape(link, "UTF-8"))
-                            .replace("{{loginName}}", HtmlUtils.htmlEscape(loginName, "UTF-8"));
+            String html = FraudGuardMailTemplate.setup(loginName, link);
             helper.setText(
                     """
 Xin chào,
