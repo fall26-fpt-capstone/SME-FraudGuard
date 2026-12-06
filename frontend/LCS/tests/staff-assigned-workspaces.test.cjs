@@ -1,4 +1,4 @@
-const test = require('node:test');
+﻿const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -1102,7 +1102,7 @@ test('2. Luồng đọc của Staff: tải đặc tả theo nhu cầu, quay lạ
     });
     const triggers = findNodes(
       tree,
-      (n) => n.type === 'button' && n.props.className === 'workspaceNameTrigger'
+      (n) => n.type === 'button' && n.props.className === 'workspaceNameEnterpriseTrigger'
     );
     const dongATrigger = triggers.find((b) => flattenText(b) === 'Công ty Thanh Toán Đông Á');
     assert.ok(dongATrigger);

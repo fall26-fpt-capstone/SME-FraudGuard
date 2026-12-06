@@ -5,11 +5,13 @@ import {
   AlertCircle,
   ArrowLeft,
   Building2,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Clock,
+  Copy,
   FileText,
   Globe,
   History,
@@ -29,6 +31,7 @@ import {
 import type { TranslationKey } from "@/config/translations";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
@@ -57,27 +60,37 @@ import type {
   WorkspaceStaffAssignmentResult,
   WorkspaceStaffAssignmentsQuery,
   WorkspaceCreatePayload,
+  WorkspacePersonnelCreatePayload,
   WorkspacePersonnelItem,
+  WorkspaceProvisionablePersonnelRole,
   WorkspaceProvisionedResponse,
   WorkspaceSetupDeliveryPayload,
   WorkspaceSubdomainCheckResult,
 } from "@/types/workspace";
 import {
   DEFAULT_WORKSPACE_PAGE_SIZE,
+  MAX_ADMIN_DELIVERY_EMAIL_LENGTH,
+  MAX_ADMIN_NAME_LENGTH,
+  MAX_ADMIN_USERNAME_LENGTH,
+  MAX_CONFIRMATION_REFERENCE_LENGTH,
   MAX_CONTACT_EMAIL_LENGTH,
   MAX_CONTACT_NAME_LENGTH,
   MAX_CONTACT_PHONE_LENGTH,
   MAX_ENTERPRISE_NAME_LENGTH,
+  MAX_REQUESTER_LENGTH,
   MAX_SPECIFICATION_FIELD_LENGTH,
   MAX_WORKSPACE_SEARCH_LENGTH,
   type WorkspaceMetadataField,
   type WorkspaceMetadataValidationCode,
+  type WorkspacePersonnelCreateField,
+  type WorkspacePersonnelCreateValidationCode,
   type WorkspaceSpecificationField,
   type WorkspaceSpecificationValidationCode,
   WorkspaceServiceError,
   assignWorkspaceStaff,
   classifyWorkspaceConflict,
   classifyWorkspaceSpecificationNotFound,
+  createWorkspacePersonnel,
   createWorkspaceSpecification,
   deliverWorkspacePersonnelSetup,
   fetchWorkspaceDetail,
@@ -89,9 +102,11 @@ import {
   fetchWorkspaceSpecificationHistory,
   fetchWorkspaceStaffAssignments,
   removeWorkspaceStaff,
+  requestWorkspacePersonnelSetup,
   updateWorkspaceMetadata,
   updateWorkspaceSpecification,
   validateWorkspaceMetadataInput,
+  validateWorkspacePersonnelCreateInput,
   validateWorkspaceSpecificationCreateInput,
   createWorkspace,
   fetchWorkspaceSubdomainAvailability,
@@ -104,6 +119,8 @@ const DEFAULT_SEARCH_DEBOUNCE_MS = 250;
 
 export interface PlatformWorkspaceListViewProps {
   readonly viewerRole?: "PLATFORM_ADMIN" | "IMPLEMENTATION_STAFF";
+  readonly enterpriseDomain?: string | null;
+  readonly currentOrigin?: string | null;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadPage?: (
@@ -185,6 +202,17 @@ export interface PlatformWorkspaceListViewProps {
     payload: WorkspaceSetupDeliveryPayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspacePersonnelItem>;
+  readonly requestSetup?: (
+    workspaceId: string,
+    memberId: string,
+    payload: WorkspaceSetupDeliveryPayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspacePersonnelItem>;
+  readonly createPersonnel?: (
+    workspaceId: string,
+    payload: WorkspacePersonnelCreatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspacePersonnelItem>;
   readonly searchDebounceMs?: number;
 }
 
@@ -202,6 +230,7 @@ type ModalPanelMode =
   | "edit"
   | "history"
   | "staff"
+  | "personnel"
   | "specification"
   | "specification_history";
 
@@ -750,6 +779,8 @@ function draftFromItem(item: WorkspaceDirectoryItem): EditFormDraft {
 
 export function PlatformWorkspaceListView({
   viewerRole = "PLATFORM_ADMIN",
+  enterpriseDomain = null,
+  currentOrigin,
   onSessionExpired,
   onUnauthenticated,
   loadPage = fetchWorkspacePage,
@@ -769,6 +800,8 @@ export function PlatformWorkspaceListView({
   checkSubdomainAvailability = fetchWorkspaceSubdomainAvailability,
   loadPersonnel = fetchWorkspacePersonnel,
   sendSetupDelivery = deliverWorkspacePersonnelSetup,
+  requestSetup = requestWorkspacePersonnelSetup,
+  createPersonnel = createWorkspacePersonnel,
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
@@ -832,7 +865,10 @@ export function PlatformWorkspaceListView({
     readonly message: string;
   } | null>(null);
   const [isSendingSetupDelivery, setIsSendingSetupDelivery] = useState(false);
+  const [isRetryDeliveryPreferred, setIsRetryDeliveryPreferred] =
+    useState(false);
   const [pendingSetupDeliveryConfirm, setPendingSetupDeliveryConfirm] = useState<{
+    readonly mode: "first_delivery" | "retry_delivery" | "reissue";
     readonly workspaceId: string;
     readonly enterpriseName: string;
     readonly admin: WorkspacePersonnelItem;
@@ -841,6 +877,56 @@ export function PlatformWorkspaceListView({
   const adminAccountRequestSeqRef = useRef(0);
   const setupDeliveryAbortRef = useRef<AbortController | null>(null);
   const isSendingSetupDeliveryRef = useRef(false);
+  const [enterprisePersonnelState, setEnterprisePersonnelState] = useState<{
+    readonly status:
+      | "idle"
+      | "loading"
+      | "ready"
+      | "forbidden"
+      | "not_found"
+      | "error";
+    readonly items: readonly WorkspacePersonnelItem[];
+  }>({ status: "idle", items: [] });
+  const [personnelCreateOpen, setPersonnelCreateOpen] = useState(false);
+  const [personnelDraft, setPersonnelDraft] = useState<{
+    readonly username: string;
+    readonly displayName: string;
+    readonly contactEmail: string;
+    readonly role: WorkspaceProvisionablePersonnelRole;
+    readonly requester: string;
+    readonly confirmationReference: string;
+  }>({
+    username: "",
+    displayName: "",
+    contactEmail: "",
+    role: "OPERATOR",
+    requester: "",
+    confirmationReference: "",
+  });
+  const [personnelFieldErrors, setPersonnelFieldErrors] = useState<
+    Partial<Record<WorkspacePersonnelCreateField, string>>
+  >({});
+  const [personnelBanner, setPersonnelBanner] = useState<{
+    readonly kind: "success" | "error" | "info";
+    readonly message: string;
+  } | null>(null);
+  const [isCreatingPersonnel, setIsCreatingPersonnel] = useState(false);
+  const [retryDeliveryMemberIds, setRetryDeliveryMemberIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const personnelAbortRef = useRef<AbortController | null>(null);
+  const personnelRequestSeqRef = useRef(0);
+  const personnelCreateAbortRef = useRef<AbortController | null>(null);
+  const isCreatingPersonnelRef = useRef(false);
+  const [copiedLoginLinkTarget, setCopiedLoginLinkTarget] = useState<
+    "banner" | "detail" | null
+  >(null);
+  const [copyLoginLinkErrorTarget, setCopyLoginLinkErrorTarget] = useState<
+    "banner" | "detail" | null
+  >(null);
+  const copyLoginLinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [pendingEditConfirm, setPendingEditConfirm] = useState<{
     readonly workspaceId: string;
     readonly enterpriseName: string;
@@ -1004,6 +1090,7 @@ export function PlatformWorkspaceListView({
   const rowTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const lastTriggerIdRef = useRef<string | null>(null);
+  const lastTriggerElementRef = useRef<HTMLButtonElement | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authRedirectedRef = useRef(false);
 
@@ -1026,6 +1113,8 @@ export function PlatformWorkspaceListView({
     saveMetadata,
     loadPersonnel,
     sendSetupDelivery,
+    requestSetup,
+    createPersonnel,
     onSessionExpired,
     onUnauthenticated,
     searchTooLongError: copy.states.searchTooLongError,
@@ -1033,6 +1122,7 @@ export function PlatformWorkspaceListView({
     staffCopy,
     specificationCopy,
     adminAccountCopy: detailCopy.adminAccount,
+    enterprisePersonnelCopy: detailCopy.enterprisePersonnel,
   });
   latestHandlersRef.current = {
     loadPage,
@@ -1049,6 +1139,8 @@ export function PlatformWorkspaceListView({
     saveMetadata,
     loadPersonnel,
     sendSetupDelivery,
+    requestSetup,
+    createPersonnel,
     onSessionExpired,
     onUnauthenticated,
     searchTooLongError: copy.states.searchTooLongError,
@@ -1056,6 +1148,7 @@ export function PlatformWorkspaceListView({
     staffCopy,
     specificationCopy,
     adminAccountCopy: detailCopy.adminAccount,
+    enterprisePersonnelCopy: detailCopy.enterprisePersonnel,
   };
 
   const clearPendingEligibleDebounce = useCallback(() => {
@@ -1097,9 +1190,36 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = null;
     isSendingSetupDeliveryRef.current = false;
     setIsSendingSetupDelivery(false);
+    setIsRetryDeliveryPreferred(false);
     setPendingSetupDeliveryConfirm(null);
     setSetupDeliveryBanner(null);
     setAdminAccountState({ status: "idle", admin: null });
+    personnelAbortRef.current?.abort();
+    personnelAbortRef.current = null;
+    personnelRequestSeqRef.current += 1;
+    personnelCreateAbortRef.current?.abort();
+    personnelCreateAbortRef.current = null;
+    isCreatingPersonnelRef.current = false;
+    setIsCreatingPersonnel(false);
+    setPersonnelCreateOpen(false);
+    setPersonnelDraft({
+      username: "",
+      displayName: "",
+      contactEmail: "",
+      role: "OPERATOR",
+      requester: "",
+      confirmationReference: "",
+    });
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setRetryDeliveryMemberIds(new Set());
+    setEnterprisePersonnelState({ status: "idle", items: [] });
+    setCopiedLoginLinkTarget(null);
+    setCopyLoginLinkErrorTarget(null);
+    if (copyLoginLinkTimerRef.current !== null) {
+      clearTimeout(copyLoginLinkTimerRef.current);
+      copyLoginLinkTimerRef.current = null;
+    }
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -1267,6 +1387,8 @@ export function PlatformWorkspaceListView({
 
   const handleCloseDetail = useCallback(() => {
     const returnFocusId = lastTriggerIdRef.current;
+    const returnFocusElement = lastTriggerElementRef.current;
+    lastTriggerElementRef.current = null;
     detailAbortRef.current?.abort();
     detailAbortRef.current = null;
     detailRequestSeqRef.current += 1;
@@ -1274,9 +1396,13 @@ export function PlatformWorkspaceListView({
     resetModalSubStates();
     setDetailState({ open: false });
 
-    if (returnFocusId) {
+    if (returnFocusId || returnFocusElement) {
       queueMicrotask(() => {
-        const currentBtn = rowTriggerRefs.current.get(returnFocusId);
+        const currentBtn =
+          (returnFocusElement && returnFocusElement.isConnected
+            ? returnFocusElement
+            : null) ??
+          (returnFocusId ? rowTriggerRefs.current.get(returnFocusId) : null);
         if (currentBtn && typeof currentBtn.focus === "function") {
           currentBtn.focus();
         } else if (
@@ -1364,6 +1490,52 @@ export function PlatformWorkspaceListView({
     [],
   );
 
+  const resolvedOrigin =
+    currentOrigin !== undefined
+      ? currentOrigin
+      : typeof window !== "undefined"
+        ? window.location.origin
+        : null;
+
+  const resolveWorkspaceLoginUrl = useCallback(
+    (workspaceKey: string | null | undefined) =>
+      buildEnterpriseLoginUrl({
+        workspaceKey,
+        enterpriseDomain,
+        currentOrigin: resolvedOrigin,
+      }),
+    [enterpriseDomain, resolvedOrigin],
+  );
+
+  const handleCopyEnterpriseLoginLink = useCallback(
+    async (url: string, target: "banner" | "detail") => {
+      if (copyLoginLinkTimerRef.current !== null) {
+        clearTimeout(copyLoginLinkTimerRef.current);
+        copyLoginLinkTimerRef.current = null;
+      }
+      setCopyLoginLinkErrorTarget(null);
+      try {
+        if (
+          typeof navigator === "undefined" ||
+          !navigator.clipboard ||
+          typeof navigator.clipboard.writeText !== "function"
+        ) {
+          throw new Error("Clipboard unavailable");
+        }
+        await navigator.clipboard.writeText(url);
+        setCopiedLoginLinkTarget(target);
+        copyLoginLinkTimerRef.current = setTimeout(() => {
+          setCopiedLoginLinkTarget((prev) => (prev === target ? null : prev));
+          copyLoginLinkTimerRef.current = null;
+        }, 2500);
+      } catch {
+        setCopiedLoginLinkTarget(null);
+        setCopyLoginLinkErrorTarget(target);
+      }
+    },
+    [],
+  );
+
   const selectPrimarySmeAdmin = (
     items: readonly WorkspacePersonnelItem[],
     workspaceId: string,
@@ -1428,6 +1600,242 @@ export function PlatformWorkspaceListView({
     [isAdminViewer, triggerAuthRedirect],
   );
 
+  const loadEnterprisePersonnel = useCallback(
+    async (workspaceId: string) => {
+      if (isAdminViewer) {
+        return;
+      }
+      personnelAbortRef.current?.abort();
+      const controller = new AbortController();
+      personnelAbortRef.current = controller;
+      const reqId = personnelRequestSeqRef.current + 1;
+      personnelRequestSeqRef.current = reqId;
+      setEnterprisePersonnelState((prev) => ({
+        status: "loading",
+        items: prev.items,
+      }));
+
+      try {
+        const items = await latestHandlersRef.current.loadPersonnel(workspaceId, {
+          signal: controller.signal,
+        });
+        if (
+          personnelRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        setEnterprisePersonnelState({ status: "ready", items });
+      } catch (err) {
+        if (
+          isAbortError(err) ||
+          personnelRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (isWorkspaceError(err)) {
+          if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+            triggerAuthRedirect(err.code);
+            return;
+          }
+          if (err.code === "FORBIDDEN" || err.status === 403) {
+            setEnterprisePersonnelState({ status: "forbidden", items: [] });
+            return;
+          }
+          if (err.code === "NOT_FOUND" || err.status === 404) {
+            setEnterprisePersonnelState({ status: "not_found", items: [] });
+            return;
+          }
+        }
+        setEnterprisePersonnelState({ status: "error", items: [] });
+      }
+    },
+    [isAdminViewer, triggerAuthRedirect],
+  );
+
+  const handleOpenEnterprisePersonnel = () => {
+    if (
+      isAdminViewer ||
+      !detailState.open ||
+      detailState.status !== "ready" ||
+      !detailState.detail
+    ) {
+      return;
+    }
+    historyAbortRef.current?.abort();
+    historyAbortRef.current = null;
+    historyRequestSeqRef.current += 1;
+    specificationAbortRef.current?.abort();
+    specificationAbortRef.current = null;
+    specificationRequestSeqRef.current += 1;
+    specSaveAbortRef.current?.abort();
+    specSaveAbortRef.current = null;
+    specSaveRequestSeqRef.current += 1;
+    specCheckAbortRef.current?.abort();
+    specCheckAbortRef.current = null;
+    specCheckRequestSeqRef.current += 1;
+    specHistoryAbortRef.current?.abort();
+    specHistoryAbortRef.current = null;
+    specHistoryRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setModalMode("personnel");
+    void loadEnterprisePersonnel(detailState.workspaceId);
+  };
+
+  const resolvePersonnelValidationMessage = (
+    field: WorkspacePersonnelCreateField,
+    code: WorkspacePersonnelCreateValidationCode,
+  ): string => {
+    const errs = latestHandlersRef.current.enterprisePersonnelCopy.errors;
+    switch (field) {
+      case "username":
+        return code === "USERNAME_REQUIRED"
+          ? errs.usernameRequired
+          : errs.usernameInvalid;
+      case "displayName":
+        return code === "DISPLAY_NAME_TOO_LONG"
+          ? errs.displayNameTooLong
+          : errs.displayNameRequired;
+      case "contactEmail":
+        if (code === "CONTACT_EMAIL_REQUIRED") return errs.contactEmailRequired;
+        return code === "CONTACT_EMAIL_TOO_LONG"
+          ? errs.contactEmailTooLong
+          : errs.contactEmailInvalid;
+      case "role":
+        return errs.roleInvalid;
+      case "requester":
+        return code === "REQUESTER_TOO_LONG"
+          ? errs.requesterTooLong
+          : errs.requesterRequired;
+      case "confirmationReference":
+        return code === "CONFIRMATION_REFERENCE_TOO_LONG"
+          ? errs.confirmationReferenceTooLong
+          : errs.confirmationReferenceRequired;
+    }
+  };
+
+  const handleCreatePersonnelSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      isAdminViewer ||
+      !detailState.open ||
+      detailState.status !== "ready" ||
+      !detailState.detail ||
+      isCreatingPersonnelRef.current
+    ) {
+      return;
+    }
+
+    const validation = validateWorkspacePersonnelCreateInput(personnelDraft);
+    if (!validation.ok) {
+      const mappedErrors: Partial<Record<WorkspacePersonnelCreateField, string>> = {};
+      for (const [field, code] of Object.entries(validation.fieldErrors) as [
+        WorkspacePersonnelCreateField,
+        WorkspacePersonnelCreateValidationCode,
+      ][]) {
+        if (code) {
+          mappedErrors[field] = resolvePersonnelValidationMessage(field, code);
+        }
+      }
+      setPersonnelFieldErrors(mappedErrors);
+      setPersonnelBanner({
+        kind: "error",
+        message: latestHandlersRef.current.enterprisePersonnelCopy.errors.validationBanner,
+      });
+      return;
+    }
+
+    const targetWorkspaceId = detailState.workspaceId;
+    personnelCreateAbortRef.current?.abort();
+    const controller = new AbortController();
+    personnelCreateAbortRef.current = controller;
+    isCreatingPersonnelRef.current = true;
+    setIsCreatingPersonnel(true);
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+
+    try {
+      const created = await latestHandlersRef.current.createPersonnel(
+        targetWorkspaceId,
+        validation.payload,
+        { signal: controller.signal },
+      );
+      if (
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      isCreatingPersonnelRef.current = false;
+      setIsCreatingPersonnel(false);
+      setEnterprisePersonnelState((prev) => {
+        const withoutDup = prev.items.filter((item) => item.id !== created.id);
+        return { status: "ready", items: [created, ...withoutDup] };
+      });
+      setPersonnelCreateOpen(false);
+      setPersonnelDraft({
+        username: "",
+        displayName: "",
+        contactEmail: "",
+        role: "OPERATOR",
+        requester: "",
+        confirmationReference: "",
+      });
+      setPersonnelFieldErrors({});
+      setPersonnelBanner({
+        kind: "success",
+        message: latestHandlersRef.current.enterprisePersonnelCopy.createdNotice.replace(
+          "{loginName}",
+          created.loginName,
+        ),
+      });
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== targetWorkspaceId
+      ) {
+        return;
+      }
+      isCreatingPersonnelRef.current = false;
+      setIsCreatingPersonnel(false);
+      const errs = latestHandlersRef.current.enterprisePersonnelCopy.errors;
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "CONFLICT" || err.status === 409) {
+          setPersonnelFieldErrors({ username: errs.duplicateLogin });
+          setPersonnelBanner({ kind: "error", message: errs.duplicateLogin });
+          return;
+        }
+        if (err.code === "FORBIDDEN" || err.status === 403) {
+          setPersonnelBanner({ kind: "error", message: errs.forbidden });
+          return;
+        }
+        if (err.code === "NOT_FOUND" || err.status === 404) {
+          setPersonnelBanner({ kind: "error", message: errs.notFound });
+          return;
+        }
+        if (err.code === "VALIDATION_ERROR" || err.status === 400) {
+          setPersonnelBanner({ kind: "error", message: errs.validationBanner });
+          return;
+        }
+      }
+      setPersonnelBanner({ kind: "error", message: errs.unavailable });
+    }
+  };
+
   const handleConfirmSetupDelivery = async () => {
     const pending = pendingSetupDeliveryConfirm;
     if (!pending || isSendingSetupDeliveryRef.current) {
@@ -1437,13 +1845,61 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = controller;
     isSendingSetupDeliveryRef.current = true;
     setIsSendingSetupDelivery(true);
-    setSetupDeliveryBanner(null);
+    if (isAdminViewer) {
+      setSetupDeliveryBanner(null);
+    } else {
+      setPersonnelBanner(null);
+    }
+
+    const applyUpdatedMember = (member: WorkspacePersonnelItem) => {
+      if (isAdminViewer) {
+        setAdminAccountState({ status: "ready", admin: member });
+      } else {
+        setEnterprisePersonnelState((prev) => ({
+          status: "ready",
+          items: prev.items.some((item) => item.id === member.id)
+            ? prev.items.map((item) => (item.id === member.id ? member : item))
+            : [member, ...prev.items],
+        }));
+      }
+    };
+
+    const setSetupBanner = (banner: {
+      readonly kind: "success" | "error" | "info";
+      readonly message: string;
+    }) => {
+      if (isAdminViewer) {
+        setSetupDeliveryBanner(banner);
+      } else {
+        setPersonnelBanner(banner);
+      }
+    };
+
+    let didRequestSetupSuccess = false;
 
     try {
+      let targetForDelivery = pending.admin;
+      if (pending.mode === "reissue") {
+        targetForDelivery = await latestHandlersRef.current.requestSetup(
+          pending.workspaceId,
+          pending.admin.id,
+          { version: pending.admin.version },
+          { signal: controller.signal },
+        );
+        if (
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== pending.workspaceId
+        ) {
+          return;
+        }
+        didRequestSetupSuccess = true;
+        applyUpdatedMember(targetForDelivery);
+      }
+
       const updated = await latestHandlersRef.current.sendSetupDelivery(
         pending.workspaceId,
-        pending.admin.id,
-        { version: pending.admin.version },
+        targetForDelivery.id,
+        { version: targetForDelivery.version },
         { signal: controller.signal },
       );
       if (
@@ -1454,9 +1910,18 @@ export function PlatformWorkspaceListView({
       }
       isSendingSetupDeliveryRef.current = false;
       setIsSendingSetupDelivery(false);
+      if (isAdminViewer) {
+        setIsRetryDeliveryPreferred(false);
+      } else {
+        setRetryDeliveryMemberIds((prev) => {
+          const next = new Set(prev);
+          next.delete(updated.id);
+          return next;
+        });
+      }
       setPendingSetupDeliveryConfirm(null);
-      setAdminAccountState({ status: "ready", admin: updated });
-      setSetupDeliveryBanner({
+      applyUpdatedMember(updated);
+      setSetupBanner({
         kind: "success",
         message: latestHandlersRef.current.adminAccountCopy.sentNotice.replace(
           "{email}",
@@ -1482,32 +1947,56 @@ export function PlatformWorkspaceListView({
           return;
         }
         if (err.code === "FORBIDDEN" || err.status === 403) {
-          setSetupDeliveryBanner({ kind: "error", message: errs.forbidden });
+          setSetupBanner({ kind: "error", message: errs.forbidden });
           return;
         }
         if (err.code === "NOT_FOUND" || err.status === 404) {
-          setSetupDeliveryBanner({ kind: "error", message: errs.notFound });
+          setSetupBanner({ kind: "error", message: errs.notFound });
           return;
         }
         if (err.code === "CONFLICT" || err.status === 409) {
-          setSetupDeliveryBanner({
+          if (isAdminViewer) {
+            setIsRetryDeliveryPreferred(false);
+            void loadAdminAccount(pending.workspaceId);
+          } else {
+            setRetryDeliveryMemberIds((prev) => {
+              const next = new Set(prev);
+              next.delete(pending.admin.id);
+              return next;
+            });
+            void loadEnterprisePersonnel(pending.workspaceId);
+          }
+          setSetupBanner({
             kind: "info",
             message: errs.conflictReloaded,
           });
-          void loadAdminAccount(pending.workspaceId);
           return;
         }
         if (err.code === "BACKEND_UNAVAILABLE" || err.status === 503) {
-          setSetupDeliveryBanner({
+          if (isAdminViewer) {
+            setIsRetryDeliveryPreferred(true);
+          } else {
+            setRetryDeliveryMemberIds((prev) => new Set(prev).add(pending.admin.id));
+          }
+          setSetupBanner({
             kind: "error",
-            message: errs.deliveryUnavailable,
+            message: didRequestSetupSuccess
+              ? errs.reissuePartialFailure
+              : errs.deliveryUnavailable,
           });
           return;
         }
       }
-      setSetupDeliveryBanner({
+      if (isAdminViewer) {
+        setIsRetryDeliveryPreferred(true);
+      } else {
+        setRetryDeliveryMemberIds((prev) => new Set(prev).add(pending.admin.id));
+      }
+      setSetupBanner({
         kind: "error",
-        message: errs.deliveryUnavailable,
+        message: didRequestSetupSuccess
+          ? errs.reissuePartialFailure
+          : errs.deliveryUnavailable,
       });
     }
   };
@@ -1842,8 +2331,9 @@ export function PlatformWorkspaceListView({
   );
 
   const handleOpenDetail = useCallback(
-    (item: WorkspaceDirectoryItem) => {
+    (item: WorkspaceDirectoryItem, triggerEl?: HTMLButtonElement | null) => {
       lastTriggerIdRef.current = item.id;
+      lastTriggerElementRef.current = triggerEl ?? null;
       void executeDetailLoad(item.id, item.enterpriseName);
     },
     [executeDetailLoad],
@@ -1901,9 +2391,36 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = null;
     isSendingSetupDeliveryRef.current = false;
     setIsSendingSetupDelivery(false);
+    setIsRetryDeliveryPreferred(false);
     setPendingSetupDeliveryConfirm(null);
     setSetupDeliveryBanner(null);
     setAdminAccountState({ status: "idle", admin: null });
+    personnelAbortRef.current?.abort();
+    personnelAbortRef.current = null;
+    personnelRequestSeqRef.current += 1;
+    personnelCreateAbortRef.current?.abort();
+    personnelCreateAbortRef.current = null;
+    isCreatingPersonnelRef.current = false;
+    setIsCreatingPersonnel(false);
+    setPersonnelCreateOpen(false);
+    setPersonnelDraft({
+      username: "",
+      displayName: "",
+      contactEmail: "",
+      role: "OPERATOR",
+      requester: "",
+      confirmationReference: "",
+    });
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setRetryDeliveryMemberIds(new Set());
+    setEnterprisePersonnelState({ status: "idle", items: [] });
+    setCopiedLoginLinkTarget(null);
+    setCopyLoginLinkErrorTarget(null);
+    if (copyLoginLinkTimerRef.current !== null) {
+      clearTimeout(copyLoginLinkTimerRef.current);
+      copyLoginLinkTimerRef.current = null;
+    }
     specEditorRef.current = null;
     setSpecEditorState(null);
     setIsCheckingSpecCreateAccess(false);
@@ -3121,9 +3638,36 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = null;
     isSendingSetupDeliveryRef.current = false;
     setIsSendingSetupDelivery(false);
+    setIsRetryDeliveryPreferred(false);
     setPendingSetupDeliveryConfirm(null);
     setSetupDeliveryBanner(null);
     setAdminAccountState({ status: "idle", admin: null });
+    personnelAbortRef.current?.abort();
+    personnelAbortRef.current = null;
+    personnelRequestSeqRef.current += 1;
+    personnelCreateAbortRef.current?.abort();
+    personnelCreateAbortRef.current = null;
+    isCreatingPersonnelRef.current = false;
+    setIsCreatingPersonnel(false);
+    setPersonnelCreateOpen(false);
+    setPersonnelDraft({
+      username: "",
+      displayName: "",
+      contactEmail: "",
+      role: "OPERATOR",
+      requester: "",
+      confirmationReference: "",
+    });
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setRetryDeliveryMemberIds(new Set());
+    setEnterprisePersonnelState({ status: "idle", items: [] });
+    setCopiedLoginLinkTarget(null);
+    setCopyLoginLinkErrorTarget(null);
+    if (copyLoginLinkTimerRef.current !== null) {
+      clearTimeout(copyLoginLinkTimerRef.current);
+      copyLoginLinkTimerRef.current = null;
+    }
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -3173,9 +3717,36 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = null;
     isSendingSetupDeliveryRef.current = false;
     setIsSendingSetupDelivery(false);
+    setIsRetryDeliveryPreferred(false);
     setPendingSetupDeliveryConfirm(null);
     setSetupDeliveryBanner(null);
     setAdminAccountState({ status: "idle", admin: null });
+    personnelAbortRef.current?.abort();
+    personnelAbortRef.current = null;
+    personnelRequestSeqRef.current += 1;
+    personnelCreateAbortRef.current?.abort();
+    personnelCreateAbortRef.current = null;
+    isCreatingPersonnelRef.current = false;
+    setIsCreatingPersonnel(false);
+    setPersonnelCreateOpen(false);
+    setPersonnelDraft({
+      username: "",
+      displayName: "",
+      contactEmail: "",
+      role: "OPERATOR",
+      requester: "",
+      confirmationReference: "",
+    });
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setRetryDeliveryMemberIds(new Set());
+    setEnterprisePersonnelState({ status: "idle", items: [] });
+    setCopiedLoginLinkTarget(null);
+    setCopyLoginLinkErrorTarget(null);
+    if (copyLoginLinkTimerRef.current !== null) {
+      clearTimeout(copyLoginLinkTimerRef.current);
+      copyLoginLinkTimerRef.current = null;
+    }
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -3610,9 +4181,36 @@ export function PlatformWorkspaceListView({
     setupDeliveryAbortRef.current = null;
     isSendingSetupDeliveryRef.current = false;
     setIsSendingSetupDelivery(false);
+    setIsRetryDeliveryPreferred(false);
     setPendingSetupDeliveryConfirm(null);
     setSetupDeliveryBanner(null);
     setAdminAccountState({ status: "idle", admin: null });
+    personnelAbortRef.current?.abort();
+    personnelAbortRef.current = null;
+    personnelRequestSeqRef.current += 1;
+    personnelCreateAbortRef.current?.abort();
+    personnelCreateAbortRef.current = null;
+    isCreatingPersonnelRef.current = false;
+    setIsCreatingPersonnel(false);
+    setPersonnelCreateOpen(false);
+    setPersonnelDraft({
+      username: "",
+      displayName: "",
+      contactEmail: "",
+      role: "OPERATOR",
+      requester: "",
+      confirmationReference: "",
+    });
+    setPersonnelFieldErrors({});
+    setPersonnelBanner(null);
+    setRetryDeliveryMemberIds(new Set());
+    setEnterprisePersonnelState({ status: "idle", items: [] });
+    setCopiedLoginLinkTarget(null);
+    setCopyLoginLinkErrorTarget(null);
+    if (copyLoginLinkTimerRef.current !== null) {
+      clearTimeout(copyLoginLinkTimerRef.current);
+      copyLoginLinkTimerRef.current = null;
+    }
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -5649,9 +6247,9 @@ export function PlatformWorkspaceListView({
         item.enterpriseName,
       )}
       aria-haspopup="dialog"
-      onClick={() => handleOpenDetail(item)}
+      onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
     >
-      {isAdminViewer ? renderDetailCue() : item.enterpriseName}
+      {renderDetailCue()}
     </button>
   );
 
@@ -7442,6 +8040,529 @@ export function PlatformWorkspaceListView({
     );
   };
 
+  const renderEnterprisePersonnelMode = () => {
+    if (!detailState.open || !detailState.detail) {
+      return null;
+    }
+    const workspace = detailState.detail;
+    const personnelCopy = detailCopy.enterprisePersonnel;
+    const adminCopy = detailCopy.adminAccount;
+    const trimmedUsername = personnelDraft.username.trim().toLowerCase();
+    const previewLoginName = trimmedUsername
+      ? `${trimmedUsername}@${workspace.workspaceKey}.fg`
+      : null;
+
+    return (
+      <>
+        <div
+          className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
+        >
+          <div className={styles.workspaceHistoryToolbar}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={handleBackToDetailInfo}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>{staffCopy.backToInfoBtn}</span>
+            </button>
+
+            <div className={styles.workspaceHistoryMetaGroup}>
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                disabled={enterprisePersonnelState.status === "loading"}
+                onClick={() => void loadEnterprisePersonnel(workspace.id)}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>{personnelCopy.refreshBtn}</span>
+              </button>
+            </div>
+          </div>
+
+          {personnelBanner && (
+            <div
+              className={
+                personnelBanner.kind === "success"
+                  ? styles.workspaceNoticeBanner
+                  : styles.workspaceEditErrorBanner
+              }
+              role={personnelBanner.kind === "error" ? "alert" : "status"}
+            >
+              <div className={styles.workspaceBannerRow}>
+                {personnelBanner.kind === "success" ? (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                ) : (
+                  <AlertCircle size={16} aria-hidden="true" />
+                )}
+                <span>{personnelBanner.message}</span>
+              </div>
+            </div>
+          )}
+
+          <section className={styles.onboardingFormSection}>
+            <div className={styles.workspaceStaffSectionHeader}>
+              <h3 className={styles.onboardingFormSectionTitle}>
+                <Users
+                  size={15}
+                  style={{ color: "var(--security-blue)" }}
+                  aria-hidden="true"
+                />
+                <span>{personnelCopy.sectionTitle}</span>
+              </h3>
+
+              <div className={styles.workspaceStaffSectionControls}>
+                <button
+                  type="button"
+                  className={personnelCreateOpen ? styles.btnSecondary : styles.btnPrimary}
+                  onClick={() => {
+                    setPersonnelCreateOpen((prev) => !prev);
+                    setPersonnelFieldErrors({});
+                  }}
+                >
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>
+                    {personnelCreateOpen
+                      ? personnelCopy.cancelCreateBtn
+                      : personnelCopy.openCreateBtn}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <p className={styles.workspaceStaffSectionHint}>{personnelCopy.sectionHint}</p>
+
+            {personnelCreateOpen && (
+              <form
+                className={`${styles.onboardingFormSection} ${styles.workspacePersonnelFormCard}`}
+                onSubmit={(e) => void handleCreatePersonnelSubmit(e)}
+                noValidate
+              >
+                <h4 className={styles.onboardingFormSectionTitle}>
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>{personnelCopy.createTitle}</span>
+                </h4>
+
+                <div className={styles.workspacePersonnelFormGrid}>
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-role"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.roleLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <select
+                      id="staff-personnel-role"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.role}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.role)}
+                      onChange={(e) => {
+                        const nextRole =
+                          e.target.value === "INVESTIGATOR"
+                            ? "INVESTIGATOR"
+                            : "OPERATOR";
+                        setPersonnelDraft((prev) => ({ ...prev, role: nextRole }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          role: undefined,
+                        }));
+                      }}
+                    >
+                      <option value="OPERATOR">{personnelCopy.roles.OPERATOR}</option>
+                      <option value="INVESTIGATOR">
+                        {personnelCopy.roles.INVESTIGATOR}
+                      </option>
+                    </select>
+                    {personnelFieldErrors.role && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.role}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-username"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.usernameLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-username"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.username}
+                      maxLength={MAX_ADMIN_USERNAME_LENGTH}
+                      placeholder={personnelCopy.fields.usernamePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.username)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, username: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          username: undefined,
+                        }));
+                      }}
+                    />
+                    <p className={styles.onboardingFormHint}>
+                      {personnelCopy.fields.usernameHint}
+                    </p>
+                    {previewLoginName && (
+                      <p className={styles.onboardingFormHint}>
+                        {personnelCopy.fields.loginPreviewLabel}{" "}
+                        <code className={styles.workspaceKeyCode}>
+                          {previewLoginName}
+                        </code>
+                      </p>
+                    )}
+                    {personnelFieldErrors.username && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.username}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-display-name"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.displayNameLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-display-name"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.displayName}
+                      maxLength={MAX_ADMIN_NAME_LENGTH}
+                      placeholder={personnelCopy.fields.displayNamePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.displayName)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, displayName: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          displayName: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.displayName && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.displayName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-contact-email"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.contactEmailLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-contact-email"
+                      type="email"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.contactEmail}
+                      maxLength={MAX_ADMIN_DELIVERY_EMAIL_LENGTH}
+                      placeholder={personnelCopy.fields.contactEmailPlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.contactEmail)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, contactEmail: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          contactEmail: undefined,
+                        }));
+                      }}
+                    />
+                    <p className={styles.onboardingFormHint}>
+                      {personnelCopy.fields.contactEmailHint}
+                    </p>
+                    {personnelFieldErrors.contactEmail && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.contactEmail}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`${styles.onboardingFormField} ${styles.workspacePersonnelFormSpanFull}`}
+                  >
+                    <label
+                      htmlFor="staff-personnel-requester"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.requesterLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-requester"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.requester}
+                      maxLength={MAX_REQUESTER_LENGTH}
+                      placeholder={personnelCopy.fields.requesterPlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.requester)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, requester: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          requester: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.requester && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.requester}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`${styles.onboardingFormField} ${styles.workspacePersonnelFormSpanFull}`}
+                  >
+                    <label
+                      htmlFor="staff-personnel-confirmation-ref"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.confirmationReferenceLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <textarea
+                      id="staff-personnel-confirmation-ref"
+                      className={`${styles.onboardingFormInput} ${styles.workspaceSpecTextarea}`}
+                      rows={3}
+                      value={personnelDraft.confirmationReference}
+                      maxLength={MAX_CONFIRMATION_REFERENCE_LENGTH}
+                      placeholder={personnelCopy.fields.confirmationReferencePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.confirmationReference)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({
+                          ...prev,
+                          confirmationReference: val,
+                        }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          confirmationReference: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.confirmationReference && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.confirmationReference}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.workspaceBannerActions}>
+                  <button
+                    type="submit"
+                    className={styles.btnPrimary}
+                    disabled={isCreatingPersonnel}
+                    aria-busy={isCreatingPersonnel}
+                  >
+                    <UserPlus size={14} aria-hidden="true" />
+                    <span>
+                      {isCreatingPersonnel
+                        ? personnelCopy.submittingBtn
+                        : personnelCopy.submitBtn}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+          {enterprisePersonnelState.status === "loading" &&
+            enterprisePersonnelState.items.length === 0 && (
+              <p className={styles.onboardingFormHint} role="status">
+                {personnelCopy.loading}
+              </p>
+            )}
+
+          {enterprisePersonnelState.status === "forbidden" && (
+            <p className={styles.authFieldError} role="alert">
+              {personnelCopy.errors.forbidden}
+            </p>
+          )}
+
+          {enterprisePersonnelState.status === "not_found" && (
+            <p className={styles.authFieldError} role="alert">
+              {personnelCopy.errors.notFound}
+            </p>
+          )}
+
+          {enterprisePersonnelState.status === "error" && (
+            <p className={styles.authFieldError} role="alert">
+              {personnelCopy.error}
+            </p>
+          )}
+
+          {enterprisePersonnelState.status === "ready" &&
+            enterprisePersonnelState.items.length === 0 && (
+              <p className={styles.onboardingFormHint}>{personnelCopy.empty}</p>
+            )}
+
+          {enterprisePersonnelState.items.length > 0 && (
+            <div className={styles.workspaceStaffList}>
+              {enterprisePersonnelState.items.map((member) => {
+                const canStaffDeliver =
+                  member.role === "OPERATOR" || member.role === "INVESTIGATOR";
+                const isEligibleForFirstDelivery =
+                  canStaffDeliver &&
+                  member.enabled &&
+                  member.setupPending &&
+                  member.deliveryStatus === "PENDING";
+                const isEligibleForReissue =
+                  canStaffDeliver &&
+                  member.enabled &&
+                  member.setupPending &&
+                  member.deliveryStatus === "SENT";
+                const isRetryPreferred = retryDeliveryMemberIds.has(member.id);
+                const roleLabel =
+                  member.role === "SME_ADMIN"
+                    ? personnelCopy.roles.SME_ADMIN
+                    : member.role === "OPERATOR"
+                      ? personnelCopy.roles.OPERATOR
+                      : member.role === "INVESTIGATOR"
+                        ? personnelCopy.roles.INVESTIGATOR
+                        : member.role;
+                const statusText = !member.enabled
+                  ? adminCopy.statuses.locked
+                  : !member.setupPending
+                    ? adminCopy.statuses.completed
+                    : member.deliveryStatus === "SENT"
+                      ? adminCopy.statuses.sent
+                      : adminCopy.statuses.pending;
+
+                return (
+                  <article
+                    key={member.id}
+                    className={styles.workspaceStaffAssignedRow}
+                  >
+                    <div className={styles.workspaceStaffIdentityBlock}>
+                      <div className={styles.workspaceStaffBadgeRow}>
+                        <span className={styles.workspaceStaffPrimaryLogin}>
+                          {member.displayName}
+                        </span>
+                        <span className={styles.workspaceStaffStatusBadge}>
+                          {roleLabel}
+                        </span>
+                      </div>
+                      <div className={styles.workspaceStaffIdLine}>
+                        <code className={styles.workspaceKeyCode}>
+                          {member.loginName}
+                        </code>{" "}
+                        <span>{member.contactEmail}</span>
+                      </div>
+                      <div className={styles.workspaceStaffIdLine}>
+                        <span>{statusText}</span>
+                        {member.setupExpiresAt && (
+                          <>
+                            {" · "}
+                            <span className={styles.workspaceTimestampValue}>
+                              {formatWorkspaceTimestamp(
+                                member.setupExpiresAt,
+                                language,
+                                copy.emptyValue,
+                              )}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {(isEligibleForFirstDelivery || isEligibleForReissue) && (
+                      <div className={styles.workspaceStaffAssignedRight}>
+                        {isEligibleForFirstDelivery && (
+                          <button
+                            type="button"
+                            className={styles.btnPrimary}
+                            disabled={isSendingSetupDelivery}
+                            aria-busy={isSendingSetupDelivery}
+                            onClick={() =>
+                              setPendingSetupDeliveryConfirm({
+                                mode: isRetryPreferred
+                                  ? "retry_delivery"
+                                  : "first_delivery",
+                                workspaceId: workspace.id,
+                                enterpriseName: workspace.enterpriseName,
+                                admin: member,
+                              })
+                            }
+                          >
+                            <Send size={14} aria-hidden="true" />
+                            <span>
+                              {isSendingSetupDelivery
+                                ? isRetryPreferred
+                                  ? adminCopy.retryingDeliveryBtn
+                                  : adminCopy.sendingBtn
+                                : isRetryPreferred
+                                  ? adminCopy.retryDeliveryBtn
+                                  : adminCopy.sendBtn}
+                            </span>
+                          </button>
+                        )}
+                        {isEligibleForReissue && (
+                          <button
+                            type="button"
+                            className={styles.btnSecondary}
+                            disabled={isSendingSetupDelivery}
+                            aria-busy={isSendingSetupDelivery}
+                            onClick={() =>
+                              setPendingSetupDeliveryConfirm({
+                                mode: "reissue",
+                                workspaceId: workspace.id,
+                                enterpriseName: workspace.enterpriseName,
+                                admin: member,
+                              })
+                            }
+                          >
+                            <RefreshCw size={14} aria-hidden="true" />
+                            <span>
+                              {isSendingSetupDelivery
+                                ? adminCopy.reissuingBtn
+                                : adminCopy.reissueBtn}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className={styles.onboardingModalFooter}>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={handleCloseDetail}
+        >
+          {detailCopy.closeBtn}
+        </button>
+      </div>
+    </>
+    );
+  };
+
   const renderStaffMode = () => {
     const assignedItems =
       assignmentsState.status === "ready" && assignmentsPageData
@@ -8170,6 +9291,7 @@ export function PlatformWorkspaceListView({
     const isEditing = modalMode === "edit";
     const isHistory = modalMode === "history";
     const isStaff = modalMode === "staff";
+    const isPersonnel = modalMode === "personnel";
     const isSpecification = modalMode === "specification";
     const isSpecificationHistory = modalMode === "specification_history";
     const isDetailOutdated =
@@ -8299,6 +9421,19 @@ export function PlatformWorkspaceListView({
                   <FileText size={14} aria-hidden="true" />
                   <span>{specificationCopy.openBtn}</span>
                 </button>
+                {!isAdminViewer && (
+                  <button
+                    type="button"
+                    className={`${styles.workspaceSectionTab} ${
+                      isPersonnel ? styles.workspaceSectionTabActive : ""
+                    }`}
+                    aria-current={isPersonnel ? "page" : undefined}
+                    onClick={handleOpenEnterprisePersonnel}
+                  >
+                    <Users size={14} aria-hidden="true" />
+                    <span>{detailCopy.enterprisePersonnel.openBtn}</span>
+                  </button>
+                )}
                 {isAdminViewer && (
                   <>
                     <button
@@ -8332,6 +9467,8 @@ export function PlatformWorkspaceListView({
             renderHistoryMode()
           ) : isStaff ? (
             renderStaffMode()
+          ) : isPersonnel ? (
+            renderEnterprisePersonnelMode()
           ) : isSpecificationHistory ? (
             renderSpecificationHistoryMode()
           ) : isSpecification ? (
@@ -8753,6 +9890,56 @@ export function PlatformWorkspaceListView({
                             {detailState.detail.workspaceKey}
                           </code>
                         </dd>
+
+                        {isAdminViewer && (() => {
+                          const detailLoginUrl = resolveWorkspaceLoginUrl(
+                            detailState.detail.workspaceKey,
+                          );
+                          return (
+                            <>
+                              <dt>{detailCopy.fields.enterpriseLoginLink}</dt>
+                              <dd>
+                                {detailLoginUrl ? (
+                                  <div className={styles.workspaceBannerActions}>
+                                    <code className={styles.workspaceKeyCode}>
+                                      {detailLoginUrl}
+                                    </code>
+                                    <button
+                                      type="button"
+                                      className={styles.btnSecondary}
+                                      onClick={() =>
+                                        void handleCopyEnterpriseLoginLink(
+                                          detailLoginUrl,
+                                          "detail",
+                                        )
+                                      }
+                                    >
+                                      {copiedLoginLinkTarget === "detail" ? (
+                                        <Check size={14} aria-hidden="true" />
+                                      ) : (
+                                        <Copy size={14} aria-hidden="true" />
+                                      )}
+                                      <span>
+                                        {copiedLoginLinkTarget === "detail"
+                                          ? copy.create.success.copiedLoginLinkBtn
+                                          : copy.create.success.copyLoginLinkBtn}
+                                      </span>
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className={styles.onboardingFormHint}>
+                                    {copy.create.success.loginLinkUnavailable}
+                                  </span>
+                                )}
+                                {copyLoginLinkErrorTarget === "detail" && (
+                                  <p className={styles.authFieldError} role="alert">
+                                    {copy.create.success.copyLoginLinkError}
+                                  </p>
+                                )}
+                              </dd>
+                            </>
+                          );
+                        })()}
                       </dl>
                     </section>
 
@@ -8860,6 +10047,10 @@ export function PlatformWorkspaceListView({
                               admin.enabled &&
                               admin.setupPending &&
                               admin.deliveryStatus === "PENDING";
+                            const isEligibleForReissue =
+                              admin.enabled &&
+                              admin.setupPending &&
+                              admin.deliveryStatus === "SENT";
                             const statusText = !admin.enabled
                               ? detailCopy.adminAccount.statuses.locked
                               : !admin.setupPending
@@ -8906,30 +10097,67 @@ export function PlatformWorkspaceListView({
                                   )}
                                 </dl>
 
-                                {isEligibleForFirstDelivery && (
+                                {(isEligibleForFirstDelivery ||
+                                  isEligibleForReissue) && (
                                   <div className={styles.workspaceBannerActions}>
-                                    <button
-                                      type="button"
-                                      className={styles.btnPrimary}
-                                      disabled={isSendingSetupDelivery}
-                                      aria-busy={isSendingSetupDelivery}
-                                      onClick={() =>
-                                        setPendingSetupDeliveryConfirm({
-                                          workspaceId: detailState.workspaceId,
-                                          enterpriseName:
-                                            detailState.detail?.enterpriseName ??
-                                            detailState.fallbackTitle,
-                                          admin,
-                                        })
-                                      }
-                                    >
-                                      <Send size={14} aria-hidden="true" />
-                                      <span>
-                                        {isSendingSetupDelivery
-                                          ? detailCopy.adminAccount.sendingBtn
-                                          : detailCopy.adminAccount.sendBtn}
-                                      </span>
-                                    </button>
+                                    {isEligibleForFirstDelivery && (
+                                      <button
+                                        type="button"
+                                        className={styles.btnPrimary}
+                                        disabled={isSendingSetupDelivery}
+                                        aria-busy={isSendingSetupDelivery}
+                                        onClick={() =>
+                                          setPendingSetupDeliveryConfirm({
+                                            mode: isRetryDeliveryPreferred
+                                              ? "retry_delivery"
+                                              : "first_delivery",
+                                            workspaceId: detailState.workspaceId,
+                                            enterpriseName:
+                                              detailState.detail?.enterpriseName ??
+                                              detailState.fallbackTitle,
+                                            admin,
+                                          })
+                                        }
+                                      >
+                                        <Send size={14} aria-hidden="true" />
+                                        <span>
+                                          {isSendingSetupDelivery
+                                            ? isRetryDeliveryPreferred
+                                              ? detailCopy.adminAccount
+                                                  .retryingDeliveryBtn
+                                              : detailCopy.adminAccount.sendingBtn
+                                            : isRetryDeliveryPreferred
+                                              ? detailCopy.adminAccount
+                                                  .retryDeliveryBtn
+                                              : detailCopy.adminAccount.sendBtn}
+                                        </span>
+                                      </button>
+                                    )}
+                                    {isEligibleForReissue && (
+                                      <button
+                                        type="button"
+                                        className={styles.btnSecondary}
+                                        disabled={isSendingSetupDelivery}
+                                        aria-busy={isSendingSetupDelivery}
+                                        onClick={() =>
+                                          setPendingSetupDeliveryConfirm({
+                                            mode: "reissue",
+                                            workspaceId: detailState.workspaceId,
+                                            enterpriseName:
+                                              detailState.detail?.enterpriseName ??
+                                              detailState.fallbackTitle,
+                                            admin,
+                                          })
+                                        }
+                                      >
+                                        <RefreshCw size={14} aria-hidden="true" />
+                                        <span>
+                                          {isSendingSetupDelivery
+                                            ? detailCopy.adminAccount.reissuingBtn
+                                            : detailCopy.adminAccount.reissueBtn}
+                                        </span>
+                                      </button>
+                                    )}
                                   </div>
                                 )}
                               </>
@@ -9079,55 +10307,95 @@ export function PlatformWorkspaceListView({
         className={`${styles.panel} ${styles.tablePanel}`}
         aria-busy={isLoading}
       >
-        {isAdminViewer && createdProvisioned && (
-          <div
-            className={styles.workspaceCreateSuccessStrip}
-            role="status"
-            aria-live="polite"
-          >
-            <div className={styles.workspaceBannerRow}>
-              <CheckCircle2 size={16} aria-hidden="true" />
-              <div className={styles.workspaceCreateSuccessBody}>
-                <strong>{copy.create.success.bannerTitle}</strong>
-                <p className={styles.workspaceCreateSuccessLine}>
-                  <span>{copy.create.success.enterpriseSummaryLabel} </span>
-                  <strong>{createdProvisioned.enterprise.enterpriseName}</strong>
-                  <span> (</span>
-                  <code className={styles.workspaceKeyCode}>
-                    {createdProvisioned.enterprise.workspaceKey}
-                  </code>
-                  <span>) · {copy.create.success.adminLoginSummaryLabel} </span>
-                  <code className={styles.workspaceKeyCode}>
-                    {createdProvisioned.administrator.loginName}
-                  </code>
-                  <span> · {copy.create.success.deliveryEmailSummaryLabel} </span>
-                  <span>{createdProvisioned.administrator.contactEmail}</span>
-                </p>
-                <p className={styles.workspaceCreateSuccessLine}>
-                  {copy.create.success.nextStepHint}
-                </p>
+        {isAdminViewer && createdProvisioned && (() => {
+          const createdLoginUrl = resolveWorkspaceLoginUrl(
+            createdProvisioned.enterprise.workspaceKey,
+          );
+          return (
+            <div
+              className={styles.workspaceCreateSuccessStrip}
+              role="status"
+              aria-live="polite"
+            >
+              <div className={styles.workspaceBannerRow}>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <div className={styles.workspaceCreateSuccessBody}>
+                  <strong>{copy.create.success.bannerTitle}</strong>
+                  <p className={styles.workspaceCreateSuccessLine}>
+                    <span>{copy.create.success.enterpriseSummaryLabel} </span>
+                    <strong>{createdProvisioned.enterprise.enterpriseName}</strong>
+                    <span> (</span>
+                    <code className={styles.workspaceKeyCode}>
+                      {createdProvisioned.enterprise.workspaceKey}
+                    </code>
+                    <span>) · {copy.create.success.adminLoginSummaryLabel} </span>
+                    <code className={styles.workspaceKeyCode}>
+                      {createdProvisioned.administrator.loginName}
+                    </code>
+                    <span> · {copy.create.success.deliveryEmailSummaryLabel} </span>
+                    <span>{createdProvisioned.administrator.contactEmail}</span>
+                  </p>
+                  <p className={styles.workspaceCreateSuccessLine}>
+                    <span>{copy.create.success.loginLinkLabel} </span>
+                    {createdLoginUrl ? (
+                      <code className={styles.workspaceKeyCode}>
+                        {createdLoginUrl}
+                      </code>
+                    ) : (
+                      <span>{copy.create.success.loginLinkUnavailable}</span>
+                    )}
+                  </p>
+                  {copyLoginLinkErrorTarget === "banner" && (
+                    <p className={styles.authFieldError} role="alert">
+                      {copy.create.success.copyLoginLinkError}
+                    </p>
+                  )}
+                  <p className={styles.workspaceCreateSuccessLine}>
+                    {copy.create.success.nextStepHint}
+                  </p>
+                </div>
+              </div>
+              <div className={styles.workspaceBannerActions}>
+                {createdLoginUrl && (
+                  <button
+                    type="button"
+                    className={styles.btnSecondary}
+                    onClick={() =>
+                      void handleCopyEnterpriseLoginLink(createdLoginUrl, "banner")
+                    }
+                  >
+                    {copiedLoginLinkTarget === "banner" ? (
+                      <Check size={14} aria-hidden="true" />
+                    ) : (
+                      <Copy size={14} aria-hidden="true" />
+                    )}
+                    <span>
+                      {copiedLoginLinkTarget === "banner"
+                        ? copy.create.success.copiedLoginLinkBtn
+                        : copy.create.success.copyLoginLinkBtn}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={() => handleOpenDetail(createdProvisioned.enterprise)}
+                >
+                  <Building2 size={14} aria-hidden="true" />
+                  <span>{copy.create.success.openDetailBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.button}
+                  aria-label={copy.create.success.dismissAria}
+                  onClick={() => setCreatedProvisioned(null)}
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
               </div>
             </div>
-            <div className={styles.workspaceBannerActions}>
-              <button
-                type="button"
-                className={styles.btnSecondary}
-                onClick={() => handleOpenDetail(createdProvisioned.enterprise)}
-              >
-                <Building2 size={14} aria-hidden="true" />
-                <span>{copy.create.success.openDetailBtn}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.button}
-                aria-label={copy.create.success.dismissAria}
-                onClick={() => setCreatedProvisioned(null)}
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         <div className={styles.workspaceDirectoryControls}>
           <form
@@ -9224,13 +10492,13 @@ export function PlatformWorkspaceListView({
                     <th scope="col">{copy.columns.workspaceKey}</th>
                     <th scope="col">{copy.columns.contact}</th>
                     <th scope="col">{copy.columns.updatedAt}</th>
-                    {isAdminViewer && <th scope="col">{copy.columns.actions}</th>}
+                    <th scope="col">{copy.columns.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div
                           className={styles.workspaceStateBox}
                           role="status"
@@ -9251,11 +10519,21 @@ export function PlatformWorkspaceListView({
                     items.map((item) => (
                       <tr key={item.id}>
                         <td className={styles.workspaceWrapCell}>
-                          {isAdminViewer ? <strong>{item.enterpriseName}</strong> : (
-                            <div className={styles.workspaceNameCellStack}>
-                              {renderDetailButton(item)}
-                              {renderDetailCue()}
-                            </div>
+                          {isAdminViewer ? (
+                            <strong>{item.enterpriseName}</strong>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.workspaceNameEnterpriseTrigger}
+                              aria-label={detailCopy.openAria.replace(
+                                "{name}",
+                                item.enterpriseName,
+                              )}
+                              aria-haspopup="dialog"
+                              onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
+                            >
+                              {item.enterpriseName}
+                            </button>
                           )}
                         </td>
                         <td className={styles.workspaceKeyCell}>
@@ -9273,13 +10551,13 @@ export function PlatformWorkspaceListView({
                             copy.emptyValue,
                           )}
                         </td>
-                        {isAdminViewer && <td>{renderDetailButton(item)}</td>}
+                        <td>{renderDetailButton(item)}</td>
                       </tr>
                     ))}
 
                   {!isLoading && items.length === 0 && effectiveSearch === "" && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {isAdminViewer
@@ -9298,7 +10576,7 @@ export function PlatformWorkspaceListView({
 
                   {!isLoading && items.length === 0 && effectiveSearch !== "" && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.noMatchesTitle}
@@ -9417,45 +10695,76 @@ export function PlatformWorkspaceListView({
         />
       )}
       {renderDetailModal()}
-      {isAdminViewer && detailState.open && pendingSetupDeliveryConfirm && (
-        <ActionConfirmDialog
-          open={true}
-          titleId="platform-workspace-setup-delivery-confirm-title"
-          descId="platform-workspace-setup-delivery-confirm-desc"
-          title={detailCopy.adminAccount.confirm.title}
-          prompt={detailCopy.adminAccount.confirm.prompt.replace(
-            "{enterprise}",
-            pendingSetupDeliveryConfirm.enterpriseName,
-          )}
-          changes={[
-            {
-              label: detailCopy.adminAccount.confirm.enterpriseLabel,
-              after: pendingSetupDeliveryConfirm.enterpriseName,
-            },
-            {
-              label: detailCopy.adminAccount.confirm.accountLabel,
-              after: pendingSetupDeliveryConfirm.admin.loginName,
-            },
-            {
-              label: detailCopy.adminAccount.confirm.recipientLabel,
-              after: pendingSetupDeliveryConfirm.admin.contactEmail,
-            },
-          ]}
-          cancelLabel={detailCopy.adminAccount.confirm.cancelBtn}
-          confirmLabel={detailCopy.adminAccount.confirm.confirmBtn}
-          confirmingLabel={detailCopy.adminAccount.sendingBtn}
-          isSubmitting={isSendingSetupDelivery}
-          tone="primary"
-          initialFocus="cancel"
-          icon={<Send size={15} aria-hidden="true" />}
-          onCancel={() => {
-            if (!isSendingSetupDeliveryRef.current) {
-              setPendingSetupDeliveryConfirm(null);
+      {detailState.open && pendingSetupDeliveryConfirm && (() => {
+        const confirmMode = pendingSetupDeliveryConfirm.mode;
+        const confirmTitle =
+          confirmMode === "reissue"
+            ? detailCopy.adminAccount.confirmReissue.title
+            : confirmMode === "retry_delivery"
+              ? detailCopy.adminAccount.confirmRetry.title
+              : detailCopy.adminAccount.confirm.title;
+        const confirmPrompt = (
+          confirmMode === "reissue"
+            ? detailCopy.adminAccount.confirmReissue.prompt
+            : confirmMode === "retry_delivery"
+              ? detailCopy.adminAccount.confirmRetry.prompt
+              : detailCopy.adminAccount.confirm.prompt
+        ).replace("{enterprise}", pendingSetupDeliveryConfirm.enterpriseName);
+        const confirmBtn =
+          confirmMode === "reissue"
+            ? detailCopy.adminAccount.confirmReissue.confirmBtn
+            : confirmMode === "retry_delivery"
+              ? detailCopy.adminAccount.confirmRetry.confirmBtn
+              : detailCopy.adminAccount.confirm.confirmBtn;
+        const confirmingBtn =
+          confirmMode === "reissue"
+            ? detailCopy.adminAccount.reissuingBtn
+            : confirmMode === "retry_delivery"
+              ? detailCopy.adminAccount.retryingDeliveryBtn
+              : detailCopy.adminAccount.sendingBtn;
+        return (
+          <ActionConfirmDialog
+            open={true}
+            titleId="platform-workspace-setup-delivery-confirm-title"
+            descId="platform-workspace-setup-delivery-confirm-desc"
+            title={confirmTitle}
+            prompt={confirmPrompt}
+            changes={[
+              {
+                label: detailCopy.adminAccount.confirm.enterpriseLabel,
+                after: pendingSetupDeliveryConfirm.enterpriseName,
+              },
+              {
+                label: detailCopy.adminAccount.confirm.accountLabel,
+                after: pendingSetupDeliveryConfirm.admin.loginName,
+              },
+              {
+                label: detailCopy.adminAccount.confirm.recipientLabel,
+                after: pendingSetupDeliveryConfirm.admin.contactEmail,
+              },
+            ]}
+            cancelLabel={detailCopy.adminAccount.confirm.cancelBtn}
+            confirmLabel={confirmBtn}
+            confirmingLabel={confirmingBtn}
+            isSubmitting={isSendingSetupDelivery}
+            tone="primary"
+            initialFocus="cancel"
+            icon={
+              confirmMode === "reissue" ? (
+                <RefreshCw size={15} aria-hidden="true" />
+              ) : (
+                <Send size={15} aria-hidden="true" />
+              )
             }
-          }}
-          onConfirm={() => void handleConfirmSetupDelivery()}
-        />
-      )}
+            onCancel={() => {
+              if (!isSendingSetupDeliveryRef.current) {
+                setPendingSetupDeliveryConfirm(null);
+              }
+            }}
+            onConfirm={() => void handleConfirmSetupDelivery()}
+          />
+        );
+      })()}
       {isAdminViewer && detailState.open && pendingEditConfirm && (
         <ActionConfirmDialog
           open={true}
