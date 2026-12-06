@@ -9,10 +9,12 @@ import com.fraudguard.auth.dto.response.Role;
 import com.fraudguard.auth.entity.Account;
 import com.fraudguard.auth.repository.AccountRepository;
 import com.fraudguard.integration.ai.service.AiClassifier;
+import com.fraudguard.integration.ai.service.impl.HttpAiClassifier;
 import com.fraudguard.integration.email.service.SetupMailSender;
 import com.fraudguard.investigation.dto.request.CaseRequests.Conclusion;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 
 import java.net.URI;
+import java.nio.file.*;
 import java.net.http.*;
 import java.time.*;
 import java.util.*;
@@ -234,7 +237,68 @@ class BusinessJourneyIT {
         submit("free-3", time, "100", 401);
     }
 
+    @Test
+    @EnabledIfEnvironmentVariable(named = "FG_POWER_AI_SMOKE", matches = "true")
+    void electricityCsvUsesRealCheckpointThenAdminDisablesAndRecovers() throws Exception {
+        var provider = new HttpAiClassifier(json, true, System.getenv("FG_POWER_AI_URL"),
+                System.getenv("FG_POWER_AI_TOKEN"), 3000);
+        when(ai.connection()).thenAnswer(i -> provider.connection());
+        when(ai.classify(any())).thenAnswer(i -> provider.classify(i.getArgument(0)));
+        assertThat(provider.connection().available()).isTrue();
+        onboard(true, true);
+        String path = "/platform/ai-connection";
+        var current = api("GET", path, admin, null, 200);
+        api("PUT", path, admin, Map.of("enabled", true, "version", current.path("version").asLong()), 200);
+        var first = api("POST", "/imports/csv", operator,
+                Map.of("csv", powerCsv("real-ai"), "idColumn", "reading_id", "timeColumn", "occurred_at"), 200);
+        assertThat(first.path("accepted").asInt()).isEqualTo(2);
+        var txs = api("GET", "/transactions", operator, null, 200).path("items");
+        Set<String> outcomes = new HashSet<>();
+        for (var tx : txs) {
+            var detail = api("GET", "/transactions/" + tx.path("id").asText(), operator, null, 200);
+            assertThat(detail.path("attempts").get(0).path("source").asText()).isEqualTo("AI");
+            outcomes.add(detail.path("attempts").get(0).path("outcome").asText());
+        }
+        assertThat(outcomes).containsExactlyInAnyOrder("NORMAL", "ABNORMAL");
+        current = api("GET", path, admin, null, 200);
+        var disabled = api("PUT", path, admin,
+                Map.of("enabled", false, "version", current.path("version").asLong()), 200);
+        try {
+            clearInvocations(ai);
+            var second = api("POST", "/imports/csv", operator,
+                    Map.of("csv", powerCsv("real-fallback"), "idColumn", "reading_id", "timeColumn", "occurred_at"), 200);
+            assertThat(second.path("accepted").asInt()).isEqualTo(2);
+            String id = second.path("rows").get(1).path("transactionId").asText();
+            var detail = api("GET", "/transactions/" + id, operator, null, 200);
+            assertThat(detail.path("attempts").get(0).path("source").asText()).isEqualTo("RULE_FALLBACK");
+            api("POST", "/transactions/" + id + "/recover-ai", operator, Map.of(), 503);
+            verify(ai, never()).classify(any());
+            api("PUT", path, admin, Map.of("enabled", true, "version", disabled.path("version").asLong()), 200);
+            for (int i = 0; i < 2; i++) api("POST", "/transactions/" + id + "/recover-ai", operator, Map.of(), 200);
+            detail = api("GET", "/transactions/" + id, operator, null, 200);
+            assertThat(detail.path("attempts").size()).isEqualTo(2);
+            assertThat(detail.path("attempts").get(1).path("source").asText()).isEqualTo("AI");
+            assertThat(detail.path("attempts").get(1).path("modelVersion").asText()).startsWith("pd-btcn-");
+        } finally {
+            current = api("GET", path, admin, null, 200);
+            api("PUT", path, admin, Map.of("enabled", true, "version", current.path("version").asLong()), 200);
+        }
+    }
+
+    private String powerCsv(String prefix) {
+        String time = Instant.now().toString();
+        String result = "reading_id,occurred_at,power_demand,power_window,power_index\n";
+        for (int value : List.of(1000, 3000))
+            result += prefix + "-" + value + "," + time + "," + value + ",\""
+                    + Collections.nCopies(16, value) + "\",15\n";
+        return result;
+    }
+
     private void onboard(boolean subscription) throws Exception {
+        onboard(subscription, false);
+    }
+
+    private void onboard(boolean subscription, boolean power) throws Exception {
         String workspaceKey = "journey-" + UUID.randomUUID();
         var created =
                 api(
@@ -290,6 +354,7 @@ class BusinessJourneyIT {
  "csvMapping":[{"target":"amount","source":"Total","transform":"DECIMAL"},{"target":"contact","source":"Contact","transform":"TRIM"}],
  "rules":[{"id":"large","name":"Large payment","description":"Review amount","enabled":true,"logic":"AND","conditions":[{"field":"amount","operator":"GTE","value":800000}]}]}
 """);
+        if (power) definition = json.readTree(Files.readString(Path.of("../ai-service/power-configuration.json")));
         api(
                 "PUT",
                 workspace + "/configuration/draft",
@@ -307,7 +372,10 @@ class BusinessJourneyIT {
                                 "channel",
                                 "JSON",
                                 "rows",
-                                List.of(Map.of("total", "100"), Map.of("total", "800000")),
+                                power ? List.of(
+                                        Map.of("power_demand", 1000, "power_index", 15, "power_window", Collections.nCopies(16, 1000).toString()),
+                                        Map.of("power_demand", 3000, "power_index", 15, "power_window", Collections.nCopies(16, 3000).toString()))
+                                      : List.of(Map.of("total", "100"), Map.of("total", "800000")),
                                 "expected",
                                 List.of("NORMAL", "ABNORMAL")),
                         200);
@@ -322,7 +390,7 @@ class BusinessJourneyIT {
                                 "channel",
                                 "CSV",
                                 "csv",
-                                "Total,Contact\n100,\n800000,\n",
+                                power ? powerCsv("configuration-sample") : "Total,Contact\n100,\n800000,\n",
                                 "expected",
                                 List.of("NORMAL", "ABNORMAL")),
                         200);

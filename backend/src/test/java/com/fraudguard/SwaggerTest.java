@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.detection.service.AiConnectionService aiConnectionService;
     @MockBean com.fraudguard.notification.service.EmailDeliveryService emailDeliveryService;
     @MockBean com.fraudguard.reporting.service.PlatformMonitoringService platformMonitoringService;
     @MockBean com.fraudguard.configuration.service.RuleLibraryService ruleLibraryService;

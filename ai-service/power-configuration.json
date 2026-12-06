@@ -1,0 +1,23 @@
+{
+  "fields": [
+    {"name": "power_demand", "type": "NUMBER", "required": true, "sensitive": false, "description": "Power Demand reading in the source dataset scale; unit not supplied"},
+    {"name": "power_window", "type": "STRING", "required": true, "sensitive": true, "description": "JSON text containing exactly 16 consecutive source readings for reproducible AI inference"},
+    {"name": "power_index", "type": "NUMBER", "required": true, "sensitive": false, "description": "Position of this reading within its window, 0-15"}
+  ],
+  "jsonMapping": [
+    {"target": "power_demand", "source": "/power_demand", "transform": "DECIMAL"},
+    {"target": "power_window", "source": "/power_window", "transform": "IDENTITY"},
+    {"target": "power_index", "source": "/power_index", "transform": "DECIMAL"}
+  ],
+  "csvMapping": [
+    {"target": "power_demand", "source": "power_demand", "transform": "DECIMAL"},
+    {"target": "power_window", "source": "power_window", "transform": "IDENTITY"},
+    {"target": "power_index", "source": "power_index", "transform": "DECIMAL"}
+  ],
+  "rules": [
+    {"id": "power-envelope", "name": "Power reading outside demo operating range", "description": "Illustrative demo limits, not a validated electricity safety policy or the AI threshold", "enabled": true, "logic": "OR", "conditions": [
+      {"field": "power_demand", "operator": "LT", "value": 900},
+      {"field": "power_demand", "operator": "GT", "value": 1700}
+    ]}
+  ]
+}

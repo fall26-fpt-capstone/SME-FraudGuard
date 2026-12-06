@@ -52,6 +52,7 @@ import java.util.concurrent.*;
 @ActiveProfiles("test")
 @Testcontainers(disabledWithoutDocker = true)
 class OperationalWorkflowIT {
+    @Autowired com.fraudguard.detection.repository.AiConnectionEventRepository aiConnectionEvents;
     private static final String PASSWORD = "Synthetic-operational-password-123";
     private static final String HASH = new BCryptPasswordEncoder(4).encode(PASSWORD);
 
@@ -1488,6 +1489,64 @@ class OperationalWorkflowIT {
                                         .header("Authorization", "Bearer " + operator))
                         .andExpect(status().isOk())
                         .andReturn());
+    }
+
+    @Test
+    void adminSwitchPersistsAndRoutesSubscriptionThroughFallbackAndRecovery() throws Exception {
+        active(true);
+        String path = "/api/v1/platform/ai-connection";
+        when(ai.connection()).thenReturn(new AiClassifier.Connection(true, true, "synthetic-switch-v1"));
+        when(ai.classify(any())).thenReturn(Optional.of(new AiClassifier.Result(true, "synthetic-switch-v1")));
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        for (String forbidden : List.of(staff, sme, operator, investigator)) {
+            mvc.perform(get(path).header("Authorization", "Bearer " + forbidden))
+                    .andExpect(status().isForbidden());
+            call(put(path), forbidden, Map.of("enabled", false, "version", 0))
+                    .andExpect(status().isForbidden());
+        }
+        var initial = body(mvc.perform(get(path).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("READY")).andReturn());
+        long auditBefore = aiConnectionEvents.count();
+        call(put(path), admin, Map.of("enabled", true, "version", initial.path("version").asLong()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(initial.path("version").asLong()));
+        assertThat(aiConnectionEvents.count()).isEqualTo(auditBefore);
+        for (var invalid : List.of(Map.of("enabled", "false", "version", 0),
+                Map.of("enabled", false, "version", 0.5), Map.of("enabled", false, "version", -1),
+                Map.of("enabled", false, "version", 0, "url", "http://example.test")))
+            call(put(path), admin, invalid).andExpect(status().isBadRequest());
+        String key = issue();
+        submit(key, submission("switch-ai", "900000", "secret"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.detection.source").value("AI"));
+        var disabled = body(call(put(path), admin,
+                Map.of("enabled", false, "version", initial.path("version").asLong()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("DISABLED")).andReturn());
+        try {
+            call(put(path), admin, Map.of("enabled", true, "version", initial.path("version").asLong()))
+                    .andExpect(status().isConflict());
+            call(put(path), admin, Map.of("enabled", true)).andExpect(status().isBadRequest());
+            clearInvocations(ai);
+            var fallback = body(submit(key, submission("switch-fallback", "900000", "secret"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.detection.source").value("RULE_FALLBACK"))
+                    .andReturn());
+            String id = fallback.path("id").asText();
+            call(post("/api/v1/transactions/" + id + "/recover-ai"), operator, Map.of())
+                    .andExpect(status().isServiceUnavailable());
+            verify(ai, never()).classify(any());
+            var enabled = body(call(put(path), admin,
+                    Map.of("enabled", true, "version", disabled.path("version").asLong()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("READY")).andReturn());
+            assertThat(enabled.path("version").asLong()).isGreaterThan(disabled.path("version").asLong());
+            assertThat(aiConnectionEvents.count()).isEqualTo(auditBefore + 2);
+            for (int i = 0; i < 2; i++)
+                call(post("/api/v1/transactions/" + id + "/recover-ai"), operator, Map.of())
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.detection.source").value("AI"));
+            mvc.perform(get("/api/v1/transactions/" + id).header("Authorization", "Bearer " + operator))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.attempts.length()").value(2));
+        } finally {
+            var current = body(mvc.perform(get(path).header("Authorization", "Bearer " + admin)).andReturn());
+            call(put(path), admin, Map.of("enabled", true, "version", current.path("version").asLong()))
+                    .andExpect(status().isOk());
+        }
     }
 
     private void active(boolean subscription) throws Exception {

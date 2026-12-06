@@ -1,0 +1,11 @@
+{
+  "model_version": "pd-btcn-eec9038ff3e9-v1",
+  "checkpoint_sha256": "eec9038ff3e945a9f839ba01267e59ec4c9c84ac348e2effd7c63ce6a45c6927",
+  "train_min": 699.0,
+  "train_max": 2020.0,
+  "threshold": 0.421,
+  "window_size": 16,
+  "normalization": "train-min-max-float32",
+  "mask": "full-window-zero",
+  "upstream_revision": "d80a2ff5b2b1b07b39958d1a0e3179a804144d2b"
+}
