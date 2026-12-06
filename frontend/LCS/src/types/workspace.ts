@@ -219,3 +219,30 @@ export type WorkspaceCreateConflictReason =
   | "ADMIN_LOGIN_CONFLICT"
   | "ENTERPRISE_NAME_CONFLICT"
   | "GENERIC_CONFLICT";
+
+export type WorkspacePersonnelRole =
+  | "SME_ADMIN"
+  | "OPERATOR"
+  | "INVESTIGATOR";
+
+export interface WorkspacePersonnelItem {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly loginName: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly role: WorkspacePersonnelRole;
+  readonly enabled: boolean;
+  readonly setupPending: boolean;
+  readonly deliveryStatus: string;
+  readonly setupExpiresAt: string | null;
+  readonly version: number;
+}
+
+export interface WorkspacePersonnelListResponse {
+  readonly items: readonly WorkspacePersonnelItem[];
+}
+
+export interface WorkspaceSetupDeliveryPayload {
+  readonly version: number;
+}

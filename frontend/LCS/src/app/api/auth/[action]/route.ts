@@ -8,6 +8,15 @@ function toNextResponse(result: {
   readonly body: Record<string, unknown>;
   readonly setCookie?: string;
 }): NextResponse {
+  if (result.status === 204) {
+    return new NextResponse(null, {
+      status: 204,
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        Pragma: "no-cache",
+      },
+    });
+  }
   const response = NextResponse.json(result.body, {
     status: result.status,
     headers: {

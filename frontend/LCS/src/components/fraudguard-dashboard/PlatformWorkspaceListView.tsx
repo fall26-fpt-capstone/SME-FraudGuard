@@ -17,7 +17,9 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldAlert,
+  ShieldCheck,
   User,
   UserMinus,
   UserPlus,
@@ -55,7 +57,9 @@ import type {
   WorkspaceStaffAssignmentResult,
   WorkspaceStaffAssignmentsQuery,
   WorkspaceCreatePayload,
+  WorkspacePersonnelItem,
   WorkspaceProvisionedResponse,
+  WorkspaceSetupDeliveryPayload,
   WorkspaceSubdomainCheckResult,
 } from "@/types/workspace";
 import {
@@ -75,10 +79,12 @@ import {
   classifyWorkspaceConflict,
   classifyWorkspaceSpecificationNotFound,
   createWorkspaceSpecification,
+  deliverWorkspacePersonnelSetup,
   fetchWorkspaceDetail,
   fetchWorkspaceEligibleStaff,
   fetchWorkspaceHistory,
   fetchWorkspacePage,
+  fetchWorkspacePersonnel,
   fetchWorkspaceSpecification,
   fetchWorkspaceSpecificationHistory,
   fetchWorkspaceStaffAssignments,
@@ -169,6 +175,16 @@ export interface PlatformWorkspaceListViewProps {
     workspaceKey: string,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceSubdomainCheckResult>;
+  readonly loadPersonnel?: (
+    workspaceId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<readonly WorkspacePersonnelItem[]>;
+  readonly sendSetupDelivery?: (
+    workspaceId: string,
+    memberId: string,
+    payload: WorkspaceSetupDeliveryPayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspacePersonnelItem>;
   readonly searchDebounceMs?: number;
 }
 
@@ -751,6 +767,8 @@ export function PlatformWorkspaceListView({
   provisionWorkspace = createWorkspace,
   suggestSubdomain = fetchWorkspaceSubdomainSuggestion,
   checkSubdomainAvailability = fetchWorkspaceSubdomainAvailability,
+  loadPersonnel = fetchWorkspacePersonnel,
+  sendSetupDelivery = deliverWorkspacePersonnelSetup,
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
@@ -805,6 +823,24 @@ export function PlatformWorkspaceListView({
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createdProvisioned, setCreatedProvisioned] =
     useState<WorkspaceProvisionedResponse | null>(null);
+  const [adminAccountState, setAdminAccountState] = useState<{
+    readonly status: "idle" | "loading" | "ready" | "error";
+    readonly admin: WorkspacePersonnelItem | null;
+  }>({ status: "idle", admin: null });
+  const [setupDeliveryBanner, setSetupDeliveryBanner] = useState<{
+    readonly kind: "success" | "error" | "info";
+    readonly message: string;
+  } | null>(null);
+  const [isSendingSetupDelivery, setIsSendingSetupDelivery] = useState(false);
+  const [pendingSetupDeliveryConfirm, setPendingSetupDeliveryConfirm] = useState<{
+    readonly workspaceId: string;
+    readonly enterpriseName: string;
+    readonly admin: WorkspacePersonnelItem;
+  } | null>(null);
+  const adminAccountAbortRef = useRef<AbortController | null>(null);
+  const adminAccountRequestSeqRef = useRef(0);
+  const setupDeliveryAbortRef = useRef<AbortController | null>(null);
+  const isSendingSetupDeliveryRef = useRef(false);
   const [pendingEditConfirm, setPendingEditConfirm] = useState<{
     readonly workspaceId: string;
     readonly enterpriseName: string;
@@ -988,12 +1024,15 @@ export function PlatformWorkspaceListView({
     assignStaff,
     removeStaff,
     saveMetadata,
+    loadPersonnel,
+    sendSetupDelivery,
     onSessionExpired,
     onUnauthenticated,
     searchTooLongError: copy.states.searchTooLongError,
     editCopy,
     staffCopy,
     specificationCopy,
+    adminAccountCopy: detailCopy.adminAccount,
   });
   latestHandlersRef.current = {
     loadPage,
@@ -1008,12 +1047,15 @@ export function PlatformWorkspaceListView({
     assignStaff,
     removeStaff,
     saveMetadata,
+    loadPersonnel,
+    sendSetupDelivery,
     onSessionExpired,
     onUnauthenticated,
     searchTooLongError: copy.states.searchTooLongError,
     editCopy,
     staffCopy,
     specificationCopy,
+    adminAccountCopy: detailCopy.adminAccount,
   };
 
   const clearPendingEligibleDebounce = useCallback(() => {
@@ -1048,6 +1090,16 @@ export function PlatformWorkspaceListView({
     specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
+    adminAccountAbortRef.current?.abort();
+    adminAccountAbortRef.current = null;
+    adminAccountRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setSetupDeliveryBanner(null);
+    setAdminAccountState({ status: "idle", admin: null });
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -1312,6 +1364,154 @@ export function PlatformWorkspaceListView({
     [],
   );
 
+  const selectPrimarySmeAdmin = (
+    items: readonly WorkspacePersonnelItem[],
+    workspaceId: string,
+  ): WorkspacePersonnelItem | null => {
+    const normalizedId = workspaceId.toLowerCase();
+    const candidates = items.filter(
+      (item) =>
+        item.role === "SME_ADMIN" &&
+        item.workspaceId.toLowerCase() === normalizedId,
+    );
+    if (candidates.length === 0) {
+      return null;
+    }
+    return candidates.find((item) => item.enabled) ?? candidates[0];
+  };
+
+  const loadAdminAccount = useCallback(
+    async (workspaceId: string) => {
+      if (!isAdminViewer) {
+        return;
+      }
+      adminAccountAbortRef.current?.abort();
+      const controller = new AbortController();
+      adminAccountAbortRef.current = controller;
+      const reqId = adminAccountRequestSeqRef.current + 1;
+      adminAccountRequestSeqRef.current = reqId;
+      setAdminAccountState({ status: "loading", admin: null });
+
+      try {
+        const items = await latestHandlersRef.current.loadPersonnel(workspaceId, {
+          signal: controller.signal,
+        });
+        if (
+          adminAccountRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        setAdminAccountState({
+          status: "ready",
+          admin: selectPrimarySmeAdmin(items, workspaceId),
+        });
+      } catch (err) {
+        if (
+          isAbortError(err) ||
+          adminAccountRequestSeqRef.current !== reqId ||
+          controller.signal.aborted ||
+          openWorkspaceIdRef.current !== workspaceId
+        ) {
+          return;
+        }
+        if (isWorkspaceError(err)) {
+          if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+            triggerAuthRedirect(err.code);
+            return;
+          }
+        }
+        setAdminAccountState({ status: "error", admin: null });
+      }
+    },
+    [isAdminViewer, triggerAuthRedirect],
+  );
+
+  const handleConfirmSetupDelivery = async () => {
+    const pending = pendingSetupDeliveryConfirm;
+    if (!pending || isSendingSetupDeliveryRef.current) {
+      return;
+    }
+    const controller = new AbortController();
+    setupDeliveryAbortRef.current = controller;
+    isSendingSetupDeliveryRef.current = true;
+    setIsSendingSetupDelivery(true);
+    setSetupDeliveryBanner(null);
+
+    try {
+      const updated = await latestHandlersRef.current.sendSetupDelivery(
+        pending.workspaceId,
+        pending.admin.id,
+        { version: pending.admin.version },
+        { signal: controller.signal },
+      );
+      if (
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== pending.workspaceId
+      ) {
+        return;
+      }
+      isSendingSetupDeliveryRef.current = false;
+      setIsSendingSetupDelivery(false);
+      setPendingSetupDeliveryConfirm(null);
+      setAdminAccountState({ status: "ready", admin: updated });
+      setSetupDeliveryBanner({
+        kind: "success",
+        message: latestHandlersRef.current.adminAccountCopy.sentNotice.replace(
+          "{email}",
+          updated.contactEmail,
+        ),
+      });
+    } catch (err) {
+      if (
+        isAbortError(err) ||
+        controller.signal.aborted ||
+        openWorkspaceIdRef.current !== pending.workspaceId
+      ) {
+        return;
+      }
+      isSendingSetupDeliveryRef.current = false;
+      setIsSendingSetupDelivery(false);
+      setPendingSetupDeliveryConfirm(null);
+
+      const errs = latestHandlersRef.current.adminAccountCopy;
+      if (isWorkspaceError(err)) {
+        if (err.code === "SESSION_EXPIRED" || err.code === "UNAUTHENTICATED") {
+          triggerAuthRedirect(err.code);
+          return;
+        }
+        if (err.code === "FORBIDDEN" || err.status === 403) {
+          setSetupDeliveryBanner({ kind: "error", message: errs.forbidden });
+          return;
+        }
+        if (err.code === "NOT_FOUND" || err.status === 404) {
+          setSetupDeliveryBanner({ kind: "error", message: errs.notFound });
+          return;
+        }
+        if (err.code === "CONFLICT" || err.status === 409) {
+          setSetupDeliveryBanner({
+            kind: "info",
+            message: errs.conflictReloaded,
+          });
+          void loadAdminAccount(pending.workspaceId);
+          return;
+        }
+        if (err.code === "BACKEND_UNAVAILABLE" || err.status === 503) {
+          setSetupDeliveryBanner({
+            kind: "error",
+            message: errs.deliveryUnavailable,
+          });
+          return;
+        }
+      }
+      setSetupDeliveryBanner({
+        kind: "error",
+        message: errs.deliveryUnavailable,
+      });
+    }
+  };
+
   const executeDetailLoad = useCallback(
     async (workspaceId: string, fallbackTitle: string) => {
       detailAbortRef.current?.abort();
@@ -1341,6 +1541,7 @@ export function PlatformWorkspaceListView({
           return;
         }
         commitCompleteWorkspaceDetail(workspaceId, detail);
+        void loadAdminAccount(workspaceId);
       } catch (err) {
         if (
           isAbortError(err) ||
@@ -1693,6 +1894,16 @@ export function PlatformWorkspaceListView({
     specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
+    adminAccountAbortRef.current?.abort();
+    adminAccountAbortRef.current = null;
+    adminAccountRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setSetupDeliveryBanner(null);
+    setAdminAccountState({ status: "idle", admin: null });
     specEditorRef.current = null;
     setSpecEditorState(null);
     setIsCheckingSpecCreateAccess(false);
@@ -2903,6 +3114,16 @@ export function PlatformWorkspaceListView({
     specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
+    adminAccountAbortRef.current?.abort();
+    adminAccountAbortRef.current = null;
+    adminAccountRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setSetupDeliveryBanner(null);
+    setAdminAccountState({ status: "idle", admin: null });
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -2945,6 +3166,16 @@ export function PlatformWorkspaceListView({
     specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
+    adminAccountAbortRef.current?.abort();
+    adminAccountAbortRef.current = null;
+    adminAccountRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setSetupDeliveryBanner(null);
+    setAdminAccountState({ status: "idle", admin: null });
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
     historyRequestSeqRef.current += 1;
@@ -3372,6 +3603,16 @@ export function PlatformWorkspaceListView({
     specHistoryRequestSeqRef.current += 1;
     isSavingSpecRef.current = false;
     isCheckingSpecStatusRef.current = false;
+    adminAccountAbortRef.current?.abort();
+    adminAccountAbortRef.current = null;
+    adminAccountRequestSeqRef.current += 1;
+    setupDeliveryAbortRef.current?.abort();
+    setupDeliveryAbortRef.current = null;
+    isSendingSetupDeliveryRef.current = false;
+    setIsSendingSetupDelivery(false);
+    setPendingSetupDeliveryConfirm(null);
+    setSetupDeliveryBanner(null);
+    setAdminAccountState({ status: "idle", admin: null });
     removeAbortRef.current?.abort();
     removeAbortRef.current = null;
     removeRequestSeqRef.current += 1;
@@ -8544,6 +8785,159 @@ export function PlatformWorkspaceListView({
                       </dl>
                     </section>
 
+                    {isAdminViewer && (
+                      <section className={styles.onboardingFormSection}>
+                        <div className={styles.workspaceStaffSectionHeader}>
+                          <h3 className={styles.onboardingFormSectionTitle}>
+                            <ShieldCheck
+                              size={15}
+                              style={{ color: "var(--security-blue)" }}
+                              aria-hidden="true"
+                            />
+                            <span>{detailCopy.groups.adminAccount}</span>
+                          </h3>
+                          {adminAccountState.status === "error" && (
+                            <button
+                              type="button"
+                              className={styles.btnSecondary}
+                              onClick={() =>
+                                void loadAdminAccount(detailState.workspaceId)
+                              }
+                            >
+                              <RefreshCw size={14} aria-hidden="true" />
+                              <span>{detailCopy.adminAccount.retryBtn}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {setupDeliveryBanner && (
+                          <div
+                            className={
+                              setupDeliveryBanner.kind === "success"
+                                ? styles.workspaceNoticeBanner
+                                : styles.workspaceEditErrorBanner
+                            }
+                            role={
+                              setupDeliveryBanner.kind === "error"
+                                ? "alert"
+                                : "status"
+                            }
+                          >
+                            <div className={styles.workspaceBannerRow}>
+                              {setupDeliveryBanner.kind === "success" ? (
+                                <CheckCircle2 size={16} aria-hidden="true" />
+                              ) : (
+                                <AlertCircle size={16} aria-hidden="true" />
+                              )}
+                              <span>{setupDeliveryBanner.message}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {adminAccountState.status === "loading" && (
+                          <p className={styles.onboardingFormHint} role="status">
+                            {detailCopy.adminAccount.loading}
+                          </p>
+                        )}
+
+                        {adminAccountState.status === "error" && (
+                          <p className={styles.authFieldError} role="alert">
+                            {detailCopy.adminAccount.error}
+                          </p>
+                        )}
+
+                        {adminAccountState.status === "ready" &&
+                          !adminAccountState.admin && (
+                            <p className={styles.onboardingFormHint}>
+                              {detailCopy.adminAccount.empty}
+                            </p>
+                          )}
+
+                        {adminAccountState.status === "ready" &&
+                          adminAccountState.admin && (() => {
+                            const admin = adminAccountState.admin;
+                            const isEligibleForFirstDelivery =
+                              admin.enabled &&
+                              admin.setupPending &&
+                              admin.deliveryStatus === "PENDING";
+                            const statusText = !admin.enabled
+                              ? detailCopy.adminAccount.statuses.locked
+                              : !admin.setupPending
+                                ? detailCopy.adminAccount.statuses.completed
+                                : admin.deliveryStatus === "SENT"
+                                  ? detailCopy.adminAccount.statuses.sent
+                                  : detailCopy.adminAccount.statuses.pending;
+                            return (
+                              <>
+                                <dl
+                                  className={`${styles.onboardingInfoList} ${styles.workspaceDetailInfoList}`}
+                                >
+                                  <dt>{detailCopy.adminAccount.displayNameLabel}</dt>
+                                  <dd>{admin.displayName}</dd>
+
+                                  <dt>{detailCopy.adminAccount.loginNameLabel}</dt>
+                                  <dd>
+                                    <code className={styles.workspaceKeyCode}>
+                                      {admin.loginName}
+                                    </code>
+                                  </dd>
+
+                                  <dt>
+                                    {detailCopy.adminAccount.deliveryEmailLabel}
+                                  </dt>
+                                  <dd>{admin.contactEmail}</dd>
+
+                                  <dt>{detailCopy.adminAccount.statusLabel}</dt>
+                                  <dd>{statusText}</dd>
+
+                                  {admin.setupExpiresAt && (
+                                    <>
+                                      <dt>
+                                        {detailCopy.adminAccount.expiresAtLabel}
+                                      </dt>
+                                      <dd className={styles.workspaceTimestampValue}>
+                                        {formatWorkspaceTimestamp(
+                                          admin.setupExpiresAt,
+                                          language,
+                                          copy.emptyValue,
+                                        )}
+                                      </dd>
+                                    </>
+                                  )}
+                                </dl>
+
+                                {isEligibleForFirstDelivery && (
+                                  <div className={styles.workspaceBannerActions}>
+                                    <button
+                                      type="button"
+                                      className={styles.btnPrimary}
+                                      disabled={isSendingSetupDelivery}
+                                      aria-busy={isSendingSetupDelivery}
+                                      onClick={() =>
+                                        setPendingSetupDeliveryConfirm({
+                                          workspaceId: detailState.workspaceId,
+                                          enterpriseName:
+                                            detailState.detail?.enterpriseName ??
+                                            detailState.fallbackTitle,
+                                          admin,
+                                        })
+                                      }
+                                    >
+                                      <Send size={14} aria-hidden="true" />
+                                      <span>
+                                        {isSendingSetupDelivery
+                                          ? detailCopy.adminAccount.sendingBtn
+                                          : detailCopy.adminAccount.sendBtn}
+                                      </span>
+                                    </button>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
+                      </section>
+                    )}
+
                     <section className={styles.onboardingFormSection}>
                       <h3 className={styles.onboardingFormSectionTitle}>
                         <Clock
@@ -9023,6 +9417,45 @@ export function PlatformWorkspaceListView({
         />
       )}
       {renderDetailModal()}
+      {isAdminViewer && detailState.open && pendingSetupDeliveryConfirm && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="platform-workspace-setup-delivery-confirm-title"
+          descId="platform-workspace-setup-delivery-confirm-desc"
+          title={detailCopy.adminAccount.confirm.title}
+          prompt={detailCopy.adminAccount.confirm.prompt.replace(
+            "{enterprise}",
+            pendingSetupDeliveryConfirm.enterpriseName,
+          )}
+          changes={[
+            {
+              label: detailCopy.adminAccount.confirm.enterpriseLabel,
+              after: pendingSetupDeliveryConfirm.enterpriseName,
+            },
+            {
+              label: detailCopy.adminAccount.confirm.accountLabel,
+              after: pendingSetupDeliveryConfirm.admin.loginName,
+            },
+            {
+              label: detailCopy.adminAccount.confirm.recipientLabel,
+              after: pendingSetupDeliveryConfirm.admin.contactEmail,
+            },
+          ]}
+          cancelLabel={detailCopy.adminAccount.confirm.cancelBtn}
+          confirmLabel={detailCopy.adminAccount.confirm.confirmBtn}
+          confirmingLabel={detailCopy.adminAccount.sendingBtn}
+          isSubmitting={isSendingSetupDelivery}
+          tone="primary"
+          initialFocus="cancel"
+          icon={<Send size={15} aria-hidden="true" />}
+          onCancel={() => {
+            if (!isSendingSetupDeliveryRef.current) {
+              setPendingSetupDeliveryConfirm(null);
+            }
+          }}
+          onConfirm={() => void handleConfirmSetupDelivery()}
+        />
+      )}
       {isAdminViewer && detailState.open && pendingEditConfirm && (
         <ActionConfirmDialog
           open={true}
