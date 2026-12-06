@@ -29,6 +29,7 @@ const UPSTREAM_PATHS = {
   profile: "/api/v1/auth/profile",
   "initial-password": "/api/v1/auth/initial-password",
   password: "/api/v1/auth/password",
+  setup: "/api/v1/auth/setup",
   logout: "/api/v1/auth/logout",
 } as const;
 
@@ -464,6 +465,98 @@ export async function handleAuthBridgeRequest(
   const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
   if (!csrfCheck.ok) {
     return errorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+    if (action === "setup") {
+    const contentType = headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return errorResult(400, "VALIDATION_ERROR", "JSON request body is required.");
+    }
+
+    let parsedBody: Record<string, unknown>;
+    try {
+      const rawText = await readBodyText();
+      const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+        return errorResult(400, "VALIDATION_ERROR", "Invalid JSON payload.");
+      }
+      parsedBody = candidate as Record<string, unknown>;
+    } catch {
+      return errorResult(400, "VALIDATION_ERROR", "Malformed JSON payload.");
+    }
+
+    const allowedSetupKeys = new Set(["token", "password", "confirmation"]);
+    for (const key of Object.keys(parsedBody)) {
+      if (!allowedSetupKeys.has(key)) {
+        return errorResult(400, "VALIDATION_ERROR", "UNKNOWN_SETUP_PROPERTY");
+      }
+    }
+
+    const tokenVal = typeof parsedBody.token === "string" ? parsedBody.token : "";
+    const passwordVal =
+      typeof parsedBody.password === "string" ? parsedBody.password : "";
+    const confirmationVal =
+      typeof parsedBody.confirmation === "string" ? parsedBody.confirmation : "";
+
+    if (!/^[A-Za-z0-9_-]{43}$/.test(tokenVal)) {
+      return errorResult(400, "VALIDATION_ERROR", "INVALID_SETUP_TOKEN");
+    }
+    if (
+      !passwordVal.trim() ||
+      passwordVal.length < 12 ||
+      new TextEncoder().encode(passwordVal).length > 72 ||
+      passwordVal !== confirmationVal
+    ) {
+      return errorResult(400, "VALIDATION_ERROR", "INVALID_SETUP_PASSWORD");
+    }
+
+    let baseUrl: string;
+    try {
+      baseUrl = resolveBackendBaseUrl(env);
+    } catch (err) {
+      if (err instanceof AuthServiceError) {
+        return errorResult(err.status, err.code, err.detail);
+      }
+      return errorResult(503, "BACKEND_UNAVAILABLE");
+    }
+
+    let upstreamRes: Response;
+    try {
+      upstreamRes = await callUpstream(
+        baseUrl,
+        UPSTREAM_PATHS.setup,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token: tokenVal,
+            password: passwordVal,
+            confirmation: confirmationVal,
+          }),
+        },
+        fetchImpl,
+      );
+    } catch (err) {
+      const code = err instanceof AuthServiceError ? err.code : "BACKEND_UNAVAILABLE";
+      return errorResult(503, code);
+    }
+
+    if (upstreamRes.status === 204) {
+      return { status: 204, body: {} };
+    }
+
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    if (upstreamRes.status >= 500) {
+      return errorResult(502, "BACKEND_UNAVAILABLE", parsedUpstream.detail);
+    }
+    return errorResult(
+      upstreamRes.status,
+      "VALIDATION_ERROR",
+      parsedUpstream.detail,
+    );
   }
 
   if (action === "logout") {
@@ -1193,4 +1286,140 @@ export async function logoutCurrentSession(options?: {
       reason: "BACKEND_UNAVAILABLE",
     };
   }
+}
+
+const SETUP_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export function isValidSetupToken(token: string): boolean {
+  return SETUP_TOKEN_PATTERN.test(token);
+}
+
+export function extractSetupTokenFromHash(hash: string): string | null {
+  if (!hash || !hash.startsWith("#")) {
+    return null;
+  }
+  const params = new URLSearchParams(hash.slice(1));
+  const raw = params.get("token");
+  if (!raw || !isValidSetupToken(raw)) {
+    return null;
+  }
+  return raw;
+}
+
+export type SetupPasswordValidationCode =
+  | "TOKEN_INVALID"
+  | "PASSWORD_REQUIRED"
+  | "PASSWORD_TOO_SHORT"
+  | "PASSWORD_TOO_LONG"
+  | "CONFIRMATION_MISMATCH";
+
+export type SetupPasswordValidationResult =
+  | {
+      readonly ok: true;
+      readonly payload: {
+        readonly token: string;
+        readonly password: string;
+        readonly confirmation: string;
+      };
+    }
+  | {
+      readonly ok: false;
+      readonly field: "token" | "password" | "confirmation";
+      readonly code: SetupPasswordValidationCode;
+    };
+
+export function validateAccountSetupInput(input: {
+  readonly token: string | null;
+  readonly password: string;
+  readonly confirmation: string;
+}): SetupPasswordValidationResult {
+  if (!input.token || !isValidSetupToken(input.token)) {
+    return { ok: false, field: "token", code: "TOKEN_INVALID" };
+  }
+  if (!input.password || !input.password.trim()) {
+    return { ok: false, field: "password", code: "PASSWORD_REQUIRED" };
+  }
+  if (input.password.length < 12) {
+    return { ok: false, field: "password", code: "PASSWORD_TOO_SHORT" };
+  }
+  if (new TextEncoder().encode(input.password).length > 72) {
+    return { ok: false, field: "password", code: "PASSWORD_TOO_LONG" };
+  }
+  if (input.password !== input.confirmation) {
+    return { ok: false, field: "confirmation", code: "CONFIRMATION_MISMATCH" };
+  }
+  return {
+    ok: true,
+    payload: {
+      token: input.token,
+      password: input.password,
+      confirmation: input.confirmation,
+    },
+  };
+}
+
+export async function completeAccountSetup(
+  payload: {
+    readonly token: string;
+    readonly password: string;
+    readonly confirmation: string;
+  },
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<void> {
+  const validated = validateAccountSetupInput(payload);
+  if (!validated.ok) {
+    throw new AuthServiceError("VALIDATION_ERROR", 400, validated.code);
+  }
+
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl("/api/auth/setup", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify(validated.payload),
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new AuthServiceError(
+      "BACKEND_UNAVAILABLE",
+      503,
+      "Unable to reach setup service.",
+    );
+  }
+
+  if (response.status === 204) {
+    return;
+  }
+
+  let data: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = await response.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      data = parsed as Record<string, unknown>;
+    }
+  } catch {
+    data = null;
+  }
+
+  const errorCode =
+    data && typeof data.errorCode === "string"
+      ? (data.errorCode as AuthErrorCode)
+      : response.status >= 500
+        ? "BACKEND_UNAVAILABLE"
+        : "VALIDATION_ERROR";
+  const detail =
+    data && typeof data.detail === "string" ? data.detail : undefined;
+
+  throw new AuthServiceError(errorCode, response.status, detail);
 }

@@ -1197,6 +1197,31 @@ const rawTranslations = {
         "unexpectedError": "Không thể hoàn tất đăng nhập vào lúc này. Vui lòng thử lại."
       }
     },
+    "setupPassword": {
+      "badge": "Thiết lập tài khoản doanh nghiệp",
+      "title": "Thiết lập mật khẩu",
+      "subtitle": "Tạo mật khẩu đăng nhập lần đầu cho tài khoản quản trị viên doanh nghiệp của bạn.",
+      "newPasswordLabel": "Mật khẩu mới",
+      "newPasswordPlaceholder": "Nhập mật khẩu mới (tối thiểu 12 ký tự)",
+      "confirmPasswordLabel": "Xác nhận mật khẩu",
+      "confirmPasswordPlaceholder": "Nhập lại mật khẩu mới",
+      "passwordHint": "Mật khẩu dài tối thiểu 12 ký tự và tối đa 72 byte UTF-8. Giữ nguyên khoảng trắng và chữ hoa/thường bạn đã nhập.",
+      "submitBtn": "Thiết lập mật khẩu",
+      "submittingBtn": "Đang thiết lập...",
+      "successTitle": "Đã thiết lập mật khẩu",
+      "successDesc": "Tài khoản quản trị viên đã sẵn sàng. Hãy mở đường dẫn đăng nhập riêng của doanh nghiệp đã được cấp để đăng nhập bằng mật khẩu vừa đặt.",
+      "invalidTokenTitle": "Liên kết thiết lập không hợp lệ hoặc bị thiếu",
+      "invalidTokenDesc": "Không tìm thấy mã thiết lập hợp lệ trên đường dẫn. Vui lòng mở lại trực tiếp nút \"Thiết lập mật khẩu\" trong email mới nhất hoặc liên hệ quản trị viên nền tảng.",
+      "errors": {
+        "passwordRequired": "Vui lòng nhập mật khẩu mới.",
+        "passwordTooShort": "Mật khẩu mới phải có ít nhất 12 ký tự.",
+        "passwordTooLong": "Mật khẩu mới không được vượt quá 72 byte UTF-8.",
+        "confirmationMismatch": "Mật khẩu xác nhận không khớp.",
+        "invalidOrExpiredRequest": "Liên kết thiết lập không hợp lệ, đã hết hạn, đã được sử dụng hoặc đã bị thay thế. Vui lòng mở lại liên kết mới nhất trong email hoặc liên hệ quản trị viên nền tảng.",
+        "csrfRejected": "Yêu cầu bị từ chối do không khớp nguồn gửi của ứng dụng. Hãy tải lại trang và thử lại.",
+        "networkUnavailable": "Mất kết nối hoặc máy chủ xác thực chưa phản hồi. Bạn có thể thử bấm \"Thiết lập mật khẩu\" lại sau ít giây."
+      }
+    },
     "password": {
       "initialTitle": "Đổi mật khẩu lần đầu bắt buộc",
       "initialSubtitle": "Tài khoản của bạn đang ở trạng thái khởi tạo. Vui lòng đặt mật khẩu mới để mở quyền truy cập khu vực làm việc.",
@@ -1453,7 +1478,41 @@ const rawTranslations = {
       "groups": {
         "enterprise": "Doanh nghiệp",
         "contact": "Liên hệ",
-        "timestamps": "Thời gian"
+        "timestamps": "Thời gian",
+        "adminAccount": "Tài khoản quản trị doanh nghiệp"
+      },
+      "adminAccount": {
+        "loading": "Đang tải thông tin tài khoản quản trị doanh nghiệp...",
+        "error": "Không thể tải thông tin tài khoản quản trị doanh nghiệp.",
+        "retryBtn": "Thử lại",
+        "empty": "Chưa có tài khoản quản trị viên doanh nghiệp phù hợp.",
+        "displayNameLabel": "Tên hiển thị",
+        "loginNameLabel": "Tên đăng nhập",
+        "deliveryEmailLabel": "Email nhận thiết lập",
+        "statusLabel": "Trạng thái",
+        "expiresAtLabel": "Hạn dùng liên kết",
+        "statuses": {
+          "pending": "Chờ gửi liên kết thiết lập",
+          "sent": "Đã gửi liên kết · Chờ thiết lập mật khẩu",
+          "completed": "Đã hoàn tất thiết lập mật khẩu",
+          "locked": "Tài khoản đã bị khóa"
+        },
+        "sendBtn": "Gửi liên kết thiết lập",
+        "sendingBtn": "Đang gửi liên kết...",
+        "sentNotice": "Đã gửi liên kết thiết lập đến {email}. Tài khoản đang chờ người nhận đặt mật khẩu.",
+        "deliveryUnavailable": "Chưa xác nhận được việc gửi email thiết lập",
+        "conflictReloaded": "Trạng thái tài khoản đã thay đổi nên hệ thống vừa tải lại phiên bản mới nhất. Vui lòng kiểm tra trước khi thao tác tiếp.",
+        "forbidden": "Phiên hiện tại không có quyền gửi liên kết thiết lập cho tài khoản này.",
+        "notFound": "Không tìm thấy doanh nghiệp hoặc tài khoản quản trị viên.",
+        "confirm": {
+          "title": "Xác nhận gửi liên kết thiết lập",
+          "prompt": "Gửi liên kết đặt mật khẩu lần đầu cho tài khoản quản trị viên của doanh nghiệp \"{enterprise}\"?",
+          "enterpriseLabel": "Doanh nghiệp",
+          "accountLabel": "Tài khoản",
+          "recipientLabel": "Địa chỉ nhận",
+          "cancelBtn": "Hủy",
+          "confirmBtn": "Gửi liên kết"
+        }
       },
       "fields": {
         "workspaceKey": "Mã workspace",
@@ -3088,6 +3147,31 @@ const rawTranslations = {
         "unexpectedError": "Unable to complete sign-in right now. Please try again."
       }
     },
+    "setupPassword": {
+      "badge": "Enterprise account setup",
+      "title": "Set up password",
+      "subtitle": "Create the initial sign-in password for your enterprise administrator account.",
+      "newPasswordLabel": "New password",
+      "newPasswordPlaceholder": "Enter new password (minimum 12 characters)",
+      "confirmPasswordLabel": "Confirm password",
+      "confirmPasswordPlaceholder": "Re-enter new password",
+      "passwordHint": "Password must be at least 12 characters and at most 72 UTF-8 bytes. Whitespace and letter casing are preserved as entered.",
+      "submitBtn": "Set up password",
+      "submittingBtn": "Setting up...",
+      "successTitle": "Password set up",
+      "successDesc": "Your administrator account is ready. Open the enterprise sign-in URL provided for your organization and sign in with your new password.",
+      "invalidTokenTitle": "Setup link is missing or invalid",
+      "invalidTokenDesc": "No valid setup token was found in the URL. Please reopen the \"Set up password\" button from your latest email or contact your platform administrator.",
+      "errors": {
+        "passwordRequired": "Please enter a new password.",
+        "passwordTooShort": "New password must be at least 12 characters.",
+        "passwordTooLong": "New password must not exceed 72 UTF-8 bytes.",
+        "confirmationMismatch": "Password confirmation does not match.",
+        "invalidOrExpiredRequest": "This setup link is invalid, expired, already used, or superseded. Please open the latest link from your email or contact your platform administrator.",
+        "csrfRejected": "Request rejected due to origin verification failure. Reload the page and try again.",
+        "networkUnavailable": "Connection failed or the authentication server is unavailable. You can retry setting up your password in a moment."
+      }
+    },
     "password": {
       "initialTitle": "Mandatory initial password setup",
       "initialSubtitle": "Your account requires an initial password change before any workspace features can be accessed.",
@@ -3344,7 +3428,41 @@ const rawTranslations = {
       "groups": {
         "enterprise": "Enterprise",
         "contact": "Contact",
-        "timestamps": "Timestamps"
+        "timestamps": "Timestamps",
+        "adminAccount": "Enterprise administrator account"
+      },
+      "adminAccount": {
+        "loading": "Loading enterprise administrator account...",
+        "error": "Unable to load enterprise administrator account.",
+        "retryBtn": "Retry",
+        "empty": "No matching enterprise administrator account found.",
+        "displayNameLabel": "Display name",
+        "loginNameLabel": "Login identifier",
+        "deliveryEmailLabel": "Setup delivery email",
+        "statusLabel": "Status",
+        "expiresAtLabel": "Link expires at",
+        "statuses": {
+          "pending": "Awaiting setup link delivery",
+          "sent": "Link sent · Awaiting password setup",
+          "completed": "Password setup completed",
+          "locked": "Account locked"
+        },
+        "sendBtn": "Send setup link",
+        "sendingBtn": "Sending link...",
+        "sentNotice": "Setup link sent to {email}. The account is awaiting password setup by the recipient.",
+        "deliveryUnavailable": "Could not confirm setup email delivery",
+        "conflictReloaded": "The account state changed, so the latest version has been reloaded. Review the updated status before continuing.",
+        "forbidden": "Your current session does not have permission to send a setup link for this account.",
+        "notFound": "Enterprise or administrator account not found.",
+        "confirm": {
+          "title": "Confirm setup link delivery",
+          "prompt": "Send the initial password setup link for the administrator account of \"{enterprise}\"?",
+          "enterpriseLabel": "Enterprise",
+          "accountLabel": "Account",
+          "recipientLabel": "Recipient email",
+          "cancelBtn": "Cancel",
+          "confirmBtn": "Send link"
+        }
       },
       "fields": {
         "workspaceKey": "Workspace key",
