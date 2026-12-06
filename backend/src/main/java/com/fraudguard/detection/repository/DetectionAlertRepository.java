@@ -13,5 +13,11 @@ public interface DetectionAlertRepository extends JpaRepository<DetectionAlert, 
 
     Optional<DetectionAlert> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
+    @org.springframework.data.jpa.repository.Lock(
+            jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query(
+            "select a from DetectionAlert a where a.id=:id and a.workspaceId=:workspace")
+    Optional<DetectionAlert> forUpdate(UUID id, UUID workspace);
+
     long countByWorkspaceId(UUID workspaceId);
 }

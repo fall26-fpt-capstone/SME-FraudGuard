@@ -1,11 +1,18 @@
 package com.fraudguard;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fraudguard.auth.dto.response.Role;
 import com.fraudguard.auth.entity.Account;
 import com.fraudguard.auth.entity.AuthSession;
-import com.fraudguard.auth.dto.response.Role;
 import com.fraudguard.auth.repository.AccountRepository;
 import com.fraudguard.auth.repository.AuthSessionRepository;
+
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -18,14 +25,10 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import java.time.Instant;
+
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
         + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
@@ -34,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class AuthTest {
+    @MockBean com.fraudguard.notification.service.EmailDeliveryService emailDeliveryService;
+    @MockBean com.fraudguard.reporting.service.PlatformMonitoringService platformMonitoringService;
     @MockBean com.fraudguard.configuration.service.RuleLibraryService ruleLibraryService;
     @MockBean com.fraudguard.workspace.service.OnboardingDocumentService onboardingDocumentService;
     @MockBean com.fraudguard.ingestion.service.ImportService importService;

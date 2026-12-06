@@ -14,6 +14,7 @@ import com.fraudguard.ingestion.dto.request.IngestionRequests;
 import com.fraudguard.ingestion.dto.response.IngestionResponses.*;
 import com.fraudguard.ingestion.entity.*;
 import com.fraudguard.ingestion.repository.*;
+import com.fraudguard.ingestion.repository.ImportBatchRepository;
 import com.fraudguard.ingestion.service.IngestionService;
 import com.fraudguard.integration.storage.service.PayloadProtector;
 import com.fraudguard.investigation.service.InvestigationService;
@@ -37,6 +38,23 @@ import java.util.*;
 @Service
 @Transactional
 public class IngestionServiceImpl implements IngestionService {
+    public Map<String, Long> periodCounts(
+            UUID workspace, java.time.Instant from, java.time.Instant to) {
+        return Map.of("acceptedTransactions", transactions.countPeriod(workspace, from, to));
+    }
+
+    private final ImportBatchRepository imports;
+
+    public Map<String, Long> operationalCounts(java.time.Instant from, java.time.Instant to) {
+        return Map.of(
+                "failedImports",
+                imports.operationalCount("FAILED", from, to),
+                "processingImports",
+                imports.operationalCount("PROCESSING", from, to),
+                "completedImports",
+                imports.operationalCount("COMPLETED", from, to));
+    }
+
     private final AuthService auth;
     private final WorkspaceService workspaces;
     private final ConfigurationService configuration;
@@ -53,6 +71,7 @@ public class IngestionServiceImpl implements IngestionService {
     private final AuditService audit;
 
     public IngestionServiceImpl(
+            ImportBatchRepository imports,
             AuthService auth,
             WorkspaceService workspaces,
             ConfigurationService configuration,
@@ -68,6 +87,7 @@ public class IngestionServiceImpl implements IngestionService {
             InvestigationService investigation,
             AuditService audit) {
         this.auth = auth;
+        this.imports = imports;
         this.workspaces = workspaces;
         this.configuration = configuration;
         this.evaluator = evaluator;

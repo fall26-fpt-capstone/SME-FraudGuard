@@ -47,6 +47,10 @@ public class InvestigationCase {
         updatedAt = now;
     }
 
+    public void touch(Instant now) {
+        updatedAt = now;
+    }
+
     public void submit(Instant now) {
         status = "PENDING_REVIEW";
         updatedAt = now;

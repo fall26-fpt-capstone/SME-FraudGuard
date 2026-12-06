@@ -69,6 +69,10 @@ class OperationalWorkflowIT {
     @MockBean AiClassifier ai;
     @SpyBean com.fraudguard.integration.storage.service.PayloadProtector protector;
     @MockBean Clock clock;
+    @MockBean com.fraudguard.integration.email.service.BusinessMailSender businessMail;
+    @Autowired com.fraudguard.notification.service.EmailDeliveryService emailDelivery;
+    @Autowired com.fraudguard.ingestion.service.IngestionService ingestion;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     private Instant clockNow;
     Workspace workspace;
     String admin, staff, sme, operator, other, investigator;
@@ -86,7 +90,7 @@ class OperationalWorkflowIT {
 
     @BeforeEach
     void prepare() throws Exception {
-        clockNow = Instant.now();
+        clockNow = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         when(clock.instant()).thenAnswer(i -> clockNow);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(ai.classify(any())).thenReturn(Optional.empty());
@@ -118,6 +122,465 @@ class OperationalWorkflowIT {
                                 null));
         other = token(Role.OPERATOR, w);
         assignments.saveAndFlush(new StaffAssignment(workspace.getId(), staffId));
+    }
+
+    @Test
+    void ruleAlertFollowUpIsVersionedScopedAndRetainsHistory() throws Exception {
+        active(false);
+        var key = issue();
+        submit(key, submission("review-alert", "900000", "SECRET")).andExpect(status().isOk());
+        var alert =
+                body(mvc.perform(
+                                        get("/api/v1/alerts")
+                                                .header("Authorization", "Bearer " + operator))
+                                .andReturn())
+                        .path("items")
+                        .get(0);
+        String path = "/api/v1/alerts/" + alert.path("id").asText();
+        var request = Map.of("version", 0, "flagged", true);
+        call(put(path + "/review"), other, request).andExpect(status().isNotFound());
+        call(put(path + "/review"), sme, request).andExpect(status().isForbidden());
+        call(put(path + "/review"), operator, request)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.flagged").value(true));
+        call(put(path + "/review"), operator, request).andExpect(status().isConflict());
+        call(put(path + "/review"), operator, Map.of("version", 1, "flagged", true))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+        mvc.perform(get(path + "/review-history").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get(path + "/review-history").header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void findingsRemainEncryptedAndSeparateFromSubmittedReports() throws Exception {
+        active(true);
+        var key = issue();
+        var alert = aiAlert(key, "notes");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/assignment"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "investigatorId",
+                                                subject(investigator),
+                                                "note",
+                                                "Assign"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        String path = "/api/v1/cases/" + id + "/notes";
+        long version = c.path("version").asLong();
+        var note =
+                Map.of(
+                        "version",
+                        version,
+                        "findings",
+                        "SYNTHETIC-PRIVATE-FINDINGS",
+                        "transactionIds",
+                        List.of());
+        call(post(path), operator, note).andExpect(status().isConflict());
+        call(post(path), sme, note).andExpect(status().isForbidden());
+        call(
+                        post(path),
+                        investigator,
+                        Map.of(
+                                "version",
+                                version,
+                                "findings",
+                                "test",
+                                "transactionIds",
+                                List.of(UUID.randomUUID())))
+                .andExpect(status().isBadRequest());
+        call(post(path), investigator, note)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("INVESTIGATING"));
+        call(post(path), investigator, note).andExpect(status().isConflict());
+        mvc.perform(
+                        get("/api/v1/cases/" + id + "/history")
+                                .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content()
+                                .string(
+                                        org.hamcrest.Matchers.containsString(
+                                                "SYNTHETIC-PRIVATE-FINDINGS")));
+        assertThat(
+                        jdbc.queryForList(
+                                        "select protected_note from investigation_events where"
+                                                + " case_id=?",
+                                        UUID.fromString(id))
+                                .toString())
+                .doesNotContain("SYNTHETIC-PRIVATE-FINDINGS");
+        mvc.perform(
+                        get("/api/v1/cases/" + id + "/reports")
+                                .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void enterpriseReportsPersistCriteriaAndRecheckReadAndExportAccess() throws Exception {
+        active(false);
+        var key = issue();
+        submit(key, submission("report1", "900000", "SECRET")).andExpect(status().isOk());
+        var criteria =
+                Map.of(
+                        "from",
+                        clockNow.minusSeconds(60).toString(),
+                        "to",
+                        clockNow.plusSeconds(60).toString(),
+                        "category",
+                        "ALL");
+        var item =
+                body(
+                        call(post("/api/v1/reporting/reports"), sme, criteria)
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.counts.acceptedTransactions").value(1))
+                                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                                .andReturn());
+        String path = "/api/v1/reporting/reports/" + item.path("id").asText();
+        submit(key, submission("report2", "900000", "SECRET")).andExpect(status().isOk());
+        mvc.perform(get(path).header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.counts.acceptedTransactions").value(1));
+        mvc.perform(get(path).header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path + "/export.csv").header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path + "/export.csv").header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(
+                        content()
+                                .string(
+                                        org.hamcrest.Matchers.not(
+                                                org.hamcrest.Matchers.containsString("SECRET"))));
+        call(post("/api/v1/reporting/reports"), investigator, criteria)
+                .andExpect(status().isForbidden());
+        call(
+                        post("/api/v1/reporting/reports"),
+                        sme,
+                        Map.of(
+                                "from",
+                                clockNow.toString(),
+                                "to",
+                                clockNow.toString(),
+                                "category",
+                                "ALL"))
+                .andExpect(status().isBadRequest());
+        call(
+                        post("/api/v1/reporting/reports"),
+                        sme,
+                        Map.of(
+                                "from",
+                                clockNow.plusSeconds(1).toString(),
+                                "to",
+                                clockNow.plusSeconds(2).toString(),
+                                "category",
+                                "DETECTION"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.counts.acceptedTransactions").value(0));
+    }
+
+    @Test
+    void businessEmailFailuresDoNotRepeatBusinessEffectsAndRetryIsOwned() throws Exception {
+        active(false);
+        var key = issue();
+        submit(key, submission("email1", "900000", "SECRET")).andExpect(status().isOk());
+        var n =
+                body(mvc.perform(
+                                        get("/api/v1/notifications")
+                                                .header("Authorization", "Bearer " + operator))
+                                .andReturn())
+                        .path("items")
+                        .get(0);
+        UUID id = UUID.fromString(n.path("id").asText());
+        String path = "/api/v1/notifications/" + id + "/email";
+        doThrow(new IllegalStateException("SECRET provider detail"))
+                .when(businessMail)
+                .send(any(), any(), any());
+        for (int i = 0; i < 5; i++) {
+            emailDelivery.dispatch(id);
+            clockNow = clockNow.plusSeconds(4000);
+        }
+        var failed =
+                body(
+                        mvc.perform(get(path).header("Authorization", "Bearer " + operator))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.status").value("FAILED"))
+                                .andExpect(jsonPath("$.attempts").value(5))
+                                .andReturn());
+        assertThat(failed.toString()).doesNotContain("SECRET");
+        call(post(path + "/retry"), other, Map.of("version", failed.path("version").asLong()))
+                .andExpect(status().isNotFound());
+        call(post(path + "/retry"), operator, Map.of("version", 0))
+                .andExpect(status().isConflict());
+        call(post(path + "/retry"), operator, Map.of("version", failed.path("version").asLong()))
+                .andExpect(status().isOk());
+        doNothing().when(businessMail).send(any(), any(), any());
+        emailDelivery.dispatch(id);
+        emailDelivery.dispatch(id);
+        mvc.perform(get(path).header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"));
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/notifications").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        verify(businessMail, times(6)).send(any(), eq("ALERT_CREATED"), eq(id));
+    }
+
+    @Test
+    void investigationEventsQueueEmailsForTheCorrectEnterpriseRecipients() throws Exception {
+        active(true);
+        String secondOperator = token(Role.OPERATOR, workspace);
+        String disabledOperator = token(Role.OPERATOR, workspace);
+        var disabled = accounts.findById(subject(disabledOperator)).orElseThrow();
+        disabled.lockAccess();
+        accounts.saveAndFlush(disabled);
+        UUID investigatorId = subject(investigator), secondId = subject(secondOperator);
+        jdbc.update(
+                "update auth_accounts set contact_email=? where id=?",
+                "investigator@example.test",
+                investigatorId);
+        jdbc.update(
+                "update auth_accounts set contact_email=? where id=?",
+                "operator@example.test",
+                operatorId);
+        jdbc.update(
+                "update auth_accounts set contact_email=? where id=?",
+                "reviewer@example.test",
+                secondId);
+        String alert = aiAlert(issue(), "investigation-mail");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String id = c.path("id").asText();
+        UUID caseId = UUID.fromString(id);
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/assignment"),
+                                        operator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "investigatorId",
+                                                investigatorId,
+                                                "note",
+                                                "PRIVATE-ASSIGNMENT"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(caseEmailRecipients(caseId, "INVESTIGATOR_ASSIGNED"))
+                .containsExactly(investigatorId);
+        c =
+                body(
+                        call(
+                                        post("/api/v1/cases/" + id + "/notes"),
+                                        investigator,
+                                        Map.of(
+                                                "version",
+                                                c.path("version").asLong(),
+                                                "findings",
+                                                "PRIVATE-FINDINGS",
+                                                "transactionIds",
+                                                List.of()))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(caseEmailRecipients(caseId, "FINDINGS_SAVED")).containsExactly(investigatorId);
+        for (int round = 0; round < 2; round++) {
+            long version = c.path("version").asLong();
+            var report =
+                    Map.of(
+                            "version",
+                            version,
+                            "findings",
+                            "PRIVATE-REPORT",
+                            "proposedConclusion",
+                            "FALSE_ALERT");
+            call(post("/api/v1/cases/" + id + "/reports"), investigator, report)
+                    .andExpect(status().isOk());
+            call(post("/api/v1/cases/" + id + "/reports"), investigator, report)
+                    .andExpect(status().isConflict());
+            c = caseGet(id);
+            if (round == 0) {
+                c =
+                        body(
+                                call(
+                                                post("/api/v1/cases/" + id + "/review"),
+                                                operator,
+                                                Map.of(
+                                                        "version",
+                                                        c.path("version").asLong(),
+                                                        "approved",
+                                                        false,
+                                                        "note",
+                                                        "PRIVATE-REQUEST"))
+                                        .andExpect(status().isOk())
+                                        .andReturn());
+                assertThat(caseEmailRecipients(caseId, "ADDITIONAL_WORK_REQUESTED"))
+                        .containsExactly(investigatorId);
+            }
+        }
+        assertThat(caseEmailRecipients(caseId, "REPORT_SUBMITTED"))
+                .containsExactlyInAnyOrder(operatorId, secondId, operatorId, secondId);
+        call(
+                        post("/api/v1/cases/" + id + "/review"),
+                        operator,
+                        Map.of(
+                                "version",
+                                c.path("version").asLong(),
+                                "approved",
+                                true,
+                                "conclusion",
+                                "FALSE_ALERT",
+                                "note",
+                                "PRIVATE-CONCLUSION"))
+                .andExpect(status().isOk());
+        assertThat(caseEmailRecipients(caseId, "CASE_CLOSED")).containsExactly(investigatorId);
+        var rows =
+                jdbc.queryForList(
+                        "select n.id,n.kind,n.recipient_id,d.status from user_notifications n join"
+                            + " notification_email_deliveries d on d.id=n.id where"
+                            + " n.reference_id=?",
+                        caseId);
+        assertThat(rows).hasSize(8);
+        assertThat(rows.toString()).doesNotContain("PRIVATE-");
+        for (var row : rows) {
+            UUID notificationId = (UUID) row.get("id");
+            emailDelivery.dispatch(notificationId);
+            emailDelivery.dispatch(notificationId);
+            assertThat(
+                            jdbc.queryForObject(
+                                    "select status from notification_email_deliveries where id=?",
+                                    String.class,
+                                    notificationId))
+                    .isEqualTo("SUBMITTED");
+        }
+        verify(businessMail, times(4)).send(eq("investigator@example.test"), anyString(), any());
+        verify(businessMail, times(2))
+                .send(eq("operator@example.test"), eq("REPORT_SUBMITTED"), any());
+        verify(businessMail, times(2))
+                .send(eq("reviewer@example.test"), eq("REPORT_SUBMITTED"), any());
+        verify(businessMail, times(8)).send(any(), any(), any());
+
+        // Self-investigation has its own notification, and a lock before delivery cancels email.
+        var own =
+                body(
+                        caseCreate(List.of(aiAlert(issue(), "self-mail")))
+                                .andExpect(status().isCreated())
+                                .andReturn());
+        call(
+                        post("/api/v1/cases/" + own.path("id").asText() + "/start"),
+                        operator,
+                        Map.of("version", own.path("version").asLong(), "note", "PRIVATE-SELF"))
+                .andExpect(status().isOk());
+        UUID ownCase = UUID.fromString(own.path("id").asText());
+        assertThat(caseEmailRecipients(ownCase, "SELF_INVESTIGATION_STARTED"))
+                .containsExactly(operatorId);
+        UUID queued =
+                jdbc.queryForObject(
+                        "select id from user_notifications where reference_id=? and"
+                            + " kind='SELF_INVESTIGATION_STARTED'",
+                        UUID.class,
+                        ownCase);
+        var locked = accounts.findById(operatorId).orElseThrow();
+        locked.lockAccess();
+        accounts.saveAndFlush(locked);
+        clearInvocations(businessMail);
+        emailDelivery.dispatch(queued);
+        assertThat(
+                        jdbc.queryForObject(
+                                "select status from notification_email_deliveries where id=?",
+                                String.class,
+                                queued))
+                .isEqualTo("CANCELLED");
+        verifyNoInteractions(businessMail);
+    }
+
+    private List<UUID> caseEmailRecipients(UUID caseId, String kind) {
+        return jdbc.queryForList(
+                "select n.recipient_id from user_notifications n join notification_email_deliveries"
+                    + " d on n.id=d.id where n.reference_id=? and n.kind=?",
+                UUID.class,
+                caseId,
+                kind);
+    }
+
+    @Test
+    void platformMonitoringContainsOnlySafeOperationalMetadata() throws Exception {
+        active(true);
+        submit(issue(), submission("monitor1", "900000", "SECRET")).andExpect(status().isOk());
+        String path = "/api/v1/platform/operations";
+        var query =
+                get(path)
+                        .param("from", clockNow.minusSeconds(60).toString())
+                        .param("to", clockNow.plusSeconds(60).toString());
+        mvc.perform(query.header("Authorization", "Bearer " + operator))
+                .andExpect(status().isForbidden());
+        var result =
+                mvc.perform(
+                                get(path)
+                                        .param("from", clockNow.minusSeconds(60).toString())
+                                        .param("to", clockNow.plusSeconds(60).toString())
+                                        .header("Authorization", "Bearer " + admin))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.ai").value("UNKNOWN"))
+                        .andReturn();
+        assertThat(result.getResponse().getContentAsString())
+                .doesNotContain("SECRET", "protectedValues", "contactEmail", "findings");
+    }
+
+    @Test
+    void signedPaidWooCommerceOrderUsesRealIngestionAndDeduplicates() throws Exception {
+        active(false);
+        String key = issue();
+        UUID connection = UUID.randomUUID();
+        String secret = "synthetic-webhook-signing-secret-12345";
+        var service =
+                new com.fraudguard.ingestion.service.impl.WooCommerceIngestionServiceImpl(
+                        ingestion, connection, secret, "https://merchant.example/", key);
+        String raw =
+                "{\"id\":81,\"status\":\"processing\",\"date_paid_gmt\":\"2026-12-01T00:00:00\",\"total\":\"900000.00\",\"currency\":\"VND\",\"payment_method\":\"cod\"}";
+        byte[] bytes = raw.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(
+                new javax.crypto.spec.SecretKeySpec(
+                        secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
+        String signature = Base64.getEncoder().encodeToString(mac.doFinal(bytes));
+        var receipt =
+                service.receive(
+                        connection, bytes, signature, "https://merchant.example/", "order.updated");
+        assertThat(receipt.transaction().detection().outcome()).isEqualTo("ABNORMAL");
+        assertThat(
+                        service.receive(
+                                        connection,
+                                        bytes,
+                                        signature,
+                                        "https://merchant.example/",
+                                        "order.updated")
+                                .transaction()
+                                .duplicate())
+                .isTrue();
+        assertThatThrownBy(
+                        () ->
+                                service.receive(
+                                        connection,
+                                        bytes,
+                                        "invalid",
+                                        "https://merchant.example/",
+                                        "order.updated"))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

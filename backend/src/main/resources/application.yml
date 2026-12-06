@@ -61,3 +61,13 @@ email:
   enabled: ${MAIL_ENABLED:false}
   from: ${MAIL_USERNAME:}
   setup-url: ${MAIL_SETUP_URL:}
+  portal-url: ${MAIL_PORTAL_URL:http://localhost:3000/fraud}
+  business-dispatch-enabled: ${MAIL_BUSINESS_DISPATCH_ENABLED:false}
+
+merchant:
+  woocommerce:
+    enabled: ${WOOCOMMERCE_ENABLED:false}
+    connection-id: ${WOOCOMMERCE_CONNECTION_ID:}
+    secret: ${WOOCOMMERCE_WEBHOOK_SECRET:}
+    source: ${WOOCOMMERCE_SOURCE:}
+    ingestion-key: ${WOOCOMMERCE_INGESTION_KEY:}

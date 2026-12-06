@@ -10,6 +10,7 @@ import com.fraudguard.configuration.dto.RuleConfiguration.Channel;
 import com.fraudguard.configuration.dto.request.ConfigurationRequests.Samples;
 import com.fraudguard.configuration.dto.response.ConfigurationResponses.Release;
 import com.fraudguard.configuration.service.ConfigurationEvaluator;
+import com.fraudguard.detection.dto.request.AlertReviewRequest;
 import com.fraudguard.detection.dto.response.DetectionResponses.*;
 import com.fraudguard.detection.entity.*;
 import com.fraudguard.detection.repository.*;
@@ -31,12 +32,32 @@ import java.util.*;
 @Service
 @Transactional
 public class DetectionServiceImpl implements DetectionService {
+    public Map<String, Long> periodCounts(
+            UUID workspace, java.time.Instant from, java.time.Instant to) {
+        return Map.of(
+                "attempts",
+                attempts.countPeriod(workspace, from, to),
+                "abnormalAttempts",
+                attempts.countAbnormalPeriod(workspace, from, to));
+    }
+
+    public Map<String, Long> operationalCounts(java.time.Instant from, java.time.Instant to) {
+        return Map.of(
+                "aiAttempts",
+                attempts.operationalCount("AI", from, to),
+                "ruleAttempts",
+                attempts.operationalCount("RULE", from, to),
+                "fallbackAttempts",
+                attempts.operationalCount("RULE_FALLBACK", from, to));
+    }
+
     private final AuthService auth;
     private final SubscriptionService subscriptions;
     private final ConfigurationEvaluator evaluator;
     private final AiClassifier ai;
     private final DetectionAttemptRepository attempts;
     private final DetectionAlertRepository alerts;
+    private final AlertReviewEventRepository reviews;
     private final ObjectMapper json;
     private final Clock clock;
     private final AccountProvisioningService accounts;
@@ -50,6 +71,7 @@ public class DetectionServiceImpl implements DetectionService {
             AiClassifier ai,
             DetectionAttemptRepository attempts,
             DetectionAlertRepository alerts,
+            AlertReviewEventRepository reviews,
             ObjectMapper json,
             Clock clock,
             AccountProvisioningService accounts,
@@ -61,6 +83,7 @@ public class DetectionServiceImpl implements DetectionService {
         this.ai = ai;
         this.attempts = attempts;
         this.alerts = alerts;
+        this.reviews = reviews;
         this.json = json.copy().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
         this.clock = clock;
         this.accounts = accounts;
@@ -261,6 +284,57 @@ public class DetectionServiceImpl implements DetectionService {
         return eligibleAlert(reader(actor, session), id);
     }
 
+    public Alert review(
+            UUID actor,
+            UUID session,
+            UUID id,
+            AlertReviewRequest request) {
+        UUID workspace = reader(actor, session);
+        if (auth.resolveSession(actor, session).role() != Role.OPERATOR)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operator access required");
+        var alert =
+                alerts.forUpdate(id, workspace)
+                        .orElseThrow(
+                                () ->
+                                        new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND, "Alert not found"));
+        if (!alert.getSource().equals("RULE"))
+            throw conflict("Only Rule Alerts support follow-up flags");
+        if (alert.getVersion() != request.version().longValue())
+            throw conflict("Alert changed; reload");
+        if (alert.isFlagged() != request.flagged()) {
+            alert.flag(request.flagged());
+            alerts.saveAndFlush(alert);
+            reviews.save(
+                    new AlertReviewEvent(
+                            id, actor, alert.getVersion(), alert.isFlagged(), clock.instant()));
+            audit.record(workspace, actor, "RULE_ALERT_REVIEWED", id);
+        }
+        return view(alert);
+    }
+
+    public ReviewHistory reviewHistory(UUID actor, UUID session, UUID id, int page, int size) {
+        alert(actor, session, id);
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination");
+        var result = reviews.findByAlertIdOrderByAlertVersionAsc(id, PageRequest.of(page, size));
+        return new ReviewHistory(
+                result.stream()
+                        .map(
+                                e ->
+                                        new ReviewEvent(
+                                                e.getId(),
+                                                e.getActorId(),
+                                                e.getAlertVersion(),
+                                                e.isFlagged(),
+                                                e.getOccurredAt()))
+                        .toList(),
+                page,
+                size,
+                result.getTotalElements(),
+                result.getTotalPages());
+    }
+
     public Alert eligibleAlert(UUID workspace, UUID id) {
         return alerts.findByIdAndWorkspaceId(id, workspace)
                 .map(this::view)
@@ -316,7 +390,9 @@ public class DetectionServiceImpl implements DetectionService {
                 a.getAttemptId(),
                 a.getSource(),
                 read(a.getEvidence()),
-                a.getCreatedAt());
+                a.getCreatedAt(),
+                a.getVersion(),
+                a.isFlagged());
     }
 
     private String write(Object value) {

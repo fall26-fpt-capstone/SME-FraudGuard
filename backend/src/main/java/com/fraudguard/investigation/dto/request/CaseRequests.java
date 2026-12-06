@@ -36,6 +36,12 @@ public final class CaseRequests {
             @NotBlank @Size(max = 2000) String note)
             implements Input {}
 
+    public record Note(
+            @NotNull @PositiveOrZero Long version,
+            @NotBlank @Size(max = 20000) String findings,
+            @NotNull @Size(max = 100) Set<@NotNull UUID> transactionIds)
+            implements Input {}
+
     public record Start(
             @NotNull @PositiveOrZero Long version, @NotBlank @Size(max = 2000) String note)
             implements Input {}

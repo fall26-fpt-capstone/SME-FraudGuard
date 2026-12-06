@@ -20,6 +20,20 @@ public class DetectionAlert {
     private String evidence;
 
     private Instant createdAt;
+    @Version private Long version;
+    private boolean flagged;
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public boolean isFlagged() {
+        return flagged;
+    }
+
+    public void flag(boolean value) {
+        flagged = value;
+    }
 
     protected DetectionAlert() {}
 

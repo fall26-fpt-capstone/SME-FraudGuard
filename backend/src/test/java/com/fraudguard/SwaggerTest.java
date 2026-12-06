@@ -1,16 +1,17 @@
 package com.fraudguard;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.fraudguard.auth.service.AuthService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import com.fraudguard.auth.service.AuthService;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = {"auth.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "spring.autoconfigure.exclude="
         + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
@@ -19,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.notification.service.EmailDeliveryService emailDeliveryService;
+    @MockBean com.fraudguard.reporting.service.PlatformMonitoringService platformMonitoringService;
     @MockBean com.fraudguard.configuration.service.RuleLibraryService ruleLibraryService;
     @MockBean com.fraudguard.workspace.service.OnboardingDocumentService onboardingDocumentService;
     @MockBean com.fraudguard.ingestion.service.ImportService importService;
@@ -66,6 +69,11 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.paths['/api/v1/payments/vnpay/ipn'].get.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/v1/ingestion/transactions'].post.security[0].ingestionApiKey").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/transactions'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/alerts/{id}/review'].put.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/cases/{id}/notes'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/reporting/reports'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/notifications/{id}/email/retry'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/platform/operations'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/cases'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreateCaseRequest"))
                 .andExpect(jsonPath("$.paths['/api/v1/cases/{id}/reports'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/SubmitInvestigationReportRequest"))
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/personnel'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreatePersonnelRequest"))

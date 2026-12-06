@@ -1,14 +1,18 @@
 package com.fraudguard.workspace.repository;
 
 import com.fraudguard.workspace.entity.Workspace;
+
 import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.*;
+
 import java.util.Optional;
 import java.util.UUID;
 
 public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
-    @Query("""
+    @Query(
+            """
             select w from Workspace w
             where (locate(lower(:search), lower(w.enterpriseName)) > 0
                 or locate(lower(:search), lower(w.workspaceKey)) > 0)
@@ -23,4 +27,9 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, UUID> {
 
     boolean existsByEnterpriseNameIgnoreCaseAndIdNot(String enterpriseName, UUID id);
     boolean existsByWorkspaceKey(String workspaceKey);
+
+    @org.springframework.data.jpa.repository.Query(
+            "select count(w) from Workspace w where exists (select h.workspaceId from"
+                + " WorkspaceHandover h where h.workspaceId=w.id and h.activatedAt is not null)")
+    long activatedCount();
 }

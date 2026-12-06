@@ -3,6 +3,7 @@ package com.fraudguard.workspace.service;
 import com.fraudguard.auth.dto.response.StaffPage;
 import com.fraudguard.workspace.dto.request.*;
 import com.fraudguard.workspace.dto.response.*;
+
 import java.util.UUID;
 
 public interface WorkspaceService {
@@ -22,4 +23,6 @@ public interface WorkspaceService {
     SpecificationResponse createSpecification(UUID actorId, UUID sessionId, UUID workspaceId, SpecificationRequest request);
     SpecificationResponse updateSpecification(UUID actorId, UUID sessionId, UUID workspaceId, UpdateSpecificationRequest request);
     WorkspaceHistoryPage specificationHistory(UUID actorId, UUID sessionId, UUID workspaceId, int page, int size);
+
+    java.util.Map<String, Long> operationalCounts();
 }

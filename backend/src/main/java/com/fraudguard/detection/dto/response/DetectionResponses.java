@@ -31,7 +31,15 @@ public final class DetectionResponses {
             UUID attemptId,
             String source,
             List<RuleEvidence> rules,
-            Instant createdAt) {}
+            Instant createdAt,
+            long version,
+            boolean flagged) {}
+
+    public record ReviewEvent(
+            UUID id, UUID actorId, long version, boolean flagged, Instant occurredAt) {}
+
+    public record ReviewHistory(
+            List<ReviewEvent> items, int page, int size, long totalElements, int totalPages) {}
 
     public record Alerts(
             List<Alert> items, int page, int size, long totalElements, int totalPages) {}
