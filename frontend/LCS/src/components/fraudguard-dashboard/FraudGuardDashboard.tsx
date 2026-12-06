@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { isSandboxTransaction } from '@/utils/transaction-origin';
 import { enterprisePlan, countOpenUnlinkedAlerts, countActiveInvestigationCases, hasLegacyCaseFieldPatch } from "@/utils/enterprise";
 
@@ -1852,7 +1853,7 @@ function FraudGuardDashboardContent({
                 {users.map(actor => <option key={actor.id} value={actor.id}>{actor.name} · {actor.role}</option>)}
               </select>
             </label>
-            <a className={styles.button} href="/fraud-monitoring">{language === "vi" ? "Quay lại phiên đăng nhập" : "Return to signed-in workspace"}</a>
+            <Link className={styles.button} href="/fraud">{language === "vi" ? "Quay lại phiên đăng nhập" : "Return to signed-in workspace"}</Link>
           </div>
           <ProductHeader
             alertPlan={operatorPlan}

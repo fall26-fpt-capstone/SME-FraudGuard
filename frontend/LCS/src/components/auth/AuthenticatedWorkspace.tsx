@@ -7,7 +7,7 @@ import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanO
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   Eye,
@@ -46,7 +46,7 @@ import {
   updateAccountDisplayName,
 } from "@/services/auth";
 import { getSectionsForRole } from "@/routes/navigation";
-import { getRoleHomeView } from "@/routes/role-home";
+import { getDashboardPath, getRoleHomeView } from "@/routes/role-home";
 import { canAccessView } from "@/utils/permissions";
 import { Sidebar } from "@/layouts/Sidebar";
 import { ProductHeader } from "@/layouts/ProductHeader";
@@ -64,6 +64,7 @@ export type AuthenticatedWorkspaceInitialState =
 export interface AuthenticatedWorkspaceProps {
   readonly initialState: AuthenticatedWorkspaceInitialState;
   readonly showDemoLink?: boolean;
+  readonly enterpriseDomain?: string | null;
 }
 
 interface PasswordFormFieldsProps {
@@ -514,7 +515,9 @@ export function DisplayNameForm({
 export function AuthenticatedWorkspaceContent({
   initialState,
   showDemoLink = false,
-}: AuthenticatedWorkspaceProps) {
+  enterpriseDomain = null,
+  pathname = "/fraud",
+}: AuthenticatedWorkspaceProps & { pathname?: string }) {
   const router = useRouter();
   const { language, toggleLanguage, t } = useLanguage();
   const { toast } = useToast();
@@ -522,11 +525,6 @@ export function AuthenticatedWorkspaceContent({
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [viewState, setViewState] = useState<AuthenticatedWorkspaceInitialState>(
     initialState,
-  );
-  const [activeNavItem, setActiveNavItem] = useState<SecondaryView>(() =>
-    initialState.status === "authenticated"
-      ? getRoleHomeView(initialState.session.displayRole)
-      : "platform-health",
   );
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -595,19 +593,7 @@ export function AuthenticatedWorkspaceContent({
           return;
         }
         knownPortalRef.current = resolvePortalForRole(nextSession.account.role);
-        setViewState((prev) => {
-          const prevAccountId =
-            prev.status === "authenticated" ? prev.session.account.accountId : null;
-          const prevRole =
-            prev.status === "authenticated" ? prev.session.displayRole : null;
-          if (
-            prevAccountId !== nextSession.account.accountId ||
-            prevRole !== nextSession.displayRole
-          ) {
-            setActiveNavItem(getRoleHomeView(nextSession.displayRole));
-          }
-          return { status: "authenticated", session: nextSession };
-        });
+        setViewState({ status: "authenticated", session: nextSession });
         if (nextSession.account.mustChangePassword) {
           setPasswordModalOpen(false);
         }
@@ -712,7 +698,6 @@ export function AuthenticatedWorkspaceContent({
       }
       knownPortalRef.current = resolvePortalForRole(updated.account.role);
       setViewState({ status: "authenticated", session: updated });
-      setActiveNavItem(getRoleHomeView(updated.displayRole));
       toast("success", t.auth.password.initialSuccessToast);
       return true;
     } catch (err) {
@@ -824,6 +809,17 @@ export function AuthenticatedWorkspaceContent({
     () => (session ? getSectionsForRole(session.displayRole, t) : []),
     [session, t],
   );
+
+  const role = session?.displayRole;
+  const requestedItem = role && navSections.flatMap(section => section.items)
+    .find(item => getDashboardPath(role, item.id) === pathname);
+  const activeNavItem = requestedItem?.id ?? (role ? getRoleHomeView(role) : "platform-health");
+
+  useEffect(() => {
+    if (role && !requestedItem && pathname !== "/fraud") {
+      router.replace(getDashboardPath(role, getRoleHomeView(role)));
+    }
+  }, [role, requestedItem, pathname, router]);
 
   const activeSectionLabel = useMemo(() => {
     for (const section of navSections) {
@@ -1039,7 +1035,8 @@ export function AuthenticatedWorkspaceContent({
   const handleNavigate = (nextView: string) => {
     const candidate = nextView as SecondaryView;
     if (canAccessView(session.displayRole, candidate)) {
-      setActiveNavItem(candidate);
+      const path = getDashboardPath(session.displayRole, candidate);
+      if (pathname !== path) router.push(path);
     }
   };
 
@@ -1079,6 +1076,7 @@ export function AuthenticatedWorkspaceContent({
             <PlatformHealthOverview />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
+              enterpriseDomain={enterpriseDomain}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
@@ -1347,10 +1345,11 @@ export function AuthenticatedWorkspaceContent({
 }
 
 export function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProps) {
+  const pathname = usePathname();
   return (
     <LanguageProvider>
       <ToastProvider>
-        <AuthenticatedWorkspaceContent {...props} />
+        <AuthenticatedWorkspaceContent {...props} pathname={pathname} />
       </ToastProvider>
     </LanguageProvider>
   );

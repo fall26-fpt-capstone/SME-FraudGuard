@@ -183,3 +183,77 @@ export interface WorkspaceSubdomainCheckResult {
   readonly available: boolean;
   readonly status: WorkspaceSubdomainStatus;
 }
+
+export interface WorkspaceCreatePayload {
+  readonly enterpriseName: string;
+  readonly workspaceKey: string;
+  readonly contactName: string;
+  readonly contactEmail: string;
+  readonly contactPhone: string;
+  readonly adminUsername: string;
+  readonly adminName: string;
+  readonly adminDeliveryEmail: string;
+}
+
+export interface ProvisionedAdministratorItem {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly loginName: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly role: "SME_ADMIN";
+  readonly enabled: boolean;
+  readonly setupPending: boolean;
+  readonly deliveryStatus: string;
+  readonly setupExpiresAt: string | null;
+  readonly version: number;
+}
+
+export interface WorkspaceProvisionedResponse {
+  readonly enterprise: WorkspaceDirectoryItem;
+  readonly administrator: ProvisionedAdministratorItem;
+}
+
+export type WorkspaceCreateConflictReason =
+  | "WORKSPACE_KEY_UNAVAILABLE"
+  | "ADMIN_LOGIN_CONFLICT"
+  | "ENTERPRISE_NAME_CONFLICT"
+  | "GENERIC_CONFLICT";
+
+export type WorkspacePersonnelRole =
+  | "SME_ADMIN"
+  | "OPERATOR"
+  | "INVESTIGATOR";
+
+export type WorkspaceProvisionablePersonnelRole = "OPERATOR" | "INVESTIGATOR";
+
+export interface WorkspacePersonnelCreatePayload {
+  readonly username: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly role: WorkspaceProvisionablePersonnelRole;
+  readonly confirmationReference: string;
+  readonly requester: string;
+}
+
+export interface WorkspacePersonnelItem {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly loginName: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly role: WorkspacePersonnelRole;
+  readonly enabled: boolean;
+  readonly setupPending: boolean;
+  readonly deliveryStatus: string;
+  readonly setupExpiresAt: string | null;
+  readonly version: number;
+}
+
+export interface WorkspacePersonnelListResponse {
+  readonly items: readonly WorkspacePersonnelItem[];
+}
+
+export interface WorkspaceSetupDeliveryPayload {
+  readonly version: number;
+}

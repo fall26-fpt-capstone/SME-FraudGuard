@@ -502,7 +502,7 @@ const { ReportsView: ReportsViewVi } = load('src/components/fraudguard-dashboard
 const { AlertCaseDrawer: AlertCaseDrawerVi } = load('src/components/fraudguard-dashboard/AlertCaseDrawer.tsx', uiImportsVi);
 const { AuditTrailView: AuditTrailViewVi } = load('src/components/fraudguard-dashboard/AuditTrailView.tsx', uiImportsVi);
 const { AuditTrailView: AuditTrailViewEn } = load('src/components/fraudguard-dashboard/AuditTrailView.tsx', uiImportsEn);
-const LoadingModule = load('src/app/fraud-monitoring/loading.tsx');
+const LoadingModule = load('src/app/fraud/loading.tsx');
 
 const NOW_ISO = '2026-11-16T10:00:00.000Z';
 

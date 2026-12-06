@@ -3,9 +3,12 @@ import type {
   NormalizedWorkspaceHistoryQuery,
   NormalizedWorkspaceListQuery,
   NormalizedWorkspaceStaffAssignmentsQuery,
+  ProvisionedAdministratorItem,
   WorkspaceApiErrorBody,
   WorkspaceAssignStaffPayload,
   WorkspaceConflictReason,
+  WorkspaceCreateConflictReason,
+  WorkspaceCreatePayload,
   WorkspaceDirectoryItem,
   WorkspaceEligibleStaffItem,
   WorkspaceEligibleStaffPageResponse,
@@ -17,7 +20,14 @@ import type {
   WorkspaceListQuery,
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
+  WorkspacePersonnelCreatePayload,
+  WorkspacePersonnelItem,
+  WorkspacePersonnelListResponse,
+  WorkspacePersonnelRole,
+  WorkspaceProvisionablePersonnelRole,
+  WorkspaceProvisionedResponse,
   WorkspaceRemoveStaffPayload,
+  WorkspaceSetupDeliveryPayload,
   WorkspaceSpecificationCreatePayload,
   WorkspaceSpecificationItem,
   WorkspaceSpecificationNotFoundReason,
@@ -51,6 +61,13 @@ export const MAX_ENTERPRISE_NAME_LENGTH = 255;
 export const MAX_CONTACT_NAME_LENGTH = 120;
 export const MAX_CONTACT_EMAIL_LENGTH = 254;
 export const MAX_CONTACT_PHONE_LENGTH = 40;
+export const MIN_CONTACT_PHONE_LENGTH = 6;
+export const MAX_WORKSPACE_KEY_LENGTH = 63;
+export const MAX_ADMIN_USERNAME_LENGTH = 40;
+export const MAX_ADMIN_NAME_LENGTH = 120;
+export const MAX_ADMIN_DELIVERY_EMAIL_LENGTH = 254;
+export const MAX_CONFIRMATION_REFERENCE_LENGTH = 2000;
+export const MAX_REQUESTER_LENGTH = 254;
 export const MAX_SPECIFICATION_FIELD_LENGTH = 10000;
 const MAX_SIGNED_32BIT_OFFSET = 2147483647;
 
@@ -58,6 +75,20 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WORKSPACE_KEY_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const CREATE_CONTACT_PHONE_PATTERN = /^[+0-9() .-]{6,40}$/;
+const ADMIN_USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+
+const ALLOWED_WORKSPACE_CREATE_KEYS = new Set([
+  "enterpriseName",
+  "workspaceKey",
+  "contactName",
+  "contactEmail",
+  "contactPhone",
+  "adminUsername",
+  "adminName",
+  "adminDeliveryEmail",
+]);
 
 const ALLOWED_METADATA_KEYS = new Set([
   "version",
@@ -1248,6 +1279,22 @@ export interface HandleWorkspaceBridgeOptions {
   readonly fetchImpl?: typeof fetch;
 }
 
+export interface HandleWorkspaceCreateBridgeOptions
+  extends HandleWorkspaceBridgeOptions {
+  readonly readBodyText: () => Promise<string>;
+}
+
+export interface HandleWorkspaceSetupDeliveryBridgeOptions
+  extends HandleWorkspaceDetailBridgeOptions {
+  readonly memberId: string;
+  readonly readBodyText: () => Promise<string>;
+}
+
+export interface HandleWorkspacePersonnelCreateBridgeOptions
+  extends HandleWorkspaceDetailBridgeOptions {
+  readonly readBodyText: () => Promise<string>;
+}
+
 export interface HandleWorkspaceDetailBridgeOptions
   extends HandleWorkspaceBridgeOptions {
   readonly workspaceId: string;
@@ -1357,6 +1404,13 @@ export async function executeAuthenticatedWorkspaceUpstreamGet(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -1566,6 +1620,13 @@ export async function handleWorkspaceSpecificationCreateBridgeRequest(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -1711,6 +1772,13 @@ export async function handleWorkspaceSpecificationUpdateBridgeRequest(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -1977,6 +2045,13 @@ export async function handleWorkspaceStaffAssignBridgeRequest(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -2085,6 +2160,13 @@ export async function handleWorkspaceStaffRemoveBridgeRequest(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -2228,6 +2310,13 @@ export async function handleWorkspaceUpdateBridgeRequest(
 
   const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
   if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
     return mapUpstreamWorkspaceError(
       upstreamRes.status,
       parsedUpstream.detail,
@@ -3019,5 +3108,1294 @@ export async function fetchWorkspaceSubdomainAvailability(
       "Invalid workspace subdomain availability payload.",
     );
   }
+  return parsed;
+}
+
+export type WorkspaceCreateField =
+  | "enterpriseName"
+  | "workspaceKey"
+  | "contactName"
+  | "contactEmail"
+  | "contactPhone"
+  | "adminUsername"
+  | "adminName"
+  | "adminDeliveryEmail";
+
+export type WorkspaceCreateValidationCode =
+  | "ENTERPRISE_NAME_REQUIRED"
+  | "ENTERPRISE_NAME_TOO_LONG"
+  | "WORKSPACE_KEY_REQUIRED"
+  | "WORKSPACE_KEY_INVALID"
+  | "CONTACT_NAME_REQUIRED"
+  | "CONTACT_NAME_TOO_LONG"
+  | "CONTACT_EMAIL_REQUIRED"
+  | "CONTACT_EMAIL_TOO_LONG"
+  | "CONTACT_EMAIL_INVALID"
+  | "CONTACT_PHONE_REQUIRED"
+  | "CONTACT_PHONE_TOO_LONG"
+  | "CONTACT_PHONE_INVALID"
+  | "ADMIN_USERNAME_REQUIRED"
+  | "ADMIN_USERNAME_INVALID"
+  | "ADMIN_NAME_REQUIRED"
+  | "ADMIN_NAME_TOO_LONG"
+  | "ADMIN_DELIVERY_EMAIL_REQUIRED"
+  | "ADMIN_DELIVERY_EMAIL_TOO_LONG"
+  | "ADMIN_DELIVERY_EMAIL_INVALID";
+
+export type WorkspaceCreateValidationResult =
+  | { readonly ok: true; readonly payload: WorkspaceCreatePayload }
+  | {
+      readonly ok: false;
+      readonly field: WorkspaceCreateField;
+      readonly code: WorkspaceCreateValidationCode;
+      readonly fieldErrors: Partial<
+        Record<WorkspaceCreateField, WorkspaceCreateValidationCode>
+      >;
+    };
+
+function isValidEmailAddress(value: string): boolean {
+  return (
+    EMAIL_PATTERN.test(value) && !value.includes("..") && !value.endsWith(".")
+  );
+}
+
+export function validateWorkspaceCreateInput(input: {
+  readonly enterpriseName: unknown;
+  readonly workspaceKey: unknown;
+  readonly contactName: unknown;
+  readonly contactEmail: unknown;
+  readonly contactPhone: unknown;
+  readonly adminUsername: unknown;
+  readonly adminName: unknown;
+  readonly adminDeliveryEmail: unknown;
+}): WorkspaceCreateValidationResult {
+  const fieldErrors: Partial<
+    Record<WorkspaceCreateField, WorkspaceCreateValidationCode>
+  > = {};
+
+  const enterpriseName =
+    typeof input.enterpriseName === "string" ? input.enterpriseName.trim() : "";
+  if (!enterpriseName) {
+    fieldErrors.enterpriseName = "ENTERPRISE_NAME_REQUIRED";
+  } else if (enterpriseName.length > MAX_ENTERPRISE_NAME_LENGTH) {
+    fieldErrors.enterpriseName = "ENTERPRISE_NAME_TOO_LONG";
+  }
+
+  const workspaceKey =
+    typeof input.workspaceKey === "string" ? input.workspaceKey.trim() : "";
+  if (!workspaceKey) {
+    fieldErrors.workspaceKey = "WORKSPACE_KEY_REQUIRED";
+  } else if (!WORKSPACE_KEY_PATTERN.test(workspaceKey)) {
+    fieldErrors.workspaceKey = "WORKSPACE_KEY_INVALID";
+  }
+
+  const contactName =
+    typeof input.contactName === "string" ? input.contactName.trim() : "";
+  if (!contactName) {
+    fieldErrors.contactName = "CONTACT_NAME_REQUIRED";
+  } else if (contactName.length > MAX_CONTACT_NAME_LENGTH) {
+    fieldErrors.contactName = "CONTACT_NAME_TOO_LONG";
+  }
+
+  const contactEmail =
+    typeof input.contactEmail === "string" ? input.contactEmail.trim() : "";
+  if (!contactEmail) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_REQUIRED";
+  } else if (contactEmail.length > MAX_CONTACT_EMAIL_LENGTH) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_TOO_LONG";
+  } else if (!isValidEmailAddress(contactEmail)) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_INVALID";
+  }
+
+  const contactPhone =
+    typeof input.contactPhone === "string" ? input.contactPhone.trim() : "";
+  if (!contactPhone) {
+    fieldErrors.contactPhone = "CONTACT_PHONE_REQUIRED";
+  } else if (contactPhone.length > MAX_CONTACT_PHONE_LENGTH) {
+    fieldErrors.contactPhone = "CONTACT_PHONE_TOO_LONG";
+  } else if (!CREATE_CONTACT_PHONE_PATTERN.test(contactPhone)) {
+    fieldErrors.contactPhone = "CONTACT_PHONE_INVALID";
+  }
+
+  const adminUsername =
+    typeof input.adminUsername === "string" ? input.adminUsername.trim() : "";
+  if (!adminUsername) {
+    fieldErrors.adminUsername = "ADMIN_USERNAME_REQUIRED";
+  } else if (!ADMIN_USERNAME_PATTERN.test(adminUsername)) {
+    fieldErrors.adminUsername = "ADMIN_USERNAME_INVALID";
+  }
+
+  const adminName =
+    typeof input.adminName === "string" ? input.adminName.trim() : "";
+  if (!adminName) {
+    fieldErrors.adminName = "ADMIN_NAME_REQUIRED";
+  } else if (adminName.length > MAX_ADMIN_NAME_LENGTH) {
+    fieldErrors.adminName = "ADMIN_NAME_TOO_LONG";
+  }
+
+  const adminDeliveryEmail =
+    typeof input.adminDeliveryEmail === "string"
+      ? input.adminDeliveryEmail.trim()
+      : "";
+  if (!adminDeliveryEmail) {
+    fieldErrors.adminDeliveryEmail = "ADMIN_DELIVERY_EMAIL_REQUIRED";
+  } else if (adminDeliveryEmail.length > MAX_ADMIN_DELIVERY_EMAIL_LENGTH) {
+    fieldErrors.adminDeliveryEmail = "ADMIN_DELIVERY_EMAIL_TOO_LONG";
+  } else if (!isValidEmailAddress(adminDeliveryEmail)) {
+    fieldErrors.adminDeliveryEmail = "ADMIN_DELIVERY_EMAIL_INVALID";
+  }
+
+  const orderedFields: readonly WorkspaceCreateField[] = [
+    "enterpriseName",
+    "workspaceKey",
+    "contactName",
+    "contactEmail",
+    "contactPhone",
+    "adminUsername",
+    "adminName",
+    "adminDeliveryEmail",
+  ];
+  const firstFailedField = orderedFields.find(
+    (key) => fieldErrors[key] !== undefined,
+  );
+  if (firstFailedField) {
+    return {
+      ok: false,
+      field: firstFailedField,
+      code: fieldErrors[firstFailedField]!,
+      fieldErrors,
+    };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      enterpriseName,
+      workspaceKey,
+      contactName,
+      contactEmail,
+      contactPhone,
+      adminUsername,
+      adminName,
+      adminDeliveryEmail,
+    },
+  };
+}
+
+export function classifyWorkspaceCreateConflict(
+  detail?: string,
+): WorkspaceCreateConflictReason {
+  if (!detail) {
+    return "GENERIC_CONFLICT";
+  }
+  const normalized = detail.trim().toLowerCase();
+  if (normalized.includes("workspace key is unavailable")) {
+    return "WORKSPACE_KEY_UNAVAILABLE";
+  }
+  if (normalized.includes("login identifier already exists")) {
+    return "ADMIN_LOGIN_CONFLICT";
+  }
+  if (normalized.includes("enterprise name already exists")) {
+    return "ENTERPRISE_NAME_CONFLICT";
+  }
+  return "GENERIC_CONFLICT";
+}
+
+export function parseProvisionedAdministratorItem(
+  value: unknown,
+): ProvisionedAdministratorItem | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const id = typeof record.id === "string" ? record.id.trim() : "";
+  const workspaceId =
+    typeof record.workspaceId === "string" ? record.workspaceId.trim() : "";
+  const loginName =
+    typeof record.loginName === "string" ? record.loginName.trim() : "";
+  const displayName =
+    typeof record.displayName === "string" ? record.displayName.trim() : "";
+  const contactEmail =
+    typeof record.contactEmail === "string" ? record.contactEmail.trim() : "";
+  const role = record.role;
+  const enabled = record.enabled;
+  const setupPending = record.setupPending;
+  const deliveryStatus =
+    typeof record.deliveryStatus === "string"
+      ? record.deliveryStatus.trim()
+      : "";
+  const rawExpires = record.setupExpiresAt;
+  let setupExpiresAt: string | null = null;
+  if (rawExpires !== null && rawExpires !== undefined && rawExpires !== "") {
+    if (
+      typeof rawExpires !== "string" ||
+      !Number.isFinite(Date.parse(rawExpires.trim()))
+    ) {
+      return null;
+    }
+    setupExpiresAt = rawExpires.trim();
+  }
+  const version = record.version;
+
+  if (
+    !UUID_PATTERN.test(id) ||
+    !UUID_PATTERN.test(workspaceId) ||
+    !loginName ||
+    loginName.length > 255 ||
+    !displayName ||
+    displayName.length > MAX_ADMIN_NAME_LENGTH ||
+    !contactEmail ||
+    contactEmail.length > MAX_ADMIN_DELIVERY_EMAIL_LENGTH ||
+    role !== "SME_ADMIN" ||
+    typeof enabled !== "boolean" ||
+    typeof setupPending !== "boolean" ||
+    !deliveryStatus ||
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 0
+  ) {
+    return null;
+  }
+
+  return {
+    id,
+    workspaceId,
+    loginName,
+    displayName,
+    contactEmail,
+    role: "SME_ADMIN",
+    enabled,
+    setupPending,
+    deliveryStatus,
+    setupExpiresAt,
+    version,
+  };
+}
+
+export function parseWorkspaceProvisionedPayload(
+  value: unknown,
+): WorkspaceProvisionedResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const enterprise = parseWorkspaceDirectoryItem(record.enterprise);
+  const administrator = parseProvisionedAdministratorItem(record.administrator);
+  if (
+    !enterprise ||
+    !administrator ||
+    administrator.workspaceId.toLowerCase() !== enterprise.id.toLowerCase()
+  ) {
+    return null;
+  }
+  return {
+    enterprise,
+    administrator,
+  };
+}
+
+export async function handleWorkspaceCreateBridgeRequest(
+  options: HandleWorkspaceCreateBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, requestUrl, headers, readBodyText } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return workspaceErrorResult(
+      403,
+      "FORBIDDEN",
+      "Cross-site request rejected.",
+    );
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const contentType = headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "JSON request body is required.",
+    );
+  }
+
+  let parsedBody: Record<string, unknown>;
+  try {
+    const rawText = await readBodyText();
+    const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "Invalid JSON payload.",
+      );
+    }
+    parsedBody = candidate as Record<string, unknown>;
+  } catch {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Malformed JSON payload.",
+    );
+  }
+
+  for (const key of Object.keys(parsedBody)) {
+    if (!ALLOWED_WORKSPACE_CREATE_KEYS.has(key)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "UNKNOWN_WORKSPACE_PROPERTY",
+      );
+    }
+  }
+
+  const validated = validateWorkspaceCreateInput({
+    enterpriseName: parsedBody.enterpriseName,
+    workspaceKey: parsedBody.workspaceKey,
+    contactName: parsedBody.contactName,
+    contactEmail: parsedBody.contactEmail,
+    contactPhone: parsedBody.contactPhone,
+    adminUsername: parsedBody.adminUsername,
+    adminName: parsedBody.adminName,
+    adminDeliveryEmail: parsedBody.adminDeliveryEmail,
+  });
+  if (!validated.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", validated.code);
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      WORKSPACES_UPSTREAM_PATH,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          enterpriseName: validated.payload.enterpriseName,
+          workspaceKey: validated.payload.workspaceKey,
+          contactName: validated.payload.contactName,
+          contactEmail: validated.payload.contactEmail,
+          contactPhone: validated.payload.contactPhone,
+          adminUsername: validated.payload.adminUsername,
+          adminName: validated.payload.adminName,
+          adminDeliveryEmail: validated.payload.adminDeliveryEmail,
+        }),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const sanitized = parseWorkspaceProvisionedPayload(parsedUpstream.json);
+  if (!sanitized) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace creation response format.",
+    );
+  }
+
+  return {
+    status: 201,
+    body: sanitized as unknown as Record<string, unknown>,
+  };
+}
+
+export async function createWorkspace(
+  payload: WorkspaceCreatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceProvisionedResponse> {
+  const validated = validateWorkspaceCreateInput(payload);
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.code);
+  }
+
+  const data = await fetchWorkspaceBridgeJson("/api/workspaces", {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify({
+      enterpriseName: validated.payload.enterpriseName,
+      workspaceKey: validated.payload.workspaceKey,
+      contactName: validated.payload.contactName,
+      contactEmail: validated.payload.contactEmail,
+      contactPhone: validated.payload.contactPhone,
+      adminUsername: validated.payload.adminUsername,
+      adminName: validated.payload.adminName,
+      adminDeliveryEmail: validated.payload.adminDeliveryEmail,
+    }),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+
+  const provisioned = parseWorkspaceProvisionedPayload(data);
+  if (!provisioned) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace creation payload.",
+    );
+  }
+
+  return provisioned;
+}
+
+const ALLOWED_PERSONNEL_ROLES = new Set<WorkspacePersonnelRole>([
+  "SME_ADMIN",
+  "OPERATOR",
+  "INVESTIGATOR",
+]);
+
+export function parseWorkspacePersonnelItem(
+  value: unknown,
+): WorkspacePersonnelItem | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const id = typeof record.id === "string" ? record.id.trim() : "";
+  const workspaceId =
+    typeof record.workspaceId === "string" ? record.workspaceId.trim() : "";
+  const loginName =
+    typeof record.loginName === "string" ? record.loginName.trim() : "";
+  const displayName =
+    typeof record.displayName === "string" ? record.displayName.trim() : "";
+  const contactEmail =
+    typeof record.contactEmail === "string" ? record.contactEmail.trim() : "";
+  const role = record.role;
+  const enabled = record.enabled;
+  const setupPending = record.setupPending;
+  const deliveryStatus =
+    typeof record.deliveryStatus === "string"
+      ? record.deliveryStatus.trim()
+      : "";
+  const rawExpires = record.setupExpiresAt;
+  let setupExpiresAt: string | null = null;
+  if (rawExpires !== null && rawExpires !== undefined && rawExpires !== "") {
+    if (
+      typeof rawExpires !== "string" ||
+      !Number.isFinite(Date.parse(rawExpires.trim()))
+    ) {
+      return null;
+    }
+    setupExpiresAt = rawExpires.trim();
+  }
+  const version = record.version;
+
+  if (
+    !UUID_PATTERN.test(id) ||
+    !UUID_PATTERN.test(workspaceId) ||
+    !loginName ||
+    loginName.length > 255 ||
+    !displayName ||
+    displayName.length > MAX_ADMIN_NAME_LENGTH ||
+    !contactEmail ||
+    contactEmail.length > MAX_ADMIN_DELIVERY_EMAIL_LENGTH ||
+    typeof role !== "string" ||
+    !ALLOWED_PERSONNEL_ROLES.has(role as WorkspacePersonnelRole) ||
+    typeof enabled !== "boolean" ||
+    typeof setupPending !== "boolean" ||
+    !deliveryStatus ||
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 0
+  ) {
+    return null;
+  }
+
+  return {
+    id,
+    workspaceId,
+    loginName,
+    displayName,
+    contactEmail,
+    role: role as WorkspacePersonnelRole,
+    enabled,
+    setupPending,
+    deliveryStatus,
+    setupExpiresAt,
+    version,
+  };
+}
+
+export function parseWorkspacePersonnelListPayload(
+  value: unknown,
+): WorkspacePersonnelListResponse | null {
+  const rawItems = Array.isArray(value)
+    ? value
+    : value &&
+        typeof value === "object" &&
+        Array.isArray((value as { items?: unknown }).items)
+      ? (value as { items: unknown[] }).items
+      : null;
+  if (!rawItems) {
+    return null;
+  }
+  const items: WorkspacePersonnelItem[] = [];
+  for (const entry of rawItems) {
+    const parsed = parseWorkspacePersonnelItem(entry);
+    if (!parsed) {
+      return null;
+    }
+    items.push(parsed);
+  }
+  return { items };
+}
+
+export async function handleWorkspacePersonnelListBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return workspaceErrorResult(
+      403,
+      "FORBIDDEN",
+      "Cross-site request rejected.",
+    );
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/personnel`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace personnel list response format.",
+    );
+  }
+
+  const parsed = parseWorkspacePersonnelListPayload(rawJson);
+  if (!parsed) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace personnel list response format.",
+    );
+  }
+
+  return {
+    status: 200,
+    body: parsed as unknown as Record<string, unknown>,
+  };
+}
+
+async function handleWorkspaceSetupActionBridgeRequest(
+  options: HandleWorkspaceSetupDeliveryBridgeOptions,
+  actionSegment: "setup-delivery" | "setup-request",
+): Promise<BridgeResult> {
+  const { method, workspaceId, memberId, requestUrl, headers, readBodyText } =
+    options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return workspaceErrorResult(
+      403,
+      "FORBIDDEN",
+      "Cross-site request rejected.",
+    );
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  if (!validWorkspaceId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  const validMemberId = validateWorkspaceId(memberId);
+  if (!validMemberId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_MEMBER_ID");
+  }
+
+  const contentType = headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "JSON request body is required.",
+    );
+  }
+
+  let parsedBody: Record<string, unknown>;
+  try {
+    const rawText = await readBodyText();
+    const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "Invalid JSON payload.",
+      );
+    }
+    parsedBody = candidate as Record<string, unknown>;
+  } catch {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Malformed JSON payload.",
+    );
+  }
+
+  for (const key of Object.keys(parsedBody)) {
+    if (key !== "version") {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "UNKNOWN_PERSONNEL_PROPERTY",
+      );
+    }
+  }
+
+  const versionCheck = validateWorkspaceVersionParam(parsedBody.version);
+  if (!versionCheck.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_VERSION");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamPath = `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/personnel/${encodeURIComponent(validMemberId)}/${actionSegment}`;
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      upstreamPath,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ version: versionCheck.version }),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    if (upstreamRes.status === 503) {
+      return workspaceErrorResult(
+        503,
+        "BACKEND_UNAVAILABLE",
+        parsedUpstream.detail,
+      );
+    }
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const sanitized = parseWorkspacePersonnelItem(parsedUpstream.json);
+  if (!sanitized) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid setup delivery response format.",
+    );
+  }
+
+  return {
+    status: 200,
+    body: sanitized as unknown as Record<string, unknown>,
+  };
+}
+
+export function handleWorkspaceSetupDeliveryBridgeRequest(
+  options: HandleWorkspaceSetupDeliveryBridgeOptions,
+): Promise<BridgeResult> {
+  return handleWorkspaceSetupActionBridgeRequest(options, "setup-delivery");
+}
+
+export function handleWorkspaceSetupRequestBridgeRequest(
+  options: HandleWorkspaceSetupDeliveryBridgeOptions,
+): Promise<BridgeResult> {
+  return handleWorkspaceSetupActionBridgeRequest(options, "setup-request");
+}
+
+export async function fetchWorkspacePersonnel(
+  workspaceId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<readonly WorkspacePersonnelItem[]> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/personnel`,
+    options,
+  );
+
+  const parsed = parseWorkspacePersonnelListPayload(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace personnel payload.",
+    );
+  }
+
+  return parsed.items;
+}
+
+async function executeWorkspaceSetupAction(
+  workspaceId: string,
+  memberId: string,
+  payload: WorkspaceSetupDeliveryPayload,
+  actionSegment: "setup-delivery" | "setup-request",
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePersonnelItem> {
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  if (!validWorkspaceId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validMemberId = validateWorkspaceId(memberId);
+  if (!validMemberId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_MEMBER_ID",
+    );
+  }
+  const versionCheck = validateWorkspaceVersionParam(payload.version);
+  if (!versionCheck.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_VERSION");
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWorkspaceId)}/personnel/${encodeURIComponent(validMemberId)}/${actionSegment}`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify({ version: versionCheck.version }),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+
+  const parsed = parseWorkspacePersonnelItem(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid setup action payload.",
+    );
+  }
+
+  return parsed;
+}
+
+export function deliverWorkspacePersonnelSetup(
+  workspaceId: string,
+  memberId: string,
+  payload: WorkspaceSetupDeliveryPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePersonnelItem> {
+  return executeWorkspaceSetupAction(
+    workspaceId,
+    memberId,
+    payload,
+    "setup-delivery",
+    options,
+  );
+}
+
+export function requestWorkspacePersonnelSetup(
+  workspaceId: string,
+  memberId: string,
+  payload: WorkspaceSetupDeliveryPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePersonnelItem> {
+  return executeWorkspaceSetupAction(
+    workspaceId,
+    memberId,
+    payload,
+    "setup-request",
+    options,
+  );
+}
+
+const ALLOWED_PERSONNEL_CREATE_KEYS = new Set([
+  "username",
+  "displayName",
+  "contactEmail",
+  "role",
+  "confirmationReference",
+  "requester",
+]);
+
+export type WorkspacePersonnelCreateField =
+  | "username"
+  | "displayName"
+  | "contactEmail"
+  | "role"
+  | "confirmationReference"
+  | "requester";
+
+export type WorkspacePersonnelCreateValidationCode =
+  | "USERNAME_REQUIRED"
+  | "USERNAME_INVALID"
+  | "DISPLAY_NAME_REQUIRED"
+  | "DISPLAY_NAME_TOO_LONG"
+  | "CONTACT_EMAIL_REQUIRED"
+  | "CONTACT_EMAIL_TOO_LONG"
+  | "CONTACT_EMAIL_INVALID"
+  | "ROLE_INVALID"
+  | "CONFIRMATION_REFERENCE_REQUIRED"
+  | "CONFIRMATION_REFERENCE_TOO_LONG"
+  | "REQUESTER_REQUIRED"
+  | "REQUESTER_TOO_LONG";
+
+export type WorkspacePersonnelCreateValidationResult =
+  | { readonly ok: true; readonly payload: WorkspacePersonnelCreatePayload }
+  | {
+      readonly ok: false;
+      readonly field: WorkspacePersonnelCreateField;
+      readonly code: WorkspacePersonnelCreateValidationCode;
+      readonly fieldErrors: Partial<
+        Record<
+          WorkspacePersonnelCreateField,
+          WorkspacePersonnelCreateValidationCode
+        >
+      >;
+    };
+
+export function validateWorkspacePersonnelCreateInput(input: {
+  readonly username: unknown;
+  readonly displayName: unknown;
+  readonly contactEmail: unknown;
+  readonly role: unknown;
+  readonly confirmationReference: unknown;
+  readonly requester: unknown;
+}): WorkspacePersonnelCreateValidationResult {
+  const fieldErrors: Partial<
+    Record<WorkspacePersonnelCreateField, WorkspacePersonnelCreateValidationCode>
+  > = {};
+
+  const username =
+    typeof input.username === "string" ? input.username.trim() : "";
+  if (!username) {
+    fieldErrors.username = "USERNAME_REQUIRED";
+  } else if (!ADMIN_USERNAME_PATTERN.test(username)) {
+    fieldErrors.username = "USERNAME_INVALID";
+  }
+
+  const displayName =
+    typeof input.displayName === "string" ? input.displayName.trim() : "";
+  if (!displayName) {
+    fieldErrors.displayName = "DISPLAY_NAME_REQUIRED";
+  } else if (displayName.length > MAX_ADMIN_NAME_LENGTH) {
+    fieldErrors.displayName = "DISPLAY_NAME_TOO_LONG";
+  }
+
+  const contactEmail =
+    typeof input.contactEmail === "string" ? input.contactEmail.trim() : "";
+  if (!contactEmail) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_REQUIRED";
+  } else if (contactEmail.length > MAX_ADMIN_DELIVERY_EMAIL_LENGTH) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_TOO_LONG";
+  } else if (!isValidEmailAddress(contactEmail)) {
+    fieldErrors.contactEmail = "CONTACT_EMAIL_INVALID";
+  }
+
+  const role = input.role;
+  if (role !== "OPERATOR" && role !== "INVESTIGATOR") {
+    fieldErrors.role = "ROLE_INVALID";
+  }
+
+  const confirmationReference =
+    typeof input.confirmationReference === "string"
+      ? input.confirmationReference.trim()
+      : "";
+  if (!confirmationReference) {
+    fieldErrors.confirmationReference = "CONFIRMATION_REFERENCE_REQUIRED";
+  } else if (confirmationReference.length > MAX_CONFIRMATION_REFERENCE_LENGTH) {
+    fieldErrors.confirmationReference = "CONFIRMATION_REFERENCE_TOO_LONG";
+  }
+
+  const requester =
+    typeof input.requester === "string" ? input.requester.trim() : "";
+  if (!requester) {
+    fieldErrors.requester = "REQUESTER_REQUIRED";
+  } else if (requester.length > MAX_REQUESTER_LENGTH) {
+    fieldErrors.requester = "REQUESTER_TOO_LONG";
+  }
+
+  const ordered: readonly WorkspacePersonnelCreateField[] = [
+    "username",
+    "displayName",
+    "contactEmail",
+    "role",
+    "requester",
+    "confirmationReference",
+  ];
+  const firstFailed = ordered.find((f) => fieldErrors[f] !== undefined);
+  if (firstFailed) {
+    return {
+      ok: false,
+      field: firstFailed,
+      code: fieldErrors[firstFailed]!,
+      fieldErrors,
+    };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      username,
+      displayName,
+      contactEmail,
+      role: role as WorkspaceProvisionablePersonnelRole,
+      confirmationReference,
+      requester,
+    },
+  };
+}
+
+export async function handleWorkspacePersonnelCreateBridgeRequest(
+  options: HandleWorkspacePersonnelCreateBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, requestUrl, headers, readBodyText } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return workspaceErrorResult(
+      403,
+      "FORBIDDEN",
+      "Cross-site request rejected.",
+    );
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  const contentType = headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "JSON request body is required.",
+    );
+  }
+
+  let parsedBody: Record<string, unknown>;
+  try {
+    const rawText = await readBodyText();
+    const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "Invalid JSON payload.",
+      );
+    }
+    parsedBody = candidate as Record<string, unknown>;
+  } catch {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Malformed JSON payload.",
+    );
+  }
+
+  for (const key of Object.keys(parsedBody)) {
+    if (!ALLOWED_PERSONNEL_CREATE_KEYS.has(key)) {
+      return workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        "UNKNOWN_PERSONNEL_PROPERTY",
+      );
+    }
+  }
+
+  const validated = validateWorkspacePersonnelCreateInput({
+    username: parsedBody.username,
+    displayName: parsedBody.displayName,
+    contactEmail: parsedBody.contactEmail,
+    role: parsedBody.role,
+    confirmationReference: parsedBody.confirmationReference,
+    requester: parsedBody.requester,
+  });
+  if (!validated.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", validated.code);
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/personnel`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(validated.payload),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const sanitized = parseWorkspacePersonnelItem(parsedUpstream.json);
+  if (!sanitized) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace personnel create response format.",
+    );
+  }
+
+  return {
+    status: 201,
+    body: sanitized as unknown as Record<string, unknown>,
+  };
+}
+
+export async function createWorkspacePersonnel(
+  workspaceId: string,
+  payload: WorkspacePersonnelCreatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePersonnelItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validated = validateWorkspacePersonnelCreateInput(payload);
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.code);
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/personnel`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated.payload),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+
+  const parsed = parseWorkspacePersonnelItem(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace personnel create payload.",
+    );
+  }
+
   return parsed;
 }
