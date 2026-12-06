@@ -15,6 +15,7 @@ import com.fraudguard.detection.dto.response.DetectionResponses.*;
 import com.fraudguard.detection.entity.*;
 import com.fraudguard.detection.repository.*;
 import com.fraudguard.detection.service.DetectionService;
+import com.fraudguard.detection.service.AiConnectionService;
 import com.fraudguard.integration.ai.service.AiClassifier;
 import com.fraudguard.notification.service.NotificationService;
 import com.fraudguard.subscription.dto.response.PlanType;
@@ -55,6 +56,7 @@ public class DetectionServiceImpl implements DetectionService {
     private final SubscriptionService subscriptions;
     private final ConfigurationEvaluator evaluator;
     private final AiClassifier ai;
+    private final AiConnectionService aiConnection;
     private final DetectionAttemptRepository attempts;
     private final DetectionAlertRepository alerts;
     private final AlertReviewEventRepository reviews;
@@ -69,6 +71,7 @@ public class DetectionServiceImpl implements DetectionService {
             SubscriptionService subscriptions,
             ConfigurationEvaluator evaluator,
             AiClassifier ai,
+            AiConnectionService aiConnection,
             DetectionAttemptRepository attempts,
             DetectionAlertRepository alerts,
             AlertReviewEventRepository reviews,
@@ -81,6 +84,7 @@ public class DetectionServiceImpl implements DetectionService {
         this.subscriptions = subscriptions;
         this.evaluator = evaluator;
         this.ai = ai;
+        this.aiConnection = aiConnection;
         this.attempts = attempts;
         this.alerts = alerts;
         this.reviews = reviews;
@@ -114,7 +118,7 @@ public class DetectionServiceImpl implements DetectionService {
                         || previous.stream().noneMatch(a -> a.getSource().equals("RULE_FALLBACK"))))
             throw conflict("Historical Subscription fallback is required for recovery");
         Optional<AiClassifier.Result> classified =
-                subscription
+                subscription && aiConnection.enabled()
                         ? ai.classify(Collections.unmodifiableMap(normalized))
                         : Optional.empty();
         if (recovery && classified.isEmpty())

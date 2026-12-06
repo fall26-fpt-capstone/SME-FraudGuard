@@ -37,6 +37,7 @@ import java.util.*;
 @AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 class AuthTest {
+    @MockBean com.fraudguard.detection.service.AiConnectionService aiConnectionService;
     @MockBean com.fraudguard.notification.service.EmailDeliveryService emailDeliveryService;
     @MockBean com.fraudguard.reporting.service.PlatformMonitoringService platformMonitoringService;
     @MockBean com.fraudguard.configuration.service.RuleLibraryService ruleLibraryService;
