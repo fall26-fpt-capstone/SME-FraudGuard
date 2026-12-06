@@ -19,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -78,6 +79,21 @@ class AuthTest {
             return session;
         });
         when(sessions.findById(any())).thenAnswer(a -> Optional.ofNullable(storedSessions.get(a.getArgument(0))));
+    }
+
+    @Test
+    void loginUsesEightHourLifetimeForJwtResponseAndStoredSession() throws Exception {
+        var result = json.readTree(login(account.getLoginName(), INITIAL, "ENTERPRISE", "acme")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var claims = json.readTree(Base64.getUrlDecoder().decode(result.path("accessToken").asText().split("\\.")[1]));
+        assertThat(claims.path("exp").asLong() - claims.path("iat").asLong()).isEqualTo(Duration.ofHours(8).toSeconds());
+        Instant expiry = Instant.ofEpochSecond(claims.path("exp").asLong());
+        assertThat(Instant.parse(result.path("expiresAt").asText())).isEqualTo(expiry);
+        assertThat(storedSessions.values()).singleElement().satisfies(session -> {
+            assertThat(org.springframework.test.util.ReflectionTestUtils.getField(session, "expiresAt")).isEqualTo(expiry);
+            assertThat(session.isActive(expiry.minusSeconds(1))).isTrue();
+            assertThat(session.isActive(expiry)).isFalse();
+        });
     }
 
     @Test

@@ -8,7 +8,7 @@ All operations enforce current identity, role, workspace and object/assignment s
 
 ## 3.1 Authentication and Account Access
 
-SRS reference: 3.2.1-3.2.4. Sessions bind verified identity to platform or enterprise scope. New enterprise accounts require password setup through an emailed single-use link before ordinary login; existing mandatory initial-change sessions remain restricted until saved. Password setup does not activate enterprise production. Logout ends authorization without deleting business history. Setup-token expiry, resend/recovery, consumption and delivery-failure contracts still need detailed design; the existing initial-change diagram is not the target enterprise invitation sequence.
+SRS reference: 3.2.1-3.2.4. Sessions bind verified identity to platform or enterprise scope. New enterprise accounts require password setup through an emailed single-use link before ordinary login; existing mandatory initial-change sessions remain restricted until saved. Password setup does not activate enterprise production. Logout ends authorization without deleting business history. Confirmed enterprise invitations use a 24-hour single-use token, with only its hash stored; an authorized resend invalidates the previous link. The public setup request supplies token, password and confirmation without an authenticated session or current password. Successful setup consumes the token and clears the initial-change requirement before login. Optional SMTP submission and pending delivery status are documented in the backend README; durable dispatch/retry and recovery remain separate work. The existing initial-change diagram applies to bootstrap/legacy accounts, not the target enterprise invitation sequence.
 
 ### 3.1.1 Class Diagram
 

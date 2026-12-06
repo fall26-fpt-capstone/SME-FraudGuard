@@ -464,6 +464,22 @@ function extractCookiePair(setCookieHeader) {
   return setCookieHeader.split(';')[0];
 }
 
+test('Session cookie follows backend expiry up to eight hours and clears expired sessions', () => {
+  const { buildSessionCookieHeader } = load('src/services/auth.ts');
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  for (const seconds of [1800, 8 * 60 * 60]) {
+    const cookie = buildSessionCookieHeader('synthetic-token', new Date(now + seconds * 1000).toISOString(), true, now);
+    assert.match(cookie, new RegExp(`Max-Age=${seconds}(?:;|$)`));
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /SameSite=Strict/);
+    assert.match(cookie, /Secure/);
+  }
+  const capped = buildSessionCookieHeader('synthetic-token', new Date(now + 24 * 60 * 60 * 1000).toISOString(), false, now);
+  assert.match(capped, /Max-Age=28800(?:;|$)/);
+  const expired = buildSessionCookieHeader('synthetic-token', new Date(now).toISOString(), true, now);
+  assert.match(expired, /Max-Age=0(?:;|$)/);
+});
+
 test('Login and password validation enforce portal/workspace contract, 12-char min, 72 UTF-8 byte limit, and distinct password rule', () => {
   const {
     buildLoginRequestPayload,

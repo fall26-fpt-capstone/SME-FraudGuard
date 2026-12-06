@@ -466,7 +466,10 @@ class BusinessJourneyIT {
         body.put("password", PASSWORD);
         body.put("portal", portal);
         body.put("workspaceKey", workspaceKey);
-        return api("POST", "/auth/login", null, body, 200).path("accessToken").asText();
+        var result = api("POST", "/auth/login", null, body, 200);
+        if ("ENTERPRISE".equals(portal))
+            assertThat(result.path("account").path("mustChangePassword").asBoolean()).isFalse();
+        return result.path("accessToken").asText();
     }
 
     private String subject(String token) throws Exception {

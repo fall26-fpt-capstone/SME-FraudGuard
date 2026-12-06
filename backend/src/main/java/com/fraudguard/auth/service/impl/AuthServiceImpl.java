@@ -41,9 +41,9 @@ public class AuthServiceImpl implements AuthService {
 
     public AuthServiceImpl(AccountRepository accounts, AuthSessionRepository sessions,
                            PasswordEncoder passwords, JwtEncoder encoder, JwtDecoder decoder,
-                           @Value("${auth.jwt.ttl:PT15M}") Duration tokenTtl) {
-        if (tokenTtl.compareTo(Duration.ofSeconds(1)) < 0 || tokenTtl.compareTo(Duration.ofHours(1)) > 0) {
-            throw new IllegalArgumentException("JWT lifetime must be between one second and one hour");
+                           @Value("${auth.jwt.ttl:PT8H}") Duration tokenTtl) {
+        if (tokenTtl.compareTo(Duration.ofSeconds(1)) < 0 || tokenTtl.compareTo(Duration.ofHours(8)) > 0) {
+            throw new IllegalArgumentException("JWT lifetime must be between one second and eight hours");
         }
         this.accounts = accounts;
         this.sessions = sessions;

@@ -20,7 +20,7 @@ export const CSRF_HEADER_NAME = "x-fraudguard-csrf";
 export const CSRF_HEADER_VALUE = "1";
 
 const DEFAULT_LOCAL_BACKEND_URL = "http://127.0.0.1:8080";
-const MAX_COOKIE_MAX_AGE_SECONDS = 3600;
+const MAX_COOKIE_MAX_AGE_SECONDS = 8 * 60 * 60;
 const UPSTREAM_TIMEOUT_MS = 10000;
 
 const UPSTREAM_PATHS = {
