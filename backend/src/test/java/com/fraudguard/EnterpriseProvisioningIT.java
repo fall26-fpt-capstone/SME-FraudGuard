@@ -104,7 +104,8 @@ class EnterpriseProvisioningIT {
         setup(delivered).andExpect(status().isNoContent());
         setup(delivered).andExpect(status().isBadRequest());
         login(a.path("loginName").asText(), w.path("workspaceKey").asText())
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.account.mustChangePassword").value(false));
     }
 
     @Test

@@ -300,7 +300,7 @@ Each enterprise has one workspace. Workspace-owned configuration, transactions, 
 - BR-11; CR-14, CR-18.
 - The new password must satisfy the credential policy defined for the deployment.
 - Only successful persistence clears the setup requirement; passwords are never written to logs.
-- Enterprise invitations contain the internal username and a time-limited, single-use setup link, never a plaintext password. Validate the token and account scope before accepting a password, and consume the token only with successful credential setup. Token lifetime, resend/recovery and delivery-failure handling remain credential-interface decisions.
+- Enterprise invitations contain the internal username and a time-limited, single-use setup link, never a plaintext password. Validate the token and account scope before accepting a password, and consume the token only with successful credential setup. Confirmed setup links last 24 hours and are single-use; an authorized resend request invalidates the old link. The delivery email is explicitly required. Successful token setup precedes login and does not require another initial password change at first login. Provider delivery failure remains separate from account creation; durable dispatch/retry and account recovery remain separate policies.
 - Password setup does not constitute handover acceptance or operational enterprise activation. After setup and login, an SME Admin whose enterprise is not operational enters onboarding; any initial Subscription remains unstarted.
 
 **Normal case:**
