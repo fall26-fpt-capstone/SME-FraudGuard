@@ -1090,6 +1090,7 @@ export function PlatformWorkspaceListView({
   const rowTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const lastTriggerIdRef = useRef<string | null>(null);
+  const lastTriggerElementRef = useRef<HTMLButtonElement | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const authRedirectedRef = useRef(false);
 
@@ -1386,6 +1387,8 @@ export function PlatformWorkspaceListView({
 
   const handleCloseDetail = useCallback(() => {
     const returnFocusId = lastTriggerIdRef.current;
+    const returnFocusElement = lastTriggerElementRef.current;
+    lastTriggerElementRef.current = null;
     detailAbortRef.current?.abort();
     detailAbortRef.current = null;
     detailRequestSeqRef.current += 1;
@@ -1393,9 +1396,13 @@ export function PlatformWorkspaceListView({
     resetModalSubStates();
     setDetailState({ open: false });
 
-    if (returnFocusId) {
+    if (returnFocusId || returnFocusElement) {
       queueMicrotask(() => {
-        const currentBtn = rowTriggerRefs.current.get(returnFocusId);
+        const currentBtn =
+          (returnFocusElement && returnFocusElement.isConnected
+            ? returnFocusElement
+            : null) ??
+          (returnFocusId ? rowTriggerRefs.current.get(returnFocusId) : null);
         if (currentBtn && typeof currentBtn.focus === "function") {
           currentBtn.focus();
         } else if (
@@ -2324,8 +2331,9 @@ export function PlatformWorkspaceListView({
   );
 
   const handleOpenDetail = useCallback(
-    (item: WorkspaceDirectoryItem) => {
+    (item: WorkspaceDirectoryItem, triggerEl?: HTMLButtonElement | null) => {
       lastTriggerIdRef.current = item.id;
+      lastTriggerElementRef.current = triggerEl ?? null;
       void executeDetailLoad(item.id, item.enterpriseName);
     },
     [executeDetailLoad],
@@ -6239,9 +6247,9 @@ export function PlatformWorkspaceListView({
         item.enterpriseName,
       )}
       aria-haspopup="dialog"
-      onClick={() => handleOpenDetail(item)}
+      onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
     >
-      {isAdminViewer ? renderDetailCue() : item.enterpriseName}
+      {renderDetailCue()}
     </button>
   );
 
@@ -8045,325 +8053,339 @@ export function PlatformWorkspaceListView({
       : null;
 
     return (
-      <div
-        className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
-      >
-        <div className={styles.workspaceHistoryToolbar}>
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={handleBackToDetailInfo}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>{staffCopy.backToInfoBtn}</span>
-          </button>
-
-          <div className={styles.workspaceHistoryMetaGroup}>
+      <>
+        <div
+          className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
+        >
+          <div className={styles.workspaceHistoryToolbar}>
             <button
               type="button"
               className={styles.btnSecondary}
-              disabled={enterprisePersonnelState.status === "loading"}
-              onClick={() => void loadEnterprisePersonnel(workspace.id)}
+              onClick={handleBackToDetailInfo}
             >
-              <RefreshCw size={14} aria-hidden="true" />
-              <span>{personnelCopy.refreshBtn}</span>
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>{staffCopy.backToInfoBtn}</span>
             </button>
-          </div>
-        </div>
 
-        {personnelBanner && (
-          <div
-            className={
-              personnelBanner.kind === "success"
-                ? styles.workspaceNoticeBanner
-                : styles.workspaceEditErrorBanner
-            }
-            role={personnelBanner.kind === "error" ? "alert" : "status"}
-          >
-            <div className={styles.workspaceBannerRow}>
-              {personnelBanner.kind === "success" ? (
-                <CheckCircle2 size={16} aria-hidden="true" />
-              ) : (
-                <AlertCircle size={16} aria-hidden="true" />
-              )}
-              <span>{personnelBanner.message}</span>
-            </div>
-          </div>
-        )}
-
-        <section className={styles.onboardingFormSection}>
-          <div className={styles.workspaceStaffSectionHeader}>
-            <h3 className={styles.onboardingFormSectionTitle}>
-              <Users
-                size={15}
-                style={{ color: "var(--security-blue)" }}
-                aria-hidden="true"
-              />
-              <span>{personnelCopy.sectionTitle}</span>
-            </h3>
-
-            <div className={styles.workspaceStaffSectionControls}>
+            <div className={styles.workspaceHistoryMetaGroup}>
               <button
                 type="button"
-                className={personnelCreateOpen ? styles.btnSecondary : styles.btnPrimary}
-                onClick={() => {
-                  setPersonnelCreateOpen((prev) => !prev);
-                  setPersonnelFieldErrors({});
-                }}
+                className={styles.btnSecondary}
+                disabled={enterprisePersonnelState.status === "loading"}
+                onClick={() => void loadEnterprisePersonnel(workspace.id)}
               >
-                <UserPlus size={14} aria-hidden="true" />
-                <span>
-                  {personnelCreateOpen
-                    ? personnelCopy.cancelCreateBtn
-                    : personnelCopy.openCreateBtn}
-                </span>
+                <RefreshCw size={14} aria-hidden="true" />
+                <span>{personnelCopy.refreshBtn}</span>
               </button>
             </div>
           </div>
 
-          <p className={styles.workspaceStaffSectionHint}>{personnelCopy.sectionHint}</p>
-
-          {personnelCreateOpen && (
-            <form
-              className={styles.onboardingFormSection}
-              onSubmit={(e) => void handleCreatePersonnelSubmit(e)}
-              noValidate
+          {personnelBanner && (
+            <div
+              className={
+                personnelBanner.kind === "success"
+                  ? styles.workspaceNoticeBanner
+                  : styles.workspaceEditErrorBanner
+              }
+              role={personnelBanner.kind === "error" ? "alert" : "status"}
             >
-              <h4 className={styles.onboardingFormSectionTitle}>
-                <UserPlus size={14} aria-hidden="true" />
-                <span>{personnelCopy.createTitle}</span>
-              </h4>
-
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-role"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.roleLabel}
-                </label>
-                <select
-                  id="staff-personnel-role"
-                  className={styles.control}
-                  value={personnelDraft.role}
-                  disabled={isCreatingPersonnel}
-                  onChange={(e) => {
-                    const nextRole =
-                      e.target.value === "INVESTIGATOR"
-                        ? "INVESTIGATOR"
-                        : "OPERATOR";
-                    setPersonnelDraft((prev) => ({ ...prev, role: nextRole }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      role: undefined,
-                    }));
-                  }}
-                >
-                  <option value="OPERATOR">{personnelCopy.roles.OPERATOR}</option>
-                  <option value="INVESTIGATOR">
-                    {personnelCopy.roles.INVESTIGATOR}
-                  </option>
-                </select>
-                {personnelFieldErrors.role && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.role}
-                  </p>
+              <div className={styles.workspaceBannerRow}>
+                {personnelBanner.kind === "success" ? (
+                  <CheckCircle2 size={16} aria-hidden="true" />
+                ) : (
+                  <AlertCircle size={16} aria-hidden="true" />
                 )}
+                <span>{personnelBanner.message}</span>
               </div>
+            </div>
+          )}
 
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-username"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.usernameLabel}
-                </label>
-                <input
-                  id="staff-personnel-username"
-                  type="text"
-                  className={styles.onboardingInput}
-                  value={personnelDraft.username}
-                  maxLength={MAX_ADMIN_USERNAME_LENGTH}
-                  placeholder={personnelCopy.fields.usernamePlaceholder}
-                  disabled={isCreatingPersonnel}
-                  aria-invalid={Boolean(personnelFieldErrors.username)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPersonnelDraft((prev) => ({ ...prev, username: val }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      username: undefined,
-                    }));
-                  }}
+          <section className={styles.onboardingFormSection}>
+            <div className={styles.workspaceStaffSectionHeader}>
+              <h3 className={styles.onboardingFormSectionTitle}>
+                <Users
+                  size={15}
+                  style={{ color: "var(--security-blue)" }}
+                  aria-hidden="true"
                 />
-                <p className={styles.onboardingFormHint}>
-                  {personnelCopy.fields.usernameHint}
-                </p>
-                {previewLoginName && (
-                  <p className={styles.onboardingFormHint}>
-                    {personnelCopy.fields.loginPreviewLabel}{" "}
-                    <code className={styles.workspaceKeyCode}>
-                      {previewLoginName}
-                    </code>
-                  </p>
-                )}
-                {personnelFieldErrors.username && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.username}
-                  </p>
-                )}
-              </div>
+                <span>{personnelCopy.sectionTitle}</span>
+              </h3>
 
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-display-name"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.displayNameLabel}
-                </label>
-                <input
-                  id="staff-personnel-display-name"
-                  type="text"
-                  className={styles.onboardingInput}
-                  value={personnelDraft.displayName}
-                  maxLength={MAX_ADMIN_NAME_LENGTH}
-                  placeholder={personnelCopy.fields.displayNamePlaceholder}
-                  disabled={isCreatingPersonnel}
-                  aria-invalid={Boolean(personnelFieldErrors.displayName)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPersonnelDraft((prev) => ({ ...prev, displayName: val }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      displayName: undefined,
-                    }));
-                  }}
-                />
-                {personnelFieldErrors.displayName && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.displayName}
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-contact-email"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.contactEmailLabel}
-                </label>
-                <input
-                  id="staff-personnel-contact-email"
-                  type="email"
-                  className={styles.onboardingInput}
-                  value={personnelDraft.contactEmail}
-                  maxLength={MAX_ADMIN_DELIVERY_EMAIL_LENGTH}
-                  placeholder={personnelCopy.fields.contactEmailPlaceholder}
-                  disabled={isCreatingPersonnel}
-                  aria-invalid={Boolean(personnelFieldErrors.contactEmail)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPersonnelDraft((prev) => ({ ...prev, contactEmail: val }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      contactEmail: undefined,
-                    }));
-                  }}
-                />
-                <p className={styles.onboardingFormHint}>
-                  {personnelCopy.fields.contactEmailHint}
-                </p>
-                {personnelFieldErrors.contactEmail && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.contactEmail}
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-requester"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.requesterLabel}
-                </label>
-                <input
-                  id="staff-personnel-requester"
-                  type="text"
-                  className={styles.onboardingInput}
-                  value={personnelDraft.requester}
-                  maxLength={MAX_REQUESTER_LENGTH}
-                  placeholder={personnelCopy.fields.requesterPlaceholder}
-                  disabled={isCreatingPersonnel}
-                  aria-invalid={Boolean(personnelFieldErrors.requester)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPersonnelDraft((prev) => ({ ...prev, requester: val }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      requester: undefined,
-                    }));
-                  }}
-                />
-                {personnelFieldErrors.requester && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.requester}
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.onboardingFormField}>
-                <label
-                  htmlFor="staff-personnel-confirmation-ref"
-                  className={styles.onboardingFormLabel}
-                >
-                  {personnelCopy.fields.confirmationReferenceLabel}
-                </label>
-                <textarea
-                  id="staff-personnel-confirmation-ref"
-                  className={styles.onboardingTextarea}
-                  rows={3}
-                  value={personnelDraft.confirmationReference}
-                  maxLength={MAX_CONFIRMATION_REFERENCE_LENGTH}
-                  placeholder={personnelCopy.fields.confirmationReferencePlaceholder}
-                  disabled={isCreatingPersonnel}
-                  aria-invalid={Boolean(personnelFieldErrors.confirmationReference)}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPersonnelDraft((prev) => ({
-                      ...prev,
-                      confirmationReference: val,
-                    }));
-                    setPersonnelFieldErrors((prev) => ({
-                      ...prev,
-                      confirmationReference: undefined,
-                    }));
-                  }}
-                />
-                {personnelFieldErrors.confirmationReference && (
-                  <p className={styles.authFieldError} role="alert">
-                    {personnelFieldErrors.confirmationReference}
-                  </p>
-                )}
-              </div>
-
-              <div className={styles.workspaceBannerActions}>
+              <div className={styles.workspaceStaffSectionControls}>
                 <button
-                  type="submit"
-                  className={styles.btnPrimary}
-                  disabled={isCreatingPersonnel}
-                  aria-busy={isCreatingPersonnel}
+                  type="button"
+                  className={personnelCreateOpen ? styles.btnSecondary : styles.btnPrimary}
+                  onClick={() => {
+                    setPersonnelCreateOpen((prev) => !prev);
+                    setPersonnelFieldErrors({});
+                  }}
                 >
                   <UserPlus size={14} aria-hidden="true" />
                   <span>
-                    {isCreatingPersonnel
-                      ? personnelCopy.submittingBtn
-                      : personnelCopy.submitBtn}
+                    {personnelCreateOpen
+                      ? personnelCopy.cancelCreateBtn
+                      : personnelCopy.openCreateBtn}
                   </span>
                 </button>
               </div>
-            </form>
-          )}
+            </div>
+
+            <p className={styles.workspaceStaffSectionHint}>{personnelCopy.sectionHint}</p>
+
+            {personnelCreateOpen && (
+              <form
+                className={`${styles.onboardingFormSection} ${styles.workspacePersonnelFormCard}`}
+                onSubmit={(e) => void handleCreatePersonnelSubmit(e)}
+                noValidate
+              >
+                <h4 className={styles.onboardingFormSectionTitle}>
+                  <UserPlus size={14} aria-hidden="true" />
+                  <span>{personnelCopy.createTitle}</span>
+                </h4>
+
+                <div className={styles.workspacePersonnelFormGrid}>
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-role"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.roleLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <select
+                      id="staff-personnel-role"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.role}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.role)}
+                      onChange={(e) => {
+                        const nextRole =
+                          e.target.value === "INVESTIGATOR"
+                            ? "INVESTIGATOR"
+                            : "OPERATOR";
+                        setPersonnelDraft((prev) => ({ ...prev, role: nextRole }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          role: undefined,
+                        }));
+                      }}
+                    >
+                      <option value="OPERATOR">{personnelCopy.roles.OPERATOR}</option>
+                      <option value="INVESTIGATOR">
+                        {personnelCopy.roles.INVESTIGATOR}
+                      </option>
+                    </select>
+                    {personnelFieldErrors.role && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.role}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-username"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.usernameLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-username"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.username}
+                      maxLength={MAX_ADMIN_USERNAME_LENGTH}
+                      placeholder={personnelCopy.fields.usernamePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.username)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, username: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          username: undefined,
+                        }));
+                      }}
+                    />
+                    <p className={styles.onboardingFormHint}>
+                      {personnelCopy.fields.usernameHint}
+                    </p>
+                    {previewLoginName && (
+                      <p className={styles.onboardingFormHint}>
+                        {personnelCopy.fields.loginPreviewLabel}{" "}
+                        <code className={styles.workspaceKeyCode}>
+                          {previewLoginName}
+                        </code>
+                      </p>
+                    )}
+                    {personnelFieldErrors.username && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.username}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-display-name"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.displayNameLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-display-name"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.displayName}
+                      maxLength={MAX_ADMIN_NAME_LENGTH}
+                      placeholder={personnelCopy.fields.displayNamePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.displayName)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, displayName: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          displayName: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.displayName && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.displayName}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="staff-personnel-contact-email"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.contactEmailLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-contact-email"
+                      type="email"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.contactEmail}
+                      maxLength={MAX_ADMIN_DELIVERY_EMAIL_LENGTH}
+                      placeholder={personnelCopy.fields.contactEmailPlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.contactEmail)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, contactEmail: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          contactEmail: undefined,
+                        }));
+                      }}
+                    />
+                    <p className={styles.onboardingFormHint}>
+                      {personnelCopy.fields.contactEmailHint}
+                    </p>
+                    {personnelFieldErrors.contactEmail && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.contactEmail}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`${styles.onboardingFormField} ${styles.workspacePersonnelFormSpanFull}`}
+                  >
+                    <label
+                      htmlFor="staff-personnel-requester"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.requesterLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <input
+                      id="staff-personnel-requester"
+                      type="text"
+                      className={styles.onboardingFormInput}
+                      value={personnelDraft.requester}
+                      maxLength={MAX_REQUESTER_LENGTH}
+                      placeholder={personnelCopy.fields.requesterPlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.requester)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({ ...prev, requester: val }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          requester: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.requester && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.requester}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`${styles.onboardingFormField} ${styles.workspacePersonnelFormSpanFull}`}
+                  >
+                    <label
+                      htmlFor="staff-personnel-confirmation-ref"
+                      className={styles.onboardingFormLabel}
+                    >
+                      <span>{personnelCopy.fields.confirmationReferenceLabel}</span>
+                      <span style={{ color: "var(--critical-text)" }}>*</span>
+                    </label>
+                    <textarea
+                      id="staff-personnel-confirmation-ref"
+                      className={`${styles.onboardingFormInput} ${styles.workspaceSpecTextarea}`}
+                      rows={3}
+                      value={personnelDraft.confirmationReference}
+                      maxLength={MAX_CONFIRMATION_REFERENCE_LENGTH}
+                      placeholder={personnelCopy.fields.confirmationReferencePlaceholder}
+                      disabled={isCreatingPersonnel}
+                      aria-invalid={Boolean(personnelFieldErrors.confirmationReference)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPersonnelDraft((prev) => ({
+                          ...prev,
+                          confirmationReference: val,
+                        }));
+                        setPersonnelFieldErrors((prev) => ({
+                          ...prev,
+                          confirmationReference: undefined,
+                        }));
+                      }}
+                    />
+                    {personnelFieldErrors.confirmationReference && (
+                      <p className={styles.authFieldError} role="alert">
+                        {personnelFieldErrors.confirmationReference}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className={styles.workspaceBannerActions}>
+                  <button
+                    type="submit"
+                    className={styles.btnPrimary}
+                    disabled={isCreatingPersonnel}
+                    aria-busy={isCreatingPersonnel}
+                  >
+                    <UserPlus size={14} aria-hidden="true" />
+                    <span>
+                      {isCreatingPersonnel
+                        ? personnelCopy.submittingBtn
+                        : personnelCopy.submitBtn}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
 
           {enterprisePersonnelState.status === "loading" &&
             enterprisePersonnelState.items.length === 0 && (
@@ -8527,6 +8549,17 @@ export function PlatformWorkspaceListView({
           )}
         </section>
       </div>
+
+      <div className={styles.onboardingModalFooter}>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          onClick={handleCloseDetail}
+        >
+          {detailCopy.closeBtn}
+        </button>
+      </div>
+    </>
     );
   };
 
@@ -10459,13 +10492,13 @@ export function PlatformWorkspaceListView({
                     <th scope="col">{copy.columns.workspaceKey}</th>
                     <th scope="col">{copy.columns.contact}</th>
                     <th scope="col">{copy.columns.updatedAt}</th>
-                    {isAdminViewer && <th scope="col">{copy.columns.actions}</th>}
+                    <th scope="col">{copy.columns.actions}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div
                           className={styles.workspaceStateBox}
                           role="status"
@@ -10486,11 +10519,21 @@ export function PlatformWorkspaceListView({
                     items.map((item) => (
                       <tr key={item.id}>
                         <td className={styles.workspaceWrapCell}>
-                          {isAdminViewer ? <strong>{item.enterpriseName}</strong> : (
-                            <div className={styles.workspaceNameCellStack}>
-                              {renderDetailButton(item)}
-                              {renderDetailCue()}
-                            </div>
+                          {isAdminViewer ? (
+                            <strong>{item.enterpriseName}</strong>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.workspaceNameEnterpriseTrigger}
+                              aria-label={detailCopy.openAria.replace(
+                                "{name}",
+                                item.enterpriseName,
+                              )}
+                              aria-haspopup="dialog"
+                              onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
+                            >
+                              {item.enterpriseName}
+                            </button>
                           )}
                         </td>
                         <td className={styles.workspaceKeyCell}>
@@ -10508,13 +10551,13 @@ export function PlatformWorkspaceListView({
                             copy.emptyValue,
                           )}
                         </td>
-                        {isAdminViewer && <td>{renderDetailButton(item)}</td>}
+                        <td>{renderDetailButton(item)}</td>
                       </tr>
                     ))}
 
                   {!isLoading && items.length === 0 && effectiveSearch === "" && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {isAdminViewer
@@ -10533,7 +10576,7 @@ export function PlatformWorkspaceListView({
 
                   {!isLoading && items.length === 0 && effectiveSearch !== "" && (
                     <tr>
-                      <td colSpan={isAdminViewer ? 5 : 4} className={styles.workspaceStateCell}>
+                      <td colSpan={5} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.noMatchesTitle}

@@ -4109,6 +4109,11 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--security-blue) 18%, transparent);
 }
 
+select.onboardingFormInput {
+  height: 44px;
+  font-family: inherit;
+}
+
 .onboardingFormInput[aria-invalid="true"] {
   border-color: var(--critical-text);
 }
@@ -6174,7 +6179,8 @@
   gap: 2px;
 }
 
-.workspaceNameTrigger {
+.workspaceNameTrigger,
+.workspaceNameEnterpriseTrigger {
   display: inline-flex;
   align-items: flex-start;
   padding: 2px 0;
@@ -6204,17 +6210,42 @@
   transition: transform var(--motion-fast, 160ms) var(--motion-ease, ease);
 }
 
-.workspaceNameTrigger:hover {
+.workspaceNameTrigger:hover,
+.workspaceNameEnterpriseTrigger:hover {
   color: var(--security-blue);
 }
 
+.workspaceNameTrigger:hover .workspaceRowOpenCue,
 .workspaceNameCellStack:hover .workspaceRowOpenCue {
   transform: translateX(2px);
 }
 
-.workspaceNameTrigger:focus-visible {
+.workspaceNameTrigger:focus-visible,
+.workspaceNameEnterpriseTrigger:focus-visible {
   outline: 2px solid var(--security-blue);
   outline-offset: 3px;
+}
+
+.workspacePersonnelFormCard {
+  background: var(--security-surface-subtle);
+  margin-bottom: 12px;
+}
+
+.workspacePersonnelFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  align-items: start;
+}
+
+.workspacePersonnelFormSpanFull {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 680px) {
+  .workspacePersonnelFormGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .workspaceDetailDialog {
@@ -6355,9 +6386,11 @@
 }
 
 @media (max-width: 680px) {
-  .workspaceNameTrigger {
+  .workspaceNameTrigger,
+  .workspaceNameEnterpriseTrigger {
     min-height: 44px;
     justify-content: center;
+    align-items: center;
   }
 
   .workspaceDetailBackdrop {

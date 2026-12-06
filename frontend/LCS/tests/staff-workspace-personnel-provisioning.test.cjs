@@ -41,7 +41,7 @@ function loadLcs(relPath, extraMocks = {}) {
         return extraMocks[spec];
       }
       if (spec.endsWith('.module.css') || spec.endsWith('.css')) {
-        return new Proxy({}, { get: (_, k) => String(k) });
+        return new Proxy({}, { get: (_, k) => (k === '__esModule' ? false : String(k)) });
       }
       if (spec === 'lucide-react') {
         return new Proxy(
@@ -816,4 +816,198 @@ test('Staff opens Nhan su doanh nghiep tab, previews <username>@<workspaceKey>.f
     findNodes(tree, (n) => n.type === 'button' && collectText(n).includes(expectedReissueLabel)).length > 0,
     `After SENT, Staff should see ${expectedReissueLabel} button for OPERATOR/INVESTIGATOR`,
   );
+});
+
+test('Staff table places clickable Chi tiết button in Thao tác column for multiple rows and uses real CSS form classes', async () => {
+  const { translations } = loadLcs('src/config/translations.ts');
+  const cssSource = fs.readFileSync(
+    path.join(LCS_ROOT, 'src/components/fraudguard-dashboard/SecurityDashboard.module.css'),
+    'utf8',
+  );
+  for (const cls of [
+    '.onboardingFormInput',
+    '.workspaceSpecTextarea',
+    '.workspacePersonnelFormGrid',
+    '.workspacePersonnelFormCard',
+    '.workspaceNameEnterpriseTrigger',
+    '.workspaceNameTrigger',
+  ]) {
+    assert.ok(cssSource.includes(cls), `CSS module must define ${cls}`);
+  }
+
+  const wsA = {
+    id: '11111111-1111-4111-8111-111111111111',
+    workspaceKey: 'alpha-qa',
+    enterpriseName: 'Alpha QA Enterprise',
+    contactName: 'Nguyen Van A',
+    contactEmail: 'a@alpha.vn',
+    contactPhone: '0901111111',
+    status: 'ACTIVE',
+    version: 1,
+    createdAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-05T08:00:00Z',
+  };
+  const wsB = {
+    id: '22222222-2222-4222-8222-222222222222',
+    workspaceKey: 'beta-qa',
+    enterpriseName: 'Beta QA Enterprise',
+    contactName: 'Tran Thi B',
+    contactEmail: 'b@beta.vn',
+    contactPhone: '0902222222',
+    status: 'ACTIVE',
+    version: 1,
+    createdAt: '2026-12-01T08:00:00Z',
+    updatedAt: '2026-12-05T08:00:00Z',
+  };
+
+  const instances = new Map();
+  let activeInstance = null;
+  let pendingEffects = [];
+  function getInstance(key) {
+    let inst = instances.get(key);
+    if (!inst) {
+      inst = { states: [], refs: [], memos: [], effects: [], cleanups: [], sIdx: 0, rIdx: 0, mIdx: 0, eIdx: 0 };
+      instances.set(key, inst);
+    }
+    return inst;
+  }
+  const mockReact = {
+    ...React,
+    useState(initial) {
+      const inst = activeInstance;
+      const i = inst.sIdx++;
+      if (!(i in inst.states)) inst.states[i] = typeof initial === 'function' ? initial() : initial;
+      return [inst.states[i], (val) => { inst.states[i] = typeof val === 'function' ? val(inst.states[i]) : val; }];
+    },
+    useRef(initial) {
+      const inst = activeInstance;
+      const i = inst.rIdx++;
+      if (!(i in inst.refs)) inst.refs[i] = { current: initial };
+      return inst.refs[i];
+    },
+    useMemo(factory, deps) {
+      const inst = activeInstance;
+      const i = inst.mIdx++;
+      const prev = inst.memos[i];
+      const changed = !prev || !deps || !prev.deps || deps.length !== prev.deps.length || deps.some((d, idx) => !Object.is(d, prev.deps[idx]));
+      if (changed) {
+        const value = factory();
+        inst.memos[i] = { deps, value };
+        return value;
+      }
+      return prev.value;
+    },
+    useCallback(fn, deps) { return mockReact.useMemo(() => fn, deps); },
+    useEffect(fn, deps) {
+      const inst = activeInstance;
+      const i = inst.eIdx++;
+      const prev = inst.effects[i];
+      const changed = !prev || !deps || !prev.deps || deps.length !== prev.deps.length || deps.some((d, idx) => !Object.is(d, prev.deps[idx]));
+      if (changed) {
+        inst.effects[i] = { deps };
+        pendingEffects.push({ inst, i, fn });
+      }
+    },
+  };
+  function resolveElementTree(node, pathKey) {
+    if (node === null || node === undefined || typeof node !== 'object') return node;
+    if (Array.isArray(node)) return node.map((child, idx) => resolveElementTree(child, `${pathKey}[${child?.key ?? idx}]`));
+    if (typeof node.type === 'function') {
+      const childKey = `${pathKey}/${node.type.name || 'Comp'}:${node.key ?? ''}`;
+      const prev = activeInstance;
+      const inst = getInstance(childKey);
+      inst.sIdx = 0; inst.rIdx = 0; inst.mIdx = 0; inst.eIdx = 0;
+      activeInstance = inst;
+      const rendered = node.type(node.props || {});
+      activeInstance = prev;
+      return resolveElementTree(rendered, childKey);
+    }
+    if (node.props && node.props.children !== undefined) {
+      return { ...node, props: { ...node.props, children: resolveElementTree(node.props.children, pathKey) } };
+    }
+    return node;
+  }
+
+  const mod = loadLcs('src/components/fraudguard-dashboard/PlatformWorkspaceListView.tsx', {
+    react: mockReact,
+    '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi', t: translations.vi }) },
+    '@/hooks/useDialogFocus': { useDialogFocus: () => {} },
+  });
+
+  const detailCalls = [];
+  const baseProps = {
+    viewerRole: 'IMPLEMENTATION_STAFF',
+    enterpriseDomain: 'localhost',
+    currentOrigin: 'http://localhost:3000',
+    loadPage: async () => ({ items: [wsA, wsB], page: 0, size: 20, totalElements: 2, totalPages: 1 }),
+    loadDetail: async (id) => {
+      detailCalls.push(id);
+      return id === wsA.id ? wsA : wsB;
+    },
+    loadPersonnel: async () => [],
+  };
+
+  function rerender() {
+    pendingEffects = [];
+    const rootInst = getInstance('__root__');
+    rootInst.sIdx = 0; rootInst.rIdx = 0; rootInst.mIdx = 0; rootInst.eIdx = 0;
+    activeInstance = rootInst;
+    const raw = mod.PlatformWorkspaceListView(baseProps);
+    activeInstance = null;
+    const tree = resolveElementTree(raw, '__root__');
+    for (const eff of pendingEffects.splice(0, pendingEffects.length)) {
+      eff.fn();
+    }
+    return tree;
+  }
+  async function settle() {
+    for (let i = 0; i < 6; i += 1) {
+      await new Promise((r) => setImmediate(r));
+      rerender();
+    }
+    return rerender();
+  }
+
+  let tree = await settle();
+  const headers = findNodes(tree, (n) => n.type === 'th').map((th) => collectText(th).trim());
+  assert.equal(headers.length, 5, 'Staff table must have 5 columns including Thao tác');
+  assert.equal(headers[4], 'Thao tác');
+
+  const chiTietButtons = findNodes(
+    tree,
+    (n) => n.type === 'button' && n.props.type === 'button' && collectText(n).includes('Chi tiết'),
+  );
+  assert.equal(chiTietButtons.length, 2, 'Each of the 2 rows must have its own Chi tiết button');
+
+  // Click row 1 Chi tiết button -> opens wsA
+  chiTietButtons[0].props.onClick({ currentTarget: null });
+  tree = await settle();
+  assert.deepEqual(detailCalls, [wsA.id]);
+  assert.match(collectText(findNodes(tree, (n) => n.props?.role === 'dialog')[0]), /Alpha QA Enterprise/);
+
+  // Close modal
+  const closeBtn = findNodes(tree, (n) => n.type === 'button' && collectText(n).trim() === 'Đóng')[0];
+  closeBtn.props.onClick();
+  tree = await settle();
+
+  // Click row 2 Chi tiết button -> opens wsB
+  const chiTietButtons2 = findNodes(
+    tree,
+    (n) => n.type === 'button' && n.props.type === 'button' && collectText(n).includes('Chi tiết'),
+  );
+  chiTietButtons2[1].props.onClick({ currentTarget: null });
+  tree = await settle();
+  assert.deepEqual(detailCalls, [wsA.id, wsB.id]);
+  assert.match(collectText(findNodes(tree, (n) => n.props?.role === 'dialog')[0]), /Beta QA Enterprise/);
+
+  // Open Nhân sự doanh nghiệp -> Cấp tài khoản nhân sự -> verify real CSS classes applied
+  findNodes(tree, (n) => n.type === 'button' && collectText(n).includes('Nhân sự doanh nghiệp'))[0].props.onClick();
+  tree = await settle();
+  findNodes(tree, (n) => n.type === 'button' && collectText(n).includes('Cấp tài khoản nhân sự'))[0].props.onClick();
+  tree = await settle();
+  const roleSelect = findNodes(tree, (n) => n.type === 'select' && n.props.id === 'staff-personnel-role')[0];
+  assert.equal(roleSelect.props.className, 'onboardingFormInput');
+  const refTextarea = findNodes(tree, (n) => n.type === 'textarea' && n.props.id === 'staff-personnel-confirmation-ref')[0];
+  assert.ok(String(refTextarea.props.className).includes('onboardingFormInput'));
+  assert.ok(String(refTextarea.props.className).includes('workspaceSpecTextarea'));
 });
