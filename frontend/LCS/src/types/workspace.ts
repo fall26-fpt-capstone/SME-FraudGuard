@@ -225,6 +225,17 @@ export type WorkspacePersonnelRole =
   | "OPERATOR"
   | "INVESTIGATOR";
 
+export type WorkspaceProvisionablePersonnelRole = "OPERATOR" | "INVESTIGATOR";
+
+export interface WorkspacePersonnelCreatePayload {
+  readonly username: string;
+  readonly displayName: string;
+  readonly contactEmail: string;
+  readonly role: WorkspaceProvisionablePersonnelRole;
+  readonly confirmationReference: string;
+  readonly requester: string;
+}
+
 export interface WorkspacePersonnelItem {
   readonly id: string;
   readonly workspaceId: string;

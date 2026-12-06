@@ -649,12 +649,12 @@ test('2. UI flow: loads SME_ADMIN after F5, distinguishes two emails, prevents s
   findNodes(
     tree,
     (n) =>
-      n.type === 'button' && flattenText(n).includes('Gửi liên kết thiết lập'),
+      n.type === 'button' && flattenText(n).includes('Thử gửi lại liên kết'),
   )[0].props.onClick();
   tree = renderView();
   await findNodes(
     tree,
-    (n) => n.type === 'button' && flattenText(n) === 'Gửi liên kết',
+    (n) => n.type === 'button' && flattenText(n) === 'Thử gửi lại',
   )[0].props.onClick();
   tree = await settle(renderView);
   html = renderHtml(tree);

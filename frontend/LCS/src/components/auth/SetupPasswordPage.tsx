@@ -66,6 +66,7 @@ export function SetupPasswordPageContent({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const submittingRef = useRef(false);
+  const tokenRef = useRef<string | null>(token);
 
   useEffect(() => {
     setTheme(readPreferredTheme());
@@ -77,7 +78,23 @@ export function SetupPasswordPageContent({
     }
     const readHashToken = () => {
       const extracted = extractSetupTokenFromHash(window.location.hash);
-      setToken(extracted);
+      if (extracted) {
+        tokenRef.current = extracted;
+        setToken(extracted);
+        setTokenChecked(true);
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
+        return;
+      }
+      if (tokenRef.current) {
+        setToken(tokenRef.current);
+        setTokenChecked(true);
+        return;
+      }
+      setToken(null);
       setTokenChecked(true);
     };
     readHashToken();
@@ -137,6 +154,7 @@ export function SetupPasswordPageContent({
 
     try {
       await submitSetup(validation.payload);
+      tokenRef.current = null;
       setPassword("");
       setConfirmation("");
       setIsCompleted(true);

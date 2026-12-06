@@ -64,6 +64,7 @@ export type AuthenticatedWorkspaceInitialState =
 export interface AuthenticatedWorkspaceProps {
   readonly initialState: AuthenticatedWorkspaceInitialState;
   readonly showDemoLink?: boolean;
+  readonly enterpriseDomain?: string | null;
 }
 
 interface PasswordFormFieldsProps {
@@ -514,6 +515,7 @@ export function DisplayNameForm({
 export function AuthenticatedWorkspaceContent({
   initialState,
   showDemoLink = false,
+  enterpriseDomain = null,
   pathname = "/fraud",
 }: AuthenticatedWorkspaceProps & { pathname?: string }) {
   const router = useRouter();
@@ -1074,6 +1076,7 @@ export function AuthenticatedWorkspaceContent({
             <PlatformHealthOverview />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
+              enterpriseDomain={enterpriseDomain}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
