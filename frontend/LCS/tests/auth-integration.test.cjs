@@ -1126,7 +1126,9 @@ test('Authenticated entry points are disconnected from demo fixtures/role switch
     );
     assert.ok(smeReadyHtml.includes('sme.owner'));
     assert.ok(smeReadyHtml.includes('acme-vn'));
-    assert.ok(smeReadyHtml.includes(copy.userMenu.changePassword));
+    assert.ok(
+      smeReadyHtml.includes(lang === 'vi' ? 'Tổng quan doanh nghiệp' : 'Enterprise overview'),
+    );
     assert.match(
       smeReadyHtml,
       /^<div class="root"[^>]*><aside class="sidebar\b[\s\S]*<\/aside><div class="workspace">/

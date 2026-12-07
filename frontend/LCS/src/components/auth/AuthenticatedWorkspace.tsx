@@ -8,6 +8,8 @@ import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView
 import { OperatorDataImportView } from "../fraudguard-dashboard/OperatorDataImportView";
 import { WorkspaceAlertsView } from "../fraudguard-dashboard/WorkspaceAlertsView";
 import { WorkspaceNotificationCenter } from "../fraudguard-dashboard/WorkspaceNotificationCenter";
+import { WorkspaceReportingOverviewView } from "../fraudguard-dashboard/WorkspaceReportingOverviewView";
+import { WorkspaceReportsView } from "../fraudguard-dashboard/WorkspaceReportsView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
@@ -1141,6 +1143,44 @@ export function AuthenticatedWorkspaceContent({
                 onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
               />
             </div>
+          ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
+            activeNavItem === "risk-overview" ? (
+            <WorkspaceReportingOverviewView
+              accountId={session.account.accountId}
+              onNavigateToReports={() => {
+                if (role) {
+                  router.push(getDashboardPath(role, "reports"));
+                }
+              }}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
+            activeNavItem === "reports" ? (
+            <WorkspaceReportsView
+              accountId={session.account.accountId}
+              initialReportId={
+                typeof window !== "undefined"
+                  ? new URLSearchParams(window.location.search).get("reportId")
+                  : null
+              }
+              onSyncReportIdUrl={(reportId) => {
+                if (typeof window === "undefined") return;
+                const url = new URL(window.location.href);
+                if (reportId) {
+                  url.searchParams.set("reportId", reportId);
+                } else {
+                  url.searchParams.delete("reportId");
+                }
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  `${url.pathname}${url.search}${url.hash}`,
+                );
+              }}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
             activeNavItem === "recent-alerts" ? (
             <WorkspaceAlertsView

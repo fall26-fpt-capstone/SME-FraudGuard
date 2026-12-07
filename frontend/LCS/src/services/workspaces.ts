@@ -56,6 +56,10 @@ import type {
   WorkspaceNotificationPageResponse,
   WorkspaceEmailDelivery,
   WorkspaceEmailRetryPayload,
+  WorkspaceReportCategory,
+  WorkspaceReportingOverview,
+  WorkspaceEnterpriseReport,
+  WorkspaceGenerateReportPayload,
   WorkspaceHandoverChangePayload,
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
@@ -10171,4 +10175,412 @@ export async function retryWorkspaceNotificationEmail(
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid email retry payload.");
   }
   return parsed;
+}
+
+const VALID_REPORT_CATEGORIES = new Set<WorkspaceReportCategory>([
+  "DETECTION",
+  "INVESTIGATION",
+  "ALL",
+]);
+const MAX_REPORT_RANGE_MS = 366 * 24 * 60 * 60 * 1000;
+const MIN_BE_INSTANT_MS = Date.parse("0001-01-01T00:00:00Z");
+const MAX_BE_INSTANT_MS = Date.parse("9999-12-31T23:59:59Z");
+
+function parseCountsMap(value: unknown): Readonly<Record<string, number>> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
+function parseWorkspaceReportingOverview(
+  value: unknown,
+): WorkspaceReportingOverview | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const workspaceId =
+    typeof r.workspaceId === "string" && validateWorkspaceId(r.workspaceId)
+      ? r.workspaceId
+      : null;
+  const asOf = typeof r.asOf === "string" && r.asOf.trim() ? r.asOf.trim() : null;
+  const planType =
+    r.planType === "FREE" || r.planType === "SUBSCRIPTION" ? r.planType : null;
+  const transactions =
+    typeof r.transactions === "number" && Number.isFinite(r.transactions) && r.transactions >= 0
+      ? r.transactions
+      : null;
+  const detection = parseCountsMap(r.detection);
+  const cases = parseCountsMap(r.cases);
+  if (!workspaceId || !asOf || !planType || transactions === null || !detection || !cases) {
+    return null;
+  }
+  return { workspaceId, asOf, planType, transactions, detection, cases };
+}
+
+function parseWorkspaceEnterpriseReport(
+  value: unknown,
+): WorkspaceEnterpriseReport | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const id = typeof r.id === "string" && validateWorkspaceId(r.id) ? r.id : null;
+  const workspaceId =
+    typeof r.workspaceId === "string" && validateWorkspaceId(r.workspaceId)
+      ? r.workspaceId
+      : null;
+  const generatedBy =
+    typeof r.generatedBy === "string" && validateWorkspaceId(r.generatedBy)
+      ? r.generatedBy
+      : null;
+  const generatedAt =
+    typeof r.generatedAt === "string" && r.generatedAt.trim() ? r.generatedAt.trim() : null;
+  const from = typeof r.from === "string" && r.from.trim() ? r.from.trim() : null;
+  const to = typeof r.to === "string" && r.to.trim() ? r.to.trim() : null;
+  const category =
+    typeof r.category === "string" &&
+    VALID_REPORT_CATEGORIES.has(r.category as WorkspaceReportCategory)
+      ? (r.category as WorkspaceReportCategory)
+      : null;
+  const status =
+    typeof r.status === "string" && r.status.trim() ? r.status.trim() : null;
+  const counts = parseCountsMap(r.counts);
+  if (
+    !id ||
+    !workspaceId ||
+    !generatedBy ||
+    !generatedAt ||
+    !from ||
+    !to ||
+    !category ||
+    !status ||
+    !counts
+  ) {
+    return null;
+  }
+  return {
+    id,
+    workspaceId,
+    generatedBy,
+    generatedAt,
+    from,
+    to,
+    category,
+    status,
+    counts,
+  };
+}
+
+function parseWorkspaceGenerateReportPayload(
+  value: unknown,
+): WorkspaceGenerateReportPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const keys = Object.keys(r);
+  if (
+    keys.length !== 3 ||
+    !keys.includes("from") ||
+    !keys.includes("to") ||
+    !keys.includes("category")
+  ) {
+    return null;
+  }
+  const from = typeof r.from === "string" && r.from.trim() ? r.from.trim() : null;
+  const to = typeof r.to === "string" && r.to.trim() ? r.to.trim() : null;
+  const category =
+    typeof r.category === "string" &&
+    VALID_REPORT_CATEGORIES.has(r.category as WorkspaceReportCategory)
+      ? (r.category as WorkspaceReportCategory)
+      : null;
+  if (!from || !to || !category) return null;
+  const fromMs = Date.parse(from);
+  const toMs = Date.parse(to);
+  if (
+    !Number.isFinite(fromMs) ||
+    !Number.isFinite(toMs) ||
+    fromMs < MIN_BE_INSTANT_MS ||
+    toMs > MAX_BE_INSTANT_MS ||
+    fromMs >= toMs ||
+    toMs - fromMs > MAX_REPORT_RANGE_MS
+  ) {
+    return null;
+  }
+  return {
+    from: new Date(fromMs).toISOString(),
+    to: new Date(toMs).toISOString(),
+    category,
+  };
+}
+
+export async function handleWorkspaceReportingOverviewBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/reporting/overview" }),
+    (json) => {
+      const parsed = parseWorkspaceReportingOverview(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid reporting overview response format.",
+  );
+}
+
+export async function handleWorkspaceReportGenerateBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly readBodyText: () => Promise<string> },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/reporting/reports" }),
+    (json) => {
+      const parsed = parseWorkspaceEnterpriseReport(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid generated report response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceGenerateReportPayload(parsedJson);
+        if (!payload) throw new Error("INVALID_GENERATE_REPORT_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceReportDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly reportId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.reportId);
+      if (!validId) return { ok: false, detail: "INVALID_REPORT_ID" };
+      return { ok: true, path: `/api/v1/reporting/reports/${validId}` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceEnterpriseReport(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid report detail response format.",
+  );
+}
+
+export async function handleWorkspaceReportCsvExportBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly reportId: string },
+): Promise<WorkspaceDocumentDownloadBridgeResult> {
+  const { method, reportId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  const validReportId = validateWorkspaceId(reportId);
+  if (!validReportId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_REPORT_ID"),
+    };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `/api/v1/reporting/reports/${encodeURIComponent(validReportId)}/export.csv`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "text/csv, application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(upstreamRes.status, parsedUpstream.detail, secure),
+    };
+  }
+
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await upstreamRes.arrayBuffer();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", "Unable to read CSV export bytes."),
+    };
+  }
+
+  const rawContentType = upstreamRes.headers.get("content-type")?.trim() || "";
+  const contentType = rawContentType.toLowerCase().startsWith("text/csv")
+    ? rawContentType
+    : "text/csv; charset=utf-8";
+
+  return {
+    ok: true,
+    status: 200,
+    bytes,
+    contentType,
+    contentDisposition: `attachment; filename="report-${validReportId}.csv"`,
+    contentTypeOptions: "nosniff",
+  };
+}
+
+export async function fetchWorkspaceReportingOverview(options?: {
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+}): Promise<WorkspaceReportingOverview> {
+  const data = await fetchWorkspaceBridgeJson("/api/reporting/overview", {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceReportingOverview(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid reporting overview payload.");
+  }
+  return parsed;
+}
+
+export async function generateWorkspaceEnterpriseReport(
+  payload: WorkspaceGenerateReportPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceEnterpriseReport> {
+  const validPayload = parseWorkspaceGenerateReportPayload(payload);
+  if (!validPayload) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_GENERATE_REPORT_PAYLOAD",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson("/api/reporting/reports", {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validPayload),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceEnterpriseReport(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid generated report payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceEnterpriseReport(
+  reportId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceEnterpriseReport> {
+  const validId = validateWorkspaceId(reportId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_REPORT_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/reporting/reports/${encodeURIComponent(validId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceEnterpriseReport(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid report detail payload.");
+  }
+  return parsed;
+}
+
+export async function downloadWorkspaceReportCsv(
+  reportId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly blob: Blob; readonly filename: string }> {
+  const validId = validateWorkspaceId(reportId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_REPORT_ID");
+  }
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `/api/reporting/reports/${encodeURIComponent(validId)}/export.csv`,
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503, "Network error while exporting CSV.");
+  }
+
+  if (!response.ok) {
+    let body: WorkspaceApiErrorBody | null = null;
+    try {
+      const text = await response.text();
+      body = text ? (JSON.parse(text) as WorkspaceApiErrorBody) : null;
+    } catch {
+      body = null;
+    }
+    throw new WorkspaceServiceError(
+      body?.errorCode ?? (response.status === 404 ? "NOT_FOUND" : "UPSTREAM_ERROR"),
+      response.status,
+      body?.detail ?? `CSV export failed (${response.status}).`,
+    );
+  }
+
+  const blob = await response.blob();
+  return { blob, filename: `report-${validId}.csv` };
 }
