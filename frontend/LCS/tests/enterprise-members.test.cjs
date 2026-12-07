@@ -148,6 +148,9 @@ function loadEnterpriseMembersView(reactMock, language = 'vi') {
     if (spec === '@/hooks/useDialogFocus') return { useDialogFocus: () => ({ current: null }) };
     if (spec === '@/services/members') return memberModule;
     if (spec === '@/services/workspaces') return { WorkspaceServiceError, MAX_CONFIRMATION_REFERENCE_LENGTH: 2000 };
+    if (spec === './ActionConfirmDialog') {
+      return { ActionConfirmDialog: () => null };
+    }
     if (spec === './DetailAction') {
       return {
         DetailAction: ({ ariaLabel, ariaHasPopup, onClick }) =>

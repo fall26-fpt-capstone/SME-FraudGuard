@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 11A verification status
+
+Personnel lifecycle and sensitive-field permission integration passed all eleven focused personnel tests locally. The implementation handoff reports lint, typecheck, all 310 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of SME Admin replacement and setup delivery, prior-session revocation, personnel unlock/soft deletion, and sensitive-field grant/revocation. Use dedicated QA accounts when testing replacement or deletion.
+
 ### Step 10C verification status
 
 Post-activation configuration applications passed the four focused application/draft tests locally. The implementation handoff reports lint, typecheck, all 308 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of Staff submission, Platform Admin return/approval, SME Admin change request/acceptance and verification that new ingestion uses the newly applied release. Production configuration changes only after successful acceptance through the application API.

@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Sliders,
   User,
+  UserCog,
   UserMinus,
   UserPlus,
   Users,
@@ -68,6 +69,7 @@ import type {
   WorkspacePersonnelItem,
   WorkspaceProvisionablePersonnelRole,
   WorkspaceProvisionedResponse,
+  WorkspaceReplaceAdministratorPayload,
   WorkspaceSetupDeliveryPayload,
   WorkspaceSubdomainCheckResult,
 } from "@/types/workspace";
@@ -109,6 +111,7 @@ import {
   requestWorkspacePersonnelSetup,
   updateWorkspaceMetadata,
   updateWorkspaceSpecification,
+  replaceWorkspaceAdministrator,
   validateWorkspaceMetadataInput,
   validateWorkspacePersonnelCreateInput,
   validateWorkspaceSpecificationCreateInput,
@@ -215,6 +218,11 @@ export interface PlatformWorkspaceListViewProps {
   readonly createPersonnel?: (
     workspaceId: string,
     payload: WorkspacePersonnelCreatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspacePersonnelItem>;
+  readonly replaceAdmin?: (
+    workspaceId: string,
+    payload: WorkspaceReplaceAdministratorPayload,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspacePersonnelItem>;
   readonly searchDebounceMs?: number;
@@ -808,6 +816,7 @@ export function PlatformWorkspaceListView({
   sendSetupDelivery = deliverWorkspacePersonnelSetup,
   requestSetup = requestWorkspacePersonnelSetup,
   createPersonnel = createWorkspacePersonnel,
+  replaceAdmin = replaceWorkspaceAdministrator,
   searchDebounceMs = DEFAULT_SEARCH_DEBOUNCE_MS,
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
@@ -917,6 +926,23 @@ export function PlatformWorkspaceListView({
     readonly message: string;
   } | null>(null);
   const [isCreatingPersonnel, setIsCreatingPersonnel] = useState(false);
+  const [replaceAdminOpen, setReplaceAdminOpen] = useState(false);
+  const [replaceAdminDraft, setReplaceAdminDraft] = useState<{
+    readonly previousAdminId: string;
+    readonly username: string;
+    readonly displayName: string;
+    readonly deliveryEmail: string;
+    readonly confirmationReference: string;
+  }>({
+    previousAdminId: "",
+    username: "",
+    displayName: "",
+    deliveryEmail: "",
+    confirmationReference: "",
+  });
+  const [replaceAdminError, setReplaceAdminError] = useState("");
+  const [replaceAdminConfirmOpen, setReplaceAdminConfirmOpen] = useState(false);
+  const [isReplacingAdmin, setIsReplacingAdmin] = useState(false);
   const [retryDeliveryMemberIds, setRetryDeliveryMemberIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
@@ -8162,26 +8188,251 @@ export function PlatformWorkspaceListView({
                 <span>{personnelCopy.sectionTitle}</span>
               </h3>
 
-              <div className={styles.workspaceStaffSectionControls}>
-                <button
-                  type="button"
-                  className={personnelCreateOpen ? styles.btnSecondary : styles.btnPrimary}
-                  onClick={() => {
-                    setPersonnelCreateOpen((prev) => !prev);
-                    setPersonnelFieldErrors({});
-                  }}
-                >
-                  <UserPlus size={14} aria-hidden="true" />
-                  <span>
-                    {personnelCreateOpen
-                      ? personnelCopy.cancelCreateBtn
-                      : personnelCopy.openCreateBtn}
-                  </span>
-                </button>
+                <div className={styles.workspaceStaffSectionControls}>
+                {!isAdminViewer && (
+                  <button
+                    type="button"
+                    className={personnelCreateOpen ? styles.btnSecondary : styles.btnPrimary}
+                    onClick={() => {
+                      setPersonnelCreateOpen((prev) => !prev);
+                      setPersonnelFieldErrors({});
+                    }}
+                  >
+                    <UserPlus size={14} aria-hidden="true" />
+                    <span>
+                      {personnelCreateOpen
+                        ? personnelCopy.cancelCreateBtn
+                        : personnelCopy.openCreateBtn}
+                    </span>
+                  </button>
+                )}
+                {isAdminViewer &&
+                  enterprisePersonnelState.items.some(
+                    (m) => m.role === "SME_ADMIN" && m.enabled && !m.deletedAt,
+                  ) && (
+                    <button
+                      type="button"
+                      className={replaceAdminOpen ? styles.btnSecondary : styles.btnPrimary}
+                      onClick={() => {
+                        const enabledAdmins = enterprisePersonnelState.items.filter(
+                          (m) => m.role === "SME_ADMIN" && m.enabled && !m.deletedAt,
+                        );
+                        setReplaceAdminOpen((prev) => !prev);
+                        setReplaceAdminError("");
+                        if (enabledAdmins[0] && !replaceAdminDraft.previousAdminId) {
+                          setReplaceAdminDraft((prev) => ({
+                            ...prev,
+                            previousAdminId: enabledAdmins[0].id,
+                          }));
+                        }
+                      }}
+                    >
+                      <UserCog size={14} aria-hidden="true" />
+                      <span>
+                        {replaceAdminOpen
+                          ? language === "vi"
+                            ? "Đóng thay SME Admin"
+                            : "Cancel replacement"
+                          : language === "vi"
+                            ? "Thay SME Admin"
+                            : "Replace SME Admin"}
+                      </span>
+                    </button>
+                  )}
               </div>
             </div>
 
             <p className={styles.workspaceStaffSectionHint}>{personnelCopy.sectionHint}</p>
+
+            {isAdminViewer && replaceAdminOpen && (
+              <form
+                className={`${styles.onboardingFormSection} ${styles.workspacePersonnelFormCard}`}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setReplaceAdminError("");
+                  const prevAdmin = enterprisePersonnelState.items.find(
+                    (m) => m.id === replaceAdminDraft.previousAdminId,
+                  );
+                  if (!prevAdmin || !prevAdmin.enabled || prevAdmin.role !== "SME_ADMIN") {
+                    setReplaceAdminError(
+                      language === "vi"
+                        ? "Vui lòng chọn SME Admin hiện đang hoạt động cần thay thế."
+                        : "Select the currently enabled SME Admin to replace.",
+                    );
+                    return;
+                  }
+                  if (
+                    !replaceAdminDraft.username.trim() ||
+                    !replaceAdminDraft.displayName.trim() ||
+                    !replaceAdminDraft.deliveryEmail.trim() ||
+                    !replaceAdminDraft.confirmationReference.trim()
+                  ) {
+                    setReplaceAdminError(
+                      language === "vi"
+                        ? "Vui lòng điền đầy đủ username mới, tên hiển thị, email nhận thiết lập và căn cứ xác nhận."
+                        : "Enter new username, display name, delivery email, and confirmation reference.",
+                    );
+                    return;
+                  }
+                  setReplaceAdminConfirmOpen(true);
+                }}
+                noValidate
+              >
+                <h4 className={styles.onboardingFormSectionTitle}>
+                  <UserCog size={14} aria-hidden="true" />
+                  <span>
+                    {language === "vi"
+                      ? "Thay thế tài khoản SME Admin"
+                      : "Replace SME Admin account"}
+                  </span>
+                </h4>
+                {replaceAdminError && (
+                  <p className={styles.authFieldError} role="alert">
+                    {replaceAdminError}
+                  </p>
+                )}
+                <div className={styles.workspacePersonnelFormGrid}>
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="replace-admin-previous"
+                      className={styles.onboardingFormLabel}
+                    >
+                      {language === "vi" ? "SME Admin cũ *" : "Previous SME Admin *"}
+                    </label>
+                    <select
+                      id="replace-admin-previous"
+                      className={styles.onboardingFormInput}
+                      value={replaceAdminDraft.previousAdminId}
+                      disabled={isReplacingAdmin}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplaceAdminDraft((prev) => ({
+                          ...prev,
+                          previousAdminId: val,
+                        }));
+                      }}
+                    >
+                      {enterprisePersonnelState.items
+                        .filter((m) => m.role === "SME_ADMIN" && m.enabled && !m.deletedAt)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.displayName} ({m.loginName}) · v{m.version}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="replace-admin-username"
+                      className={styles.onboardingFormLabel}
+                    >
+                      {language === "vi" ? "Username mới *" : "New username *"}
+                    </label>
+                    <input
+                      id="replace-admin-username"
+                      className={styles.onboardingFormInput}
+                      value={replaceAdminDraft.username}
+                      disabled={isReplacingAdmin}
+                      placeholder="admin2"
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplaceAdminDraft((prev) => ({ ...prev, username: val }));
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="replace-admin-display-name"
+                      className={styles.onboardingFormLabel}
+                    >
+                      {language === "vi" ? "Tên hiển thị mới *" : "New display name *"}
+                    </label>
+                    <input
+                      id="replace-admin-display-name"
+                      className={styles.onboardingFormInput}
+                      value={replaceAdminDraft.displayName}
+                      disabled={isReplacingAdmin}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplaceAdminDraft((prev) => ({
+                          ...prev,
+                          displayName: val,
+                        }));
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="replace-admin-email"
+                      className={styles.onboardingFormLabel}
+                    >
+                      {language === "vi"
+                        ? "Email gửi liên kết thiết lập *"
+                        : "Setup delivery email *"}
+                    </label>
+                    <input
+                      id="replace-admin-email"
+                      type="email"
+                      className={styles.onboardingFormInput}
+                      value={replaceAdminDraft.deliveryEmail}
+                      disabled={isReplacingAdmin}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplaceAdminDraft((prev) => ({
+                          ...prev,
+                          deliveryEmail: val,
+                        }));
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.onboardingFormField}>
+                    <label
+                      htmlFor="replace-admin-ref"
+                      className={styles.onboardingFormLabel}
+                    >
+                      {language === "vi"
+                        ? "Căn cứ thay thế *"
+                        : "Confirmation reference *"}
+                    </label>
+                    <input
+                      id="replace-admin-ref"
+                      className={styles.onboardingFormInput}
+                      value={replaceAdminDraft.confirmationReference}
+                      disabled={isReplacingAdmin}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setReplaceAdminDraft((prev) => ({
+                          ...prev,
+                          confirmationReference: val,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className={styles.workspaceBannerActions}>
+                  <button
+                    type="submit"
+                    className={styles.btnPrimary}
+                    disabled={isReplacingAdmin}
+                  >
+                    <UserCog size={14} aria-hidden="true" />
+                    <span>
+                      {isReplacingAdmin
+                        ? language === "vi"
+                          ? "Đang thay thế..."
+                          : "Replacing..."
+                        : language === "vi"
+                          ? "Xác nhận thay SME Admin"
+                          : "Replace SME Admin"}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {personnelCreateOpen && (
               <form
@@ -9500,19 +9751,17 @@ export function PlatformWorkspaceListView({
                       : "Data & rule configuration"}
                   </span>
                 </button>
-                {!isAdminViewer && (
-                  <button
-                    type="button"
-                    className={`${styles.workspaceSectionTab} ${
-                      isPersonnel ? styles.workspaceSectionTabActive : ""
-                    }`}
-                    aria-current={isPersonnel ? "page" : undefined}
-                    onClick={handleOpenEnterprisePersonnel}
-                  >
-                    <Users size={14} aria-hidden="true" />
-                    <span>{detailCopy.enterprisePersonnel.openBtn}</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isPersonnel ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isPersonnel ? "page" : undefined}
+                  onClick={handleOpenEnterprisePersonnel}
+                >
+                  <Users size={14} aria-hidden="true" />
+                  <span>{detailCopy.enterprisePersonnel.openBtn}</span>
+                </button>
                 {isAdminViewer && (
                   <>
                     <button
@@ -10945,6 +11194,91 @@ export function PlatformWorkspaceListView({
           removeCopy={staffCopy.remove}
           onCancel={handleCancelRemoveStaff}
           onConfirm={() => void handleConfirmRemoveStaff()}
+        />
+      )}
+      {isAdminViewer && detailState.open && detailState.detail && replaceAdminConfirmOpen && (
+        <ActionConfirmDialog
+          open={true}
+          titleId="replace-sme-admin-confirm-title"
+          descId="replace-sme-admin-confirm-desc"
+          title={
+            language === "vi"
+              ? "Xác nhận thay thế SME Admin?"
+              : "Confirm SME Admin replacement?"
+          }
+          prompt={
+            language === "vi"
+              ? `Tài khoản SME Admin cũ sẽ bị khóa truy cập và thu hồi toàn bộ phiên đăng nhập ngay lập tức. Tài khoản mới (${replaceAdminDraft.username}) sẽ được tạo và gửi liên kết thiết lập mật khẩu tới ${replaceAdminDraft.deliveryEmail}.`
+              : `The previous SME Admin account will be locked and all active sessions revoked immediately. The new account (${replaceAdminDraft.username}) will be created and sent a setup link to ${replaceAdminDraft.deliveryEmail}.`
+          }
+          cancelLabel={language === "vi" ? "Hủy" : "Cancel"}
+          confirmLabel={
+            language === "vi" ? "Thay thế SME Admin" : "Replace SME Admin"
+          }
+          confirmingLabel={
+            language === "vi" ? "Đang xử lý..." : "Replacing..."
+          }
+          tone="danger"
+          isSubmitting={isReplacingAdmin}
+          onCancel={() => {
+            if (!isReplacingAdmin) setReplaceAdminConfirmOpen(false);
+          }}
+          onConfirm={() => {
+            const workspace = detailState.detail;
+            const prevAdmin = enterprisePersonnelState.items.find(
+              (m) => m.id === replaceAdminDraft.previousAdminId,
+            );
+            if (!workspace || !prevAdmin || isReplacingAdmin) return;
+            setIsReplacingAdmin(true);
+            setReplaceAdminError("");
+            void replaceAdmin(workspace.id, {
+              previousAdminId: prevAdmin.id,
+              version: prevAdmin.version,
+              username: replaceAdminDraft.username.trim().toLowerCase(),
+              displayName: replaceAdminDraft.displayName.trim(),
+              deliveryEmail: replaceAdminDraft.deliveryEmail.trim(),
+              confirmationReference: replaceAdminDraft.confirmationReference.trim(),
+            })
+              .then((created) => {
+                setIsReplacingAdmin(false);
+                setReplaceAdminConfirmOpen(false);
+                setReplaceAdminOpen(false);
+                setReplaceAdminDraft({
+                  previousAdminId: "",
+                  username: "",
+                  displayName: "",
+                  deliveryEmail: "",
+                  confirmationReference: "",
+                });
+                void loadEnterprisePersonnel(workspace.id);
+                setPersonnelBanner({
+                  kind: "success",
+                  message:
+                    language === "vi"
+                      ? `Đã tạo SME Admin mới (${created.loginName}) và khóa tài khoản cũ. Trạng thái gửi email thiết lập: ${created.deliveryStatus}.`
+                      : `Created new SME Admin (${created.loginName}) and locked the previous account. Setup email status: ${created.deliveryStatus}.`,
+                });
+              })
+              .catch((err) => {
+                setIsReplacingAdmin(false);
+                setReplaceAdminConfirmOpen(false);
+                if (isWorkspaceError(err) && err.status === 401) {
+                  triggerAuthRedirect(
+                    err.code === "UNAUTHENTICATED"
+                      ? "UNAUTHENTICATED"
+                      : "SESSION_EXPIRED",
+                  );
+                  return;
+                }
+                setReplaceAdminError(
+                  err instanceof Error
+                    ? err.message
+                    : language === "vi"
+                      ? "Không thể thay thế SME Admin."
+                      : "Could not replace SME Admin.",
+                );
+              });
+          }}
         />
       )}
     </div>
