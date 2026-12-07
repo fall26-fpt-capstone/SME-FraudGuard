@@ -875,3 +875,92 @@ export interface EnterpriseAuditEventPageResponse {
   readonly totalElements: number;
   readonly totalPages: number;
 }
+
+export type WorkspaceConfigurationApplicationStatus =
+  | "SUBMITTED"
+  | "APPROVED"
+  | "APPLIED"
+  | "RETURNED"
+  | "CHANGES_REQUESTED"
+  | "SUPERSEDED";
+
+export type WorkspaceConfigurationBlockingReason =
+  | "BASE_RELEASE_CHANGED"
+  | "DRAFT_CHANGED"
+  | "SPECIFICATION_CHANGED"
+  | "EVALUATOR_CHANGED"
+  | "READINESS_REQUIRED"
+  | "READINESS_REVOKED";
+
+export interface WorkspaceConfigurationOperation {
+  readonly workspaceId: string;
+  readonly activeReleaseId: string;
+  readonly releaseNumber: number;
+  readonly activatedAt: string;
+  readonly appliedAt: string;
+  readonly lastApplicationId: string | null;
+}
+
+export interface WorkspaceConfigurationApplication {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly version: number;
+  readonly baseReleaseId: string;
+  readonly releaseId: string;
+  readonly status: WorkspaceConfigurationApplicationStatus;
+  readonly confirmationReference: string;
+  readonly submittedBy: string;
+  readonly submittedAt: string;
+  readonly reviewedBy: string | null;
+  readonly reviewedAt: string | null;
+  readonly appliedBy: string | null;
+  readonly appliedAt: string | null;
+  readonly blockingReason: WorkspaceConfigurationBlockingReason | null;
+}
+
+export interface WorkspaceConfigurationApplicationsPageResponse {
+  readonly items: readonly WorkspaceConfigurationApplication[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationApplicationEvent {
+  readonly id: string;
+  readonly actorId: string;
+  readonly action: string;
+  readonly version: number;
+  readonly note: string | null;
+  readonly occurredAt: string;
+}
+
+export interface WorkspaceConfigurationApplicationHistoryPageResponse {
+  readonly items: readonly WorkspaceConfigurationApplicationEvent[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationApplicationSubmitPayload {
+  readonly baseReleaseId: string;
+  readonly releaseId: string;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspaceConfigurationApplicationReviewPayload {
+  readonly version: number;
+  readonly approved: boolean;
+  readonly comment: string | null;
+}
+
+export interface WorkspaceConfigurationApplicationChangesPayload {
+  readonly version: number;
+  readonly comment: string;
+}
+
+export interface WorkspaceConfigurationApplicationApplyPayload {
+  readonly version: number;
+  readonly accepted: true;
+}

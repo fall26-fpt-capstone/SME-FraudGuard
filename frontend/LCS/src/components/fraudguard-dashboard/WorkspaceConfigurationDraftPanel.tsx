@@ -43,6 +43,7 @@ import {
   WorkspaceHandoverPanel,
 } from "./WorkspaceHandoverPanel";
 import { WorkspaceInitialPlanAndActivationPanel } from "./WorkspaceInitialPlanAndActivationPanel";
+import { WorkspaceConfigurationOperationSection } from "./WorkspaceConfigurationOperationSection";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
@@ -2138,6 +2139,13 @@ export function WorkspaceConfigurationDraftPanel({
         (status === "ready" || status === "empty") &&
         specGate !== "denied" && (
           <>
+            <WorkspaceConfigurationOperationSection
+              workspaceId={workspaceId}
+              viewerRole={resolvedViewerRole}
+              canEdit={canEdit}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
             <WorkspaceHandoverPanel
               workspaceId={workspaceId}
               viewerRole={resolvedViewerRole}
