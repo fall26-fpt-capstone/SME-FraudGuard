@@ -984,3 +984,38 @@ export interface WorkspaceConfigurationApplicationApplyPayload {
   readonly version: number;
   readonly accepted: true;
 }
+
+export interface WorkspaceIngestionKeyMetadata {
+  readonly id: string;
+  readonly label: string;
+  readonly issuedAt: string;
+  readonly revokedAt: string | null;
+}
+
+export interface WorkspaceIngestionIssuedKey {
+  readonly metadata: WorkspaceIngestionKeyMetadata;
+  readonly apiKey: string;
+}
+
+export interface WorkspaceIngestionKeyCreatePayload {
+  readonly label: string;
+}
+
+export interface WorkspaceTransactionsPageResponse {
+  readonly items: readonly WorkspaceTransactionDetail[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceTransactionRevealPayload {
+  readonly fields: readonly string[];
+}
+
+export interface WorkspaceTransactionRecoveryReceipt {
+  readonly id: string;
+  readonly status: string;
+  readonly duplicate: boolean;
+  readonly detection: WorkspaceDetectionAttempt | null;
+}

@@ -44,6 +44,7 @@ import {
 } from "./WorkspaceHandoverPanel";
 import { WorkspaceInitialPlanAndActivationPanel } from "./WorkspaceInitialPlanAndActivationPanel";
 import { WorkspaceConfigurationOperationSection } from "./WorkspaceConfigurationOperationSection";
+import { WorkspaceIngestionKeysSection } from "./WorkspaceIngestionKeysSection";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
@@ -2201,6 +2202,12 @@ export function WorkspaceConfigurationDraftPanel({
               createRule={createRuleLibraryItem}
               updateRule={updateRuleLibraryItem}
               deleteRule={deleteRuleLibraryItem}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
+            <WorkspaceIngestionKeysSection
+              workspaceId={workspaceId}
+              canEdit={canEdit}
               onSessionExpired={onSessionExpired}
               onUnauthenticated={onUnauthenticated}
             />
