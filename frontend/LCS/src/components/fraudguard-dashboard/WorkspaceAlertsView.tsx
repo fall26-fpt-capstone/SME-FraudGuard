@@ -26,6 +26,7 @@ import subStyles from "./SmeSubscriptionView.module.css";
 
 export interface WorkspaceAlertsViewProps {
   readonly viewerRole: "OPERATOR" | "SME_ADMIN";
+  readonly initialSelectedAlertId?: string | null;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadAlerts?: (
@@ -95,6 +96,7 @@ function getSourceLabel(
 
 export function WorkspaceAlertsView({
   viewerRole,
+  initialSelectedAlertId = null,
   onSessionExpired = () => {},
   onUnauthenticated = () => {},
   loadAlerts = fetchWorkspaceAlerts,
@@ -186,6 +188,12 @@ export function WorkspaceAlertsView({
     Boolean(selectedAlertId),
     closeDetailModal,
   );
+
+  useEffect(() => {
+    if (initialSelectedAlertId) {
+      setSelectedAlertId(initialSelectedAlertId);
+    }
+  }, [initialSelectedAlertId]);
 
   useEffect(() => {
     mountedRef.current = true;

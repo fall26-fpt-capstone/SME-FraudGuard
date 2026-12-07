@@ -7,6 +7,7 @@ import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanO
 import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView";
 import { OperatorDataImportView } from "../fraudguard-dashboard/OperatorDataImportView";
 import { WorkspaceAlertsView } from "../fraudguard-dashboard/WorkspaceAlertsView";
+import { WorkspaceNotificationCenter } from "../fraudguard-dashboard/WorkspaceNotificationCenter";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
@@ -815,6 +816,7 @@ export function AuthenticatedWorkspaceContent({
     [session, t],
   );
 
+  const [createdAlertIdToOpen, setCreatedAlertIdToOpen] = useState<string | null>(null);
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
     .find(item => getDashboardPath(role, item.id) === pathname);
@@ -1073,6 +1075,23 @@ export function AuthenticatedWorkspaceContent({
           isRefreshingSession={isRefreshingSession}
           onLogout={handleLogout}
           isLoggingOut={isLoggingOut}
+          notificationTrigger={
+            !session.account.mustChangePassword ? (
+              <WorkspaceNotificationCenter
+                accountId={session.account.accountId}
+                viewerRole={session.account.role}
+                theme={theme}
+                onNavigateToAlert={(alertId) => {
+                  setCreatedAlertIdToOpen(alertId);
+                  if (role) {
+                    router.push(getDashboardPath(role, "recent-alerts"));
+                  }
+                }}
+                onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+                onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+              />
+            ) : undefined
+          }
         />
 
         <main className={styles.main}>
@@ -1126,6 +1145,7 @@ export function AuthenticatedWorkspaceContent({
             activeNavItem === "recent-alerts" ? (
             <WorkspaceAlertsView
               viewerRole={session.account.role}
+              initialSelectedAlertId={createdAlertIdToOpen}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
