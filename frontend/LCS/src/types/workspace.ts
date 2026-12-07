@@ -257,3 +257,22 @@ export interface WorkspacePersonnelListResponse {
 export interface WorkspaceSetupDeliveryPayload {
   readonly version: number;
 }
+
+export interface WorkspacePersonnelChangePayload {
+  readonly version: number;
+  readonly role: WorkspaceProvisionablePersonnelRole | null;
+  readonly lock: boolean;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspacePersonnelHistoryItem {
+  readonly id: string;
+  readonly actorId: string | null;
+  readonly action: string;
+  readonly confirmationReference: string | null;
+  readonly requester: string | null;
+  readonly role: WorkspacePersonnelRole;
+  readonly enabled: boolean;
+  readonly accountVersion: number;
+  readonly occurredAt: string | null;
+}

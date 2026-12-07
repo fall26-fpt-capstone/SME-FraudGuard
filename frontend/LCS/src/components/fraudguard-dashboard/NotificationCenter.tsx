@@ -16,6 +16,7 @@ import {
 } from "@/utils/notification-feed";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { DetailAction } from "./DetailAction";
 import styles from "./SecurityDashboard.module.css";
 
 interface NotificationCenterProps {
@@ -197,13 +198,10 @@ export function NotificationCenter({
                       )}
                       {summaryText && <p>{summaryText}</p>}
                       {canOpenItem && (
-                        <button
-                          type="button"
-                          className={styles.button}
+                        <DetailAction
+                          ariaLabel={`${vi ? "Xem chi tiết" : "View details"} ${item.label}`}
                           onClick={() => handleOpenItem(item)}
-                        >
-                          {vi ? "Xem chi tiết" : "View details"}
-                        </button>
+                        />
                       )}
                     </article>
                   );

@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { Download, Eye, ShieldAlert } from "lucide-react";
+import { DetailAction } from "./DetailAction";
 import { downloadCSV, exportInvestigationCasesCSV } from "@/utils/export-csv";
 import type { Enterprise } from "@/types/enterprise";
 import type {
@@ -1691,19 +1692,11 @@ export function ReportsView({
                         </td>
                         <td style={{ textAlign: "right" }}>
                           {onReview && (
-                            <button
-                              className={styles.button}
+                            <DetailAction
+                              ariaHasPopup="dialog"
+                              ariaLabel={`${t.reportsView.invTable.viewDetails} ${tx.id}`}
                               onClick={() => onReview(tx)}
-                              type="button"
-                              title={t.reportsView.invTable.viewDetails}
-                              style={{ fontSize: 12, padding: "6px 12px" }}
-                            >
-                              <Eye
-                                size={13}
-                                style={{ marginRight: 5, verticalAlign: "-2px" }}
-                              />
-                              {t.reportsView.invTable.viewDetails}
-                            </button>
+                            />
                           )}
                         </td>
                       </tr>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { DetailAction } from "./DetailAction";
 import {
   Eye,
   RotateCcw,
@@ -1355,14 +1356,11 @@ export function CasesView({
                       </td>
                       <td>{formatDateTime(view.closedAt || view.updatedAt, dateLocale)}</td>
                       <td style={{ textAlign: "right" }}>
-                        <button
-                          type="button"
-                          className={styles.button}
+                        <DetailAction
+                          ariaHasPopup="dialog"
+                          ariaLabel={`${t.wf04Phase2a.caseQueue.openCaseDetailBtn} ${view.caseId}`}
                           onClick={() => setActiveCaseId(view.caseId)}
-                        >
-                          <Eye size={13} style={{ marginRight: 5 }} aria-hidden="true" />
-                          {t.wf04Phase2a.caseQueue.openCaseDetailBtn}
-                        </button>
+                        />
                       </td>
                     </tr>
                     );
@@ -1654,14 +1652,11 @@ export function CasesView({
                               )}
                             </>
                           )}
-                          <button
-                            type="button"
-                            className={styles.button}
+                          <DetailAction
+                            ariaHasPopup="dialog"
+                            ariaLabel={`${t.wf04Phase2a.caseQueue.openCaseDetailBtn} ${c.caseId}`}
                             onClick={() => requestOpenCaseId(c.caseId)}
-                          >
-                            <Eye size={13} style={{ marginRight: 5 }} aria-hidden="true" />
-                            {t.wf04Phase2a.caseQueue.openCaseDetailBtn}
-                          </button>
+                          />
                         </div>
                       </td>
                     </tr>

@@ -717,7 +717,7 @@ test('3. Luồng xuyên suốt Landing -> Platform Admin Dashboard: gửi form -
     // Open detail modal -> verify full multiline message & website "dienminhhoa.vn" -> close -> status STILL "Chưa tư vấn"
     findNodes(
       bodyRows[0],
-      (n) => n.type === 'button' && flattenText(n) === 'Xem chi tiết',
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Chi tiết',
     )[0].props.onClick();
     tree = renderAdmin();
 
@@ -1366,7 +1366,7 @@ test('7. PlatformConsultationRequestsView: mở chi tiết gọi loadDetail, ch�
     // Open A (hangs), close A, open B -> B resolves -> then A resolves late -> modal must still show B!
     const detailBtns = findNodes(
       tree,
-      (n) => n.type === 'button' && flattenText(n).trim() === 'Xem chi tiết',
+      (n) => n.type === 'button' && flattenText(n).trim() === 'Chi tiết',
     );
     detailBtns[0].props.onClick();
     tree = renderView();

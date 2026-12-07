@@ -6,7 +6,6 @@ import {
   Building2,
   CheckCircle2,
   ClipboardList,
-  Eye,
   Layers,
   Plus,
   Search,
@@ -23,6 +22,7 @@ import {
   truncateText,
 } from "@/utils/enterprise";
 import styles from "./SecurityDashboard.module.css";
+import { DetailAction } from "./DetailAction";
 
 interface Props {
   vi: boolean;
@@ -286,15 +286,15 @@ export function OnboardingEnterpriseListScreen({
                           {vi ? "Vào hồ sơ" : "Open profile"}
                           <ArrowRight size={14} aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          className={styles.onboardingBtnSecondary}
+                        <DetailAction
+                          ariaHasPopup="dialog"
+                          ariaLabel={
+                            vi
+                              ? `Xem chi tiết doanh nghiệp ${enterprise.name}`
+                              : `View details for ${enterprise.name}`
+                          }
                           onClick={() => setViewingEnterprise(enterprise)}
-                          title={vi ? "Xem toàn bộ thông tin doanh nghiệp" : "View enterprise details"}
-                        >
-                          <Eye size={14} aria-hidden="true" />
-                          {vi ? "Xem chi tiết" : "Details"}
-                        </button>
+                        />
                         {enterprise.projectIds.length === 0 &&
                           currentUser.role === "Platform Admin" &&
                           onProvisionWorkspace && (

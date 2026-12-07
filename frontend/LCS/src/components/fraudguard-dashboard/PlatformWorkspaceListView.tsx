@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Copy,
@@ -33,6 +32,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
+import { DetailAction } from "./DetailAction";
 import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
@@ -6224,33 +6224,23 @@ export function PlatformWorkspaceListView({
     staffCopy.assign.showingRange,
   ]);
 
-  const renderDetailCue = () => (
-    <span className={styles.workspaceRowOpenCue} aria-hidden="true">
-      <span>{language === "vi" ? "Chi tiết" : "Details"}</span>
-      <ChevronRight size={13} />
-    </span>
-  );
-
   const renderDetailButton = (item: WorkspaceDirectoryItem) => (
-    <button
+    <DetailAction
       ref={(el) => {
         if (el) {
-          rowTriggerRefs.current.set(item.id, el);
+          rowTriggerRefs.current.set(item.id, el as HTMLButtonElement);
         } else {
           rowTriggerRefs.current.delete(item.id);
         }
       }}
-      type="button"
       className={styles.workspaceNameTrigger}
-      aria-label={detailCopy.openAria.replace(
+      ariaLabel={detailCopy.openAria.replace(
         "{name}",
         item.enterpriseName,
       )}
-      aria-haspopup="dialog"
-      onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
-    >
-      {renderDetailCue()}
-    </button>
+      ariaHasPopup="dialog"
+      onClick={(e) => handleOpenDetail(item, e?.currentTarget as HTMLButtonElement | undefined)}
+    />
   );
 
   const renderContactCell = (item: WorkspaceDirectoryItem) => {

@@ -1,8 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Eye, RefreshCw, Search, Users, X } from "lucide-react";
+import {
+  AlertCircle,
+  History,
+  Lock,
+  RefreshCw,
+  Search,
+  UserCog,
+  Users,
+  X,
+} from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { DetailAction } from "./DetailAction";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import {
   fetchMemberDetail,
@@ -10,10 +20,23 @@ import {
   type EnterpriseMember,
   type EnterpriseMemberPage,
 } from "@/services/members";
-import { WorkspaceServiceError } from "@/services/workspaces";
+import {
+  MAX_CONFIRMATION_REFERENCE_LENGTH,
+  WorkspaceServiceError,
+  changeWorkspacePersonnel,
+  fetchWorkspacePersonnel,
+  fetchWorkspacePersonnelHistory,
+} from "@/services/workspaces";
+import type {
+  WorkspacePersonnelChangePayload,
+  WorkspacePersonnelHistoryItem,
+  WorkspacePersonnelItem,
+  WorkspaceProvisionablePersonnelRole,
+} from "@/types/workspace";
 import styles from "./EnterpriseMembersView.module.css";
 
 interface Props {
+  readonly workspaceId?: string | null;
   readonly onSessionExpired: () => void;
   readonly onUnauthenticated: () => void;
   readonly loadPage?: (
@@ -25,6 +48,21 @@ interface Props {
     id: string,
     signal?: AbortSignal,
   ) => Promise<EnterpriseMember>;
+  readonly loadPersonnel?: (
+    workspaceId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<readonly WorkspacePersonnelItem[]>;
+  readonly changePersonnel?: (
+    workspaceId: string,
+    memberId: string,
+    payload: WorkspacePersonnelChangePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspacePersonnelItem>;
+  readonly loadHistory?: (
+    workspaceId: string,
+    memberId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<readonly WorkspacePersonnelHistoryItem[]>;
 }
 
 interface DetailErrorState {
@@ -32,11 +70,95 @@ interface DetailErrorState {
   readonly retryable: boolean;
 }
 
+type PendingManagementAction =
+  | { readonly kind: "role"; readonly targetRole: WorkspaceProvisionablePersonnelRole }
+  | { readonly kind: "lock" };
+
+function isWorkspaceServiceError(cause: unknown): cause is WorkspaceServiceError {
+  return (
+    cause instanceof WorkspaceServiceError ||
+    Boolean(
+      cause &&
+        typeof cause === "object" &&
+        (cause as { name?: unknown }).name === "WorkspaceServiceError" &&
+        typeof (cause as { code?: unknown }).code === "string" &&
+        typeof (cause as { status?: unknown }).status === "number",
+    )
+  );
+}
+
+function resolveMemberIdentity(
+  member: EnterpriseMember,
+  personnelById: ReadonlyMap<string, WorkspacePersonnelItem>,
+  workspaceId: string | null,
+): {
+  readonly primary: string;
+  readonly secondary: string | null;
+  readonly accessible: string;
+} {
+  const p = workspaceId ? personnelById.get(member.id) : undefined;
+  const validForWorkspace =
+    p && p.workspaceId === workspaceId ? p : undefined;
+  const displayName = validForWorkspace?.displayName?.trim() ?? "";
+  if (displayName && displayName !== member.loginName.trim()) {
+    return {
+      primary: displayName,
+      secondary: member.loginName,
+      accessible: `${displayName} (${member.loginName})`,
+    };
+  }
+  return {
+    primary: member.loginName,
+    secondary: null,
+    accessible: member.loginName,
+  };
+}
+
+function formatHistoryTimestamp(
+  iso: string | null,
+  vi: boolean,
+): string {
+  if (!iso) return vi ? "Không rõ thời gian" : "Unknown time";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return new Intl.DateTimeFormat(vi ? "vi-VN" : "en-US", {
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(parsed);
+}
+
+function formatHistoryAction(action: string, vi: boolean): string {
+  switch (action) {
+    case "ACCOUNT_PROVISIONED":
+      return vi ? "Cấp mới tài khoản" : "Account provisioned";
+    case "SETUP_REQUESTED":
+      return vi ? "Yêu cầu liên kết thiết lập" : "Setup link requested";
+    case "SETUP_SENT":
+      return vi ? "Đã gửi liên kết thiết lập" : "Setup link sent";
+    case "SETUP_COMPLETED":
+      return vi ? "Hoàn tất thiết lập mật khẩu" : "Password setup completed";
+    case "ROLE_CHANGED":
+      return vi ? "Đổi vai trò" : "Role changed";
+    case "ACCOUNT_LOCKED":
+      return vi ? "Khóa tài khoản" : "Account locked";
+    case "FIELD_PERMISSIONS_CHANGED":
+      return vi ? "Cập nhật quyền trường dữ liệu" : "Field permissions updated";
+    case "ADMINISTRATOR_REPLACED":
+      return vi ? "Thay thế quản trị viên" : "Administrator replaced";
+    default:
+      return action;
+  }
+}
+
 export function EnterpriseMembersView({
+  workspaceId = null,
   onSessionExpired,
   onUnauthenticated,
   loadPage = fetchMemberPage,
   loadDetail = fetchMemberDetail,
+  loadPersonnel = fetchWorkspacePersonnel,
+  changePersonnel = changeWorkspacePersonnel,
+  loadHistory = fetchWorkspacePersonnelHistory,
 }: Props) {
   const { language } = useLanguage();
   const vi = language === "vi";
@@ -49,22 +171,84 @@ export function EnterpriseMembersView({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [personnelById, setPersonnelById] = useState<
+    ReadonlyMap<string, WorkspacePersonnelItem>
+  >(() => new Map());
+  const [personnelLoading, setPersonnelLoading] = useState(false);
+  const [personnelError, setPersonnelError] = useState("");
+
   const [detailMemberId, setDetailMemberId] = useState<string | null>(null);
   const [selected, setSelected] = useState<EnterpriseMember | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<DetailErrorState | null>(null);
 
+  const [historyStatus, setHistoryStatus] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [historyItems, setHistoryItems] = useState<
+    readonly WorkspacePersonnelHistoryItem[]
+  >([]);
+  const [historyError, setHistoryError] = useState("");
+
+  const [pendingAction, setPendingAction] =
+    useState<PendingManagementAction | null>(null);
+  const [confirmationReference, setConfirmationReference] = useState("");
+  const [confirmationError, setConfirmationError] = useState("");
+  const [actionBanner, setActionBanner] = useState<{
+    readonly kind: "success" | "error" | "info";
+    readonly message: string;
+  } | null>(null);
+  const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+
   const detailRequest = useRef<AbortController | null>(null);
   const detailRequestSeq = useRef(0);
+  const detailMemberIdRef = useRef<string | null>(null);
+  const personnelRequest = useRef<AbortController | null>(null);
+  const personnelRequestSeq = useRef(0);
+  const historyRequest = useRef<AbortController | null>(null);
+  const historyRequestSeq = useRef(0);
+  const actionRequest = useRef<AbortController | null>(null);
+  const isSubmittingActionRef = useRef(false);
+  const roleActionBtnRef = useRef<HTMLButtonElement | null>(null);
+  const lockActionBtnRef = useRef<HTMLButtonElement | null>(null);
+  const detailTriggerRefs = useRef<
+    Map<string, HTMLButtonElement | HTMLAnchorElement>
+  >(new Map());
+  const lastDetailTriggerIdRef = useRef<string | null>(null);
 
   const closeDetail = useCallback(() => {
+    const returnFocusId = lastDetailTriggerIdRef.current;
+    lastDetailTriggerIdRef.current = null;
     detailRequestSeq.current += 1;
     detailRequest.current?.abort();
     detailRequest.current = null;
+    detailMemberIdRef.current = null;
+    historyRequestSeq.current += 1;
+    historyRequest.current?.abort();
+    historyRequest.current = null;
+    actionRequest.current?.abort();
+    actionRequest.current = null;
+    isSubmittingActionRef.current = false;
     setDetailMemberId(null);
     setSelected(null);
     setDetailLoading(false);
     setDetailError(null);
+    setHistoryStatus("idle");
+    setHistoryItems([]);
+    setHistoryError("");
+    setPendingAction(null);
+    setConfirmationReference("");
+    setConfirmationError("");
+    setActionBanner(null);
+    setIsSubmittingAction(false);
+    if (returnFocusId && typeof queueMicrotask === "function") {
+      queueMicrotask(() => {
+        const trigger = detailTriggerRefs.current.get(returnFocusId);
+        if (trigger && typeof trigger.focus === "function") {
+          trigger.focus();
+        }
+      });
+    }
   }, []);
 
   const isModalOpen =
@@ -73,12 +257,12 @@ export function EnterpriseMembersView({
 
   const handleListError = useCallback(
     (cause: unknown) => {
-      if (cause instanceof WorkspaceServiceError && cause.status === 401) {
+      if (isWorkspaceServiceError(cause) && cause.status === 401) {
         (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
         return;
       }
       const message =
-        cause instanceof WorkspaceServiceError && cause.status === 403
+        isWorkspaceServiceError(cause) && cause.status === 403
           ? vi
             ? "Bạn không có quyền xem thành viên."
             : "You cannot view members."
@@ -92,12 +276,12 @@ export function EnterpriseMembersView({
 
   const handleDetailError = useCallback(
     (cause: unknown) => {
-      if (cause instanceof WorkspaceServiceError && cause.status === 401) {
+      if (isWorkspaceServiceError(cause) && cause.status === 401) {
         closeDetail();
         (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
         return;
       }
-      if (cause instanceof WorkspaceServiceError && cause.status === 403) {
+      if (isWorkspaceServiceError(cause) && cause.status === 403) {
         setDetailError({
           message: vi
             ? "Bạn không có quyền xem thông tin thành viên này."
@@ -106,7 +290,7 @@ export function EnterpriseMembersView({
         });
         return;
       }
-      if (cause instanceof WorkspaceServiceError && cause.status === 404) {
+      if (isWorkspaceServiceError(cause) && cause.status === 404) {
         setDetailError({
           message: vi
             ? "Thành viên không còn tồn tại trong doanh nghiệp."
@@ -146,9 +330,161 @@ export function EnterpriseMembersView({
         }
       });
     return () => controller.abort();
-  }, [search, page, revision, loadPage, handleListError]);
+  }, [workspaceId, search, page, revision, loadPage, handleListError]);
 
-  useEffect(() => () => detailRequest.current?.abort(), []);
+  useEffect(() => {
+    personnelRequest.current?.abort();
+    setPersonnelById(new Map());
+    setPersonnelError("");
+    if (!workspaceId) {
+      setPersonnelLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    personnelRequest.current = controller;
+    const seq = personnelRequestSeq.current + 1;
+    personnelRequestSeq.current = seq;
+    setPersonnelLoading(true);
+    loadPersonnel(workspaceId, { signal: controller.signal })
+      .then((items) => {
+        if (controller.signal.aborted || personnelRequestSeq.current !== seq) {
+          return;
+        }
+        const map = new Map<string, WorkspacePersonnelItem>();
+        for (const item of items) {
+          if (item.workspaceId === workspaceId) {
+            map.set(item.id, item);
+          }
+        }
+        setPersonnelById(map);
+      })
+      .catch((cause) => {
+        if (controller.signal.aborted || personnelRequestSeq.current !== seq) {
+          return;
+        }
+        if (isWorkspaceServiceError(cause) && cause.status === 401) {
+          (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
+          return;
+        }
+        setPersonnelError(
+          vi
+            ? "Không tải được phiên bản nhân sự từ máy chủ."
+            : "Could not load personnel versions from the server.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted && personnelRequestSeq.current === seq) {
+          setPersonnelLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [workspaceId, revision, loadPersonnel, onSessionExpired, onUnauthenticated, vi]);
+
+  useEffect(
+    () => () => {
+      detailRequest.current?.abort();
+      personnelRequest.current?.abort();
+      historyRequest.current?.abort();
+      actionRequest.current?.abort();
+    },
+    [],
+  );
+
+  const refreshPersonnelVersions = useCallback(
+    async (targetWorkspaceId: string): Promise<ReadonlyMap<string, WorkspacePersonnelItem> | null> => {
+      personnelRequest.current?.abort();
+      const controller = new AbortController();
+      personnelRequest.current = controller;
+      const seq = personnelRequestSeq.current + 1;
+      personnelRequestSeq.current = seq;
+      setPersonnelLoading(true);
+      setPersonnelError("");
+      try {
+        const items = await loadPersonnel(targetWorkspaceId, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted || personnelRequestSeq.current !== seq) {
+          return null;
+        }
+        const map = new Map<string, WorkspacePersonnelItem>();
+        for (const item of items) {
+          map.set(item.id, item);
+        }
+        setPersonnelById(map);
+        return map;
+      } catch (cause) {
+        if (controller.signal.aborted || personnelRequestSeq.current !== seq) {
+          return null;
+        }
+        if (isWorkspaceServiceError(cause) && cause.status === 401) {
+          closeDetail();
+          (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
+          return null;
+        }
+        setPersonnelError(
+          vi
+            ? "Không tải được phiên bản hiện hành của nhân sự. Vui lòng thử lại."
+            : "Could not load current personnel version. Please try again.",
+        );
+        return null;
+      } finally {
+        if (!controller.signal.aborted && personnelRequestSeq.current === seq) {
+          setPersonnelLoading(false);
+        }
+      }
+    },
+    [closeDetail, loadPersonnel, onSessionExpired, onUnauthenticated, vi],
+  );
+
+  const fetchMemberHistory = useCallback(
+    async (targetWorkspaceId: string, memberId: string) => {
+      historyRequest.current?.abort();
+      const controller = new AbortController();
+      historyRequest.current = controller;
+      const seq = historyRequestSeq.current + 1;
+      historyRequestSeq.current = seq;
+      setHistoryStatus("loading");
+      setHistoryError("");
+      try {
+        const items = await loadHistory(targetWorkspaceId, memberId, {
+          signal: controller.signal,
+        });
+        if (
+          controller.signal.aborted ||
+          historyRequestSeq.current !== seq ||
+          detailMemberIdRef.current !== memberId
+        ) {
+          return;
+        }
+        setHistoryItems(items);
+        setHistoryStatus("ready");
+      } catch (cause) {
+        if (
+          controller.signal.aborted ||
+          historyRequestSeq.current !== seq ||
+          detailMemberIdRef.current !== memberId
+        ) {
+          return;
+        }
+        if (isWorkspaceServiceError(cause) && cause.status === 401) {
+          closeDetail();
+          (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
+          return;
+        }
+        setHistoryStatus("error");
+        setHistoryError(
+          isWorkspaceServiceError(cause) && cause.status === 404
+            ? vi
+              ? "Không tìm thấy lịch sử cho thành viên trong không gian làm việc này."
+              : "History was not found for this member in the workspace."
+            : vi
+              ? "Không tải được lịch sử tài khoản. Vui lòng thử lại."
+              : "Could not load account history. Please try again.",
+        );
+      }
+    },
+    [closeDetail, loadHistory, onSessionExpired, onUnauthenticated, vi],
+  );
 
   const openDetail = useCallback(
     async (id: string) => {
@@ -158,10 +494,24 @@ export function EnterpriseMembersView({
       const requestSeq = detailRequestSeq.current + 1;
       detailRequestSeq.current = requestSeq;
 
+      detailMemberIdRef.current = id;
+      lastDetailTriggerIdRef.current = id;
       setDetailMemberId(id);
       setSelected(null);
       setDetailError(null);
       setDetailLoading(true);
+      setHistoryItems([]);
+      setHistoryError("");
+      setPendingAction(null);
+      setConfirmationReference("");
+      setConfirmationError("");
+      setActionBanner(null);
+
+      if (workspaceId) {
+        void refreshPersonnelVersions(workspaceId);
+        void fetchMemberHistory(workspaceId, id);
+      }
+
       try {
         const member = await loadDetail(id, controller.signal);
         if (!controller.signal.aborted && detailRequestSeq.current === requestSeq) {
@@ -177,8 +527,194 @@ export function EnterpriseMembersView({
         }
       }
     },
-    [loadDetail, handleDetailError],
+    [
+      fetchMemberHistory,
+      handleDetailError,
+      loadDetail,
+      refreshPersonnelVersions,
+      workspaceId,
+    ],
   );
+
+  const handleConfirmManagementAction = async () => {
+    if (
+      !workspaceId ||
+      !selected ||
+      !pendingAction ||
+      isSubmittingActionRef.current
+    ) {
+      return;
+    }
+    const trimmedRef = confirmationReference.trim();
+    if (!trimmedRef) {
+      setConfirmationError(
+        vi
+          ? "Vui lòng nhập căn cứ xác nhận trước khi thực hiện."
+          : "Please enter a confirmation reference before proceeding.",
+      );
+      return;
+    }
+    if (trimmedRef.length > MAX_CONFIRMATION_REFERENCE_LENGTH) {
+      setConfirmationError(
+        vi
+          ? "Căn cứ xác nhận không được vượt quá 2000 ký tự."
+          : "Confirmation reference must be 2000 characters or fewer.",
+      );
+      return;
+    }
+
+    const currentPersonnel = personnelById.get(selected.id);
+    if (!currentPersonnel) {
+      setActionBanner({
+        kind: "error",
+        message: vi
+          ? "Chưa có phiên bản tài khoản hiện hành. Vui lòng tải lại dữ liệu trước khi thao tác."
+          : "Current account version is not loaded. Reload data before applying changes.",
+      });
+      return;
+    }
+
+    actionRequest.current?.abort();
+    const controller = new AbortController();
+    actionRequest.current = controller;
+    isSubmittingActionRef.current = true;
+    setIsSubmittingAction(true);
+    setConfirmationError("");
+    setActionBanner(null);
+
+    const payload: WorkspacePersonnelChangePayload =
+      pendingAction.kind === "lock"
+        ? {
+            version: currentPersonnel.version,
+            role: null,
+            lock: true,
+            confirmationReference: trimmedRef,
+          }
+        : {
+            version: currentPersonnel.version,
+            role: pendingAction.targetRole,
+            lock: false,
+            confirmationReference: trimmedRef,
+          };
+
+    try {
+      const updated = await changePersonnel(workspaceId, selected.id, payload, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) {
+        return;
+      }
+      isSubmittingActionRef.current = false;
+      setIsSubmittingAction(false);
+      setPendingAction(null);
+      setConfirmationReference("");
+      setPersonnelById((prev) => {
+        const next = new Map(prev);
+        next.set(updated.id, updated);
+        return next;
+      });
+      setSelected((prev) =>
+        prev && prev.id === updated.id
+          ? {
+              ...prev,
+              role: updated.role,
+              enabled: updated.enabled,
+            }
+          : prev,
+      );
+      setActionBanner({
+        kind: "success",
+        message:
+          pendingAction.kind === "lock"
+            ? vi
+              ? `Đã khóa tài khoản ${updated.loginName} và thu hồi các phiên đăng nhập hiện tại.`
+              : `Locked account ${updated.loginName} and revoked active sessions.`
+            : vi
+              ? `Đã đổi vai trò của ${updated.loginName} sang ${roleName(updated.role)}.`
+              : `Changed ${updated.loginName} role to ${roleName(updated.role)}.`,
+      });
+      setRevision((v) => v + 1);
+      void fetchMemberHistory(workspaceId, selected.id);
+    } catch (cause) {
+      if (controller.signal.aborted) {
+        return;
+      }
+      isSubmittingActionRef.current = false;
+      setIsSubmittingAction(false);
+
+      if (isWorkspaceServiceError(cause)) {
+        if (cause.status === 401) {
+          closeDetail();
+          (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
+          return;
+        }
+        if (cause.status === 409) {
+          const isOpenCaseBlock = /active case|reassign/i.test(cause.message);
+          if (isOpenCaseBlock) {
+            setActionBanner({
+              kind: "error",
+              message: vi
+                ? "Không thể đổi vai trò vì nhân sự này vẫn đang phụ trách hồ sơ chưa đóng. Hãy phân công lại hồ sơ trước khi đổi vai trò (vẫn có thể khóa tài khoản)."
+                : `Cannot change role while active cases remain assigned (${cause.message}).`,
+            });
+            return;
+          }
+          setPendingAction(null);
+          setActionBanner({
+            kind: "info",
+            message: vi
+              ? "Dữ liệu tài khoản đã thay đổi trên máy chủ (xung đột phiên bản). Hệ thống vừa tải lại trạng thái mới nhất; vui lòng kiểm tra trước khi thao tác tiếp."
+              : "Account state changed on the server (version conflict). Reloaded latest data; please review before trying again.",
+          });
+          const targetMemberId = selected.id;
+          void refreshPersonnelVersions(workspaceId);
+          void fetchMemberHistory(workspaceId, targetMemberId);
+          detailRequest.current?.abort();
+          const reloadDetailController = new AbortController();
+          detailRequest.current = reloadDetailController;
+          const reloadDetailSeq = detailRequestSeq.current + 1;
+          detailRequestSeq.current = reloadDetailSeq;
+          void loadDetail(targetMemberId, reloadDetailController.signal)
+            .then((freshMember) => {
+              if (
+                !reloadDetailController.signal.aborted &&
+                detailRequestSeq.current === reloadDetailSeq &&
+                detailMemberIdRef.current === targetMemberId
+              ) {
+                setSelected(freshMember);
+              }
+            })
+            .catch(() => {});
+          setRevision((v) => v + 1);
+          return;
+        }
+        if (cause.status === 404) {
+          setActionBanner({
+            kind: "error",
+            message: vi
+              ? "Không tìm thấy tài khoản trong không gian làm việc này."
+              : "Account or workspace was not found.",
+          });
+          return;
+        }
+        if (cause.status === 403) {
+          setActionBanner({
+            kind: "error",
+            message: vi
+              ? "Bạn không có quyền thay đổi tài khoản này."
+              : "You do not have permission to modify this account.",
+          });
+          return;
+        }
+      }
+      setActionBanner({
+        kind: "error",
+        message: vi
+          ? "Không thể cập nhật tài khoản lúc này. Vui lòng thử lại."
+          : "Could not update account right now. Please try again.",
+      });
+    }
+  };
 
   const handleClearSearch = () => {
     setSearchInput("");
@@ -233,7 +769,7 @@ export function EnterpriseMembersView({
           >
             <div className={styles.searchField}>
               <label htmlFor="enterprise-member-search" className={styles.searchLabel}>
-                {vi ? "Tìm tên đăng nhập" : "Search login name"}
+                {vi ? "Tìm theo tên đăng nhập" : "Search by login name"}
               </label>
               <div className={styles.searchInputWrap}>
                 <Search size={15} className={styles.searchIcon} aria-hidden="true" />
@@ -243,7 +779,9 @@ export function EnterpriseMembersView({
                   className={styles.searchInput}
                   maxLength={100}
                   placeholder={
-                    vi ? "Nhập tên đăng nhập thành viên..." : "Enter member login name..."
+                    vi
+                      ? "Tìm theo tên đăng nhập (ví dụ: operator.an)..."
+                      : "Search by login name (e.g. operator.an)..."
                   }
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
@@ -345,47 +883,67 @@ export function EnterpriseMembersView({
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th scope="col">{vi ? "Tên đăng nhập" : "Login name"}</th>
+                      <th scope="col">{vi ? "Thành viên" : "Member"}</th>
                       <th scope="col">{vi ? "Vai trò" : "Role"}</th>
                       <th scope="col">{vi ? "Trạng thái" : "Status"}</th>
                       <th scope="col" className={styles.actionHeader}>
-                        {vi ? "Chi tiết" : "Details"}
+                        {vi ? "Thao tác" : "Actions"}
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {result.items.map((member) => (
-                      <tr key={member.id}>
-                        <td className={styles.loginCell}>{member.loginName}</td>
-                        <td className={styles.roleCell}>{roleName(member.role)}</td>
-                        <td>
-                          <span
-                            className={`${styles.statusBadge} ${
-                              member.enabled ? styles.statusActive : styles.statusDisabled
-                            }`}
-                          >
-                            <span className={styles.statusDot} aria-hidden="true" />
-                            <span>{statusName(member)}</span>
-                          </span>
-                        </td>
-                        <td className={styles.actionCell}>
-                          <button
-                            type="button"
-                            className={styles.secondaryBtn}
-                            aria-haspopup="dialog"
-                            aria-label={
-                              vi
-                                ? `Xem chi tiết thành viên ${member.loginName}`
-                                : `View details for ${member.loginName}`
-                            }
-                            onClick={() => void openDetail(member.id)}
-                          >
-                            <Eye size={14} aria-hidden="true" />
-                            <span>{vi ? "Xem chi tiết" : "View details"}</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {result.items.map((member) => {
+                      const identity = resolveMemberIdentity(
+                        member,
+                        personnelById,
+                        workspaceId,
+                      );
+                      return (
+                        <tr key={member.id}>
+                          <td className={styles.loginCell}>
+                            <div className={styles.memberIdentityStack}>
+                              <span className={styles.memberPrimaryName}>
+                                {identity.primary}
+                              </span>
+                              {identity.secondary && (
+                                <span className={styles.memberSecondaryLogin}>
+                                  {identity.secondary}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className={styles.roleCell}>{roleName(member.role)}</td>
+                          <td>
+                            <span
+                              className={`${styles.statusBadge} ${
+                                member.enabled ? styles.statusActive : styles.statusDisabled
+                              }`}
+                            >
+                              <span className={styles.statusDot} aria-hidden="true" />
+                              <span>{statusName(member)}</span>
+                            </span>
+                          </td>
+                          <td className={styles.actionCell}>
+                            <DetailAction
+                              ref={(el) => {
+                                if (el) {
+                                  detailTriggerRefs.current.set(member.id, el);
+                                } else {
+                                  detailTriggerRefs.current.delete(member.id);
+                                }
+                              }}
+                              ariaHasPopup="dialog"
+                              ariaLabel={
+                                vi
+                                  ? `Xem chi tiết thành viên ${identity.accessible}`
+                                  : `View details for ${identity.accessible}`
+                              }
+                              onClick={() => void openDetail(member.id)}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -444,7 +1002,8 @@ export function EnterpriseMembersView({
                 </p>
                 <h2 id="member-detail-title" className={styles.modalTitle}>
                   {selected
-                    ? selected.loginName
+                    ? resolveMemberIdentity(selected, personnelById, workspaceId)
+                        .primary
                     : vi
                       ? "Đang xem tài khoản"
                       : "Account details"}
@@ -485,69 +1044,438 @@ export function EnterpriseMembersView({
                 </div>
               )}
 
-              {!detailLoading && !detailError && selected && (
-                <dl className={styles.detailList}>
-                  <div className={styles.detailRow}>
-                    <dt className={styles.detailTerm}>
-                      {vi ? "Tên đăng nhập" : "Login name"}
-                    </dt>
-                    <dd className={styles.detailValue}>{selected.loginName}</dd>
-                  </div>
+              {!detailLoading && !detailError && selected && (() => {
+                const personnelRecord = workspaceId
+                  ? personnelById.get(selected.id) ?? null
+                  : null;
+                const isManageablePersonnel =
+                  Boolean(workspaceId) &&
+                  (selected.role === "OPERATOR" ||
+                    selected.role === "INVESTIGATOR") &&
+                  selected.enabled;
+                const alternateRole: WorkspaceProvisionablePersonnelRole =
+                  selected.role === "OPERATOR" ? "INVESTIGATOR" : "OPERATOR";
+                const targetDisplay = resolveMemberIdentity(
+                  selected,
+                  personnelById,
+                  workspaceId,
+                ).accessible;
 
-                  <div className={styles.detailRow}>
-                    <dt className={styles.detailTerm}>{vi ? "Vai trò" : "Role"}</dt>
-                    <dd className={styles.detailValue}>{roleName(selected.role)}</dd>
-                  </div>
-
-                  <div className={styles.detailRow}>
-                    <dt className={styles.detailTerm}>
-                      {vi ? "Trạng thái tài khoản" : "Account status"}
-                    </dt>
-                    <dd className={styles.detailValue}>
-                      <span
-                        className={`${styles.statusBadge} ${
-                          selected.enabled ? styles.statusActive : styles.statusDisabled
-                        }`}
+                return (
+                  <>
+                    {actionBanner && (
+                      <div
+                        className={
+                          actionBanner.kind === "error"
+                            ? styles.modalErrorBox
+                            : styles.noticeBox
+                        }
+                        role={actionBanner.kind === "error" ? "alert" : "status"}
+                        style={{ marginBottom: 14 }}
                       >
-                        <span className={styles.statusDot} aria-hidden="true" />
-                        <span>{statusName(selected)}</span>
-                      </span>
-                    </dd>
-                  </div>
+                        <p
+                          className={
+                            actionBanner.kind === "error"
+                              ? styles.stateErrorText
+                              : undefined
+                          }
+                          style={{ margin: 0 }}
+                        >
+                          {actionBanner.message}
+                        </p>
+                      </div>
+                    )}
 
-                  <div className={styles.detailRow}>
-                    <dt className={styles.detailTerm}>
-                      {vi ? "Yêu cầu đổi mật khẩu" : "Password change required"}
-                    </dt>
-                    <dd className={styles.detailValue}>
-                      <span
-                        className={`${styles.statusBadge} ${
-                          selected.mustChangePassword
-                            ? styles.passwordRequired
-                            : styles.passwordNotRequired
-                        }`}
-                      >
-                        {selected.mustChangePassword
-                          ? vi
-                            ? "Có, cần đổi mật khẩu lần đầu"
-                            : "Yes, initial password change required"
-                          : vi
-                            ? "Không"
-                            : "No"}
-                      </span>
-                      <p className={styles.detailHelper}>
-                        {selected.mustChangePassword
-                          ? vi
-                            ? "Tài khoản vẫn có thể đang hoạt động nhưng cần đổi mật khẩu trước khi dùng đầy đủ tính năng."
-                            : "An active account can still require a password change before full workspace access."
-                          : vi
-                            ? "Tài khoản không có yêu cầu đổi mật khẩu bắt buộc."
-                            : "No mandatory password change is pending for this account."}
-                      </p>
-                    </dd>
-                  </div>
-                </dl>
-              )}
+                    <dl className={styles.detailList}>
+                      <div className={styles.detailRow}>
+                        <dt className={styles.detailTerm}>
+                          {vi ? "Tên đăng nhập" : "Login name"}
+                        </dt>
+                        <dd className={styles.detailValue}>{selected.loginName}</dd>
+                      </div>
+
+                      {personnelRecord?.displayName && (
+                        <div className={styles.detailRow}>
+                          <dt className={styles.detailTerm}>
+                            {vi ? "Họ tên hiển thị" : "Display name"}
+                          </dt>
+                          <dd className={styles.detailValue}>
+                            {personnelRecord.displayName}
+                          </dd>
+                        </div>
+                      )}
+
+                      {personnelRecord?.contactEmail && (
+                        <div className={styles.detailRow}>
+                          <dt className={styles.detailTerm}>Email</dt>
+                          <dd className={styles.detailValue}>
+                            {personnelRecord.contactEmail}
+                          </dd>
+                        </div>
+                      )}
+
+                      <div className={styles.detailRow}>
+                        <dt className={styles.detailTerm}>{vi ? "Vai trò" : "Role"}</dt>
+                        <dd className={styles.detailValue}>{roleName(selected.role)}</dd>
+                      </div>
+
+                      <div className={styles.detailRow}>
+                        <dt className={styles.detailTerm}>
+                          {vi ? "Trạng thái tài khoản" : "Account status"}
+                        </dt>
+                        <dd className={styles.detailValue}>
+                          <span
+                            className={`${styles.statusBadge} ${
+                              selected.enabled ? styles.statusActive : styles.statusDisabled
+                            }`}
+                          >
+                            <span className={styles.statusDot} aria-hidden="true" />
+                            <span>{statusName(selected)}</span>
+                          </span>
+                        </dd>
+                      </div>
+
+                      <div className={styles.detailRow}>
+                        <dt className={styles.detailTerm}>
+                          {vi ? "Yêu cầu đổi mật khẩu" : "Password change required"}
+                        </dt>
+                        <dd className={styles.detailValue}>
+                          <span
+                            className={`${styles.statusBadge} ${
+                              selected.mustChangePassword
+                                ? styles.passwordRequired
+                                : styles.passwordNotRequired
+                            }`}
+                          >
+                            {selected.mustChangePassword
+                              ? vi
+                                ? "Có, cần đổi mật khẩu lần đầu"
+                                : "Yes, initial password change required"
+                              : vi
+                                ? "Không"
+                                : "No"}
+                          </span>
+                          <p className={styles.detailHelper}>
+                            {selected.mustChangePassword
+                              ? vi
+                                ? "Tài khoản vẫn có thể đang hoạt động nhưng cần đổi mật khẩu trước khi dùng đầy đủ tính năng."
+                                : "An active account can still require a password change before full workspace access."
+                              : vi
+                                ? "Tài khoản không có yêu cầu đổi mật khẩu bắt buộc."
+                                : "No mandatory password change is pending for this account."}
+                          </p>
+                        </dd>
+                      </div>
+
+                      {personnelRecord && (
+                        <div className={styles.detailRow}>
+                          <dt className={styles.detailTerm}>
+                            {vi ? "Phiên bản bản ghi" : "Record version"}
+                          </dt>
+                          <dd className={styles.detailValue}>
+                            v{personnelRecord.version}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    {isManageablePersonnel && (
+                      <section className={styles.sectionDivider}>
+                        <div className={styles.sectionHeadingRow}>
+                          <h3 className={styles.sectionTitle}>
+                            <UserCog size={15} aria-hidden="true" />
+                            <span>
+                              {vi ? "Quản lý tài khoản" : "Account management"}
+                            </span>
+                          </h3>
+                        </div>
+
+                        {personnelError && (
+                          <div className={styles.modalErrorBox} role="alert">
+                            <p className={styles.stateErrorText}>{personnelError}</p>
+                            <button
+                              type="button"
+                              className={styles.secondaryBtn}
+                              onClick={() =>
+                                workspaceId && void refreshPersonnelVersions(workspaceId)
+                              }
+                            >
+                              <RefreshCw size={14} aria-hidden="true" />
+                              <span>{vi ? "Tải lại phiên bản" : "Reload version"}</span>
+                            </button>
+                          </div>
+                        )}
+
+                        {!pendingAction ? (
+                          <div className={styles.actionRow}>
+                            <button
+                              ref={roleActionBtnRef}
+                              type="button"
+                              className={styles.secondaryBtn}
+                              disabled={personnelLoading || !personnelRecord}
+                              onClick={() => {
+                                setConfirmationError("");
+                                setActionBanner(null);
+                                setPendingAction({
+                                  kind: "role",
+                                  targetRole: alternateRole,
+                                });
+                              }}
+                            >
+                              <UserCog size={14} aria-hidden="true" />
+                              <span>
+                                {vi
+                                  ? `Đổi sang ${roleName(alternateRole)}`
+                                  : `Switch to ${roleName(alternateRole)}`}
+                              </span>
+                            </button>
+
+                            <button
+                              ref={lockActionBtnRef}
+                              type="button"
+                              className={styles.dangerBtn}
+                              disabled={personnelLoading || !personnelRecord}
+                              onClick={() => {
+                                setConfirmationError("");
+                                setActionBanner(null);
+                                setPendingAction({ kind: "lock" });
+                              }}
+                            >
+                              <Lock size={14} aria-hidden="true" />
+                              <span>
+                                {vi ? "Khóa tài khoản" : "Lock account"}
+                              </span>
+                            </button>
+                          </div>
+                        ) : (
+                          <div className={styles.confirmBox}>
+                            <h4 className={styles.confirmTitle}>
+                              {pendingAction.kind === "lock"
+                                ? vi
+                                  ? "Xác nhận khóa tài khoản"
+                                  : "Confirm account lock"
+                                : vi
+                                  ? "Xác nhận đổi vai trò"
+                                  : "Confirm role change"}
+                            </h4>
+
+                            <p className={styles.confirmSummary}>
+                              {pendingAction.kind === "lock"
+                                ? vi
+                                  ? `Bạn sắp khóa tài khoản ${targetDisplay}.`
+                                  : `You are about to lock ${targetDisplay}.`
+                                : vi
+                                  ? `Bạn sắp đổi vai trò của ${targetDisplay} từ ${roleName(selected.role)} sang ${roleName(pendingAction.targetRole)}.`
+                                  : `You are about to change ${targetDisplay} from ${roleName(selected.role)} to ${roleName(pendingAction.targetRole)}.`}
+                            </p>
+
+                            <p className={styles.confirmImpact}>
+                              {pendingAction.kind === "lock"
+                                ? vi
+                                  ? "Tác động phiên đăng nhập: toàn bộ phiên đăng nhập hiện tại của tài khoản này sẽ bị thu hồi ngay lập tức và người dùng không thể đăng nhập lại."
+                                  : "Session impact: all active sessions for this account will be revoked immediately and the user will no longer be able to sign in."
+                                : vi
+                                  ? "Các phiên đăng nhập hiện tại và quyền truy cập trường nhạy cảm trước đó sẽ được đặt lại theo vai trò mới."
+                                  : "Active sessions will be revoked and previous field permissions cleared for the new role."}
+                            </p>
+
+                            <div className={styles.fieldGroup}>
+                              <label
+                                htmlFor="member-action-confirmation-ref"
+                                className={styles.fieldLabel}
+                              >
+                                {vi ? "Căn cứ xác nhận" : "Confirmation reference"}
+                              </label>
+                              <textarea
+                                id="member-action-confirmation-ref"
+                                className={styles.textarea}
+                                maxLength={MAX_CONFIRMATION_REFERENCE_LENGTH}
+                                value={confirmationReference}
+                                disabled={isSubmittingAction}
+                                placeholder={
+                                  vi
+                                    ? "Ví dụ: Yêu cầu điều chuyển nhân sự số #12"
+                                    : "Example: Personnel change request #12"
+                                }
+                                onChange={(e) => {
+                                  setConfirmationReference(e.target.value);
+                                  setConfirmationError("");
+                                }}
+                              />
+                              {confirmationError && (
+                                <p className={styles.fieldError} role="alert">
+                                  {confirmationError}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className={styles.actionRow}>
+                              <button
+                                type="button"
+                                className={styles.secondaryBtn}
+                                disabled={isSubmittingAction}
+                                onClick={() => {
+                                  const cancelledKind = pendingAction.kind;
+                                  setPendingAction(null);
+                                  setConfirmationReference("");
+                                  setConfirmationError("");
+                                  queueMicrotask(() => {
+                                    const targetBtn =
+                                      cancelledKind === "lock"
+                                        ? lockActionBtnRef.current
+                                        : roleActionBtnRef.current;
+                                    if (targetBtn && typeof targetBtn.focus === "function") {
+                                      targetBtn.focus();
+                                    }
+                                  });
+                                }}
+                              >
+                                {vi ? "Hủy" : "Cancel"}
+                              </button>
+                              <button
+                                type="button"
+                                className={
+                                  pendingAction.kind === "lock"
+                                    ? styles.dangerBtn
+                                    : styles.primaryBtn
+                                }
+                                disabled={isSubmittingAction}
+                                aria-busy={isSubmittingAction}
+                                onClick={() => void handleConfirmManagementAction()}
+                              >
+                                {pendingAction.kind === "lock"
+                                  ? isSubmittingAction
+                                    ? vi
+                                      ? "Đang khóa..."
+                                      : "Locking..."
+                                    : vi
+                                      ? "Xác nhận khóa tài khoản"
+                                      : "Confirm lock"
+                                  : isSubmittingAction
+                                    ? vi
+                                      ? "Đang cập nhật..."
+                                      : "Updating..."
+                                    : vi
+                                      ? "Xác nhận đổi vai trò"
+                                      : "Confirm role change"}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </section>
+                    )}
+
+                    {workspaceId && (
+                      <section className={styles.sectionDivider}>
+                        <div className={styles.sectionHeadingRow}>
+                          <h3 className={styles.sectionTitle}>
+                            <History size={15} aria-hidden="true" />
+                            <span>
+                              {vi ? "Lịch sử tài khoản" : "Account history"}
+                            </span>
+                          </h3>
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            disabled={historyStatus === "loading"}
+                            onClick={() =>
+                              void fetchMemberHistory(workspaceId, selected.id)
+                            }
+                          >
+                            <RefreshCw size={14} aria-hidden="true" />
+                            <span>{vi ? "Làm mới" : "Refresh"}</span>
+                          </button>
+                        </div>
+
+                        {historyStatus === "loading" && (
+                          <p className={styles.detailHelper} role="status">
+                            {vi
+                              ? "Đang tải lịch sử tài khoản..."
+                              : "Loading account history..."}
+                          </p>
+                        )}
+
+                        {historyStatus === "error" && (
+                          <div className={styles.modalErrorBox} role="alert">
+                            <p className={styles.stateErrorText}>{historyError}</p>
+                          </div>
+                        )}
+
+                        {historyStatus === "ready" && historyItems.length === 0 && (
+                          <p className={styles.detailHelper}>
+                            {vi
+                              ? "Chưa có sự kiện nào được ghi nhận cho tài khoản này."
+                              : "No history events recorded for this account yet."}
+                          </p>
+                        )}
+
+                        {historyStatus === "ready" && historyItems.length > 0 && (
+                          <div className={styles.historyList}>
+                            {historyItems.map((entry) => {
+                              const actorAccount = entry.actorId
+                                ? personnelById.get(entry.actorId) ?? null
+                                : null;
+                              return (
+                                <article
+                                  key={entry.id}
+                                  className={styles.historyItem}
+                                >
+                                  <div className={styles.historyHeader}>
+                                    <span className={styles.historyAction}>
+                                      {formatHistoryAction(entry.action, vi)}
+                                    </span>
+                                    <span className={styles.historyTime}>
+                                      {formatHistoryTimestamp(entry.occurredAt, vi)}
+                                    </span>
+                                  </div>
+                                  <p className={styles.historyMeta}>
+                                    {roleName(entry.role)} ·{" "}
+                                    {entry.enabled
+                                      ? vi
+                                        ? "Đang hoạt động"
+                                        : "Active"
+                                      : vi
+                                        ? "Đã khóa"
+                                        : "Locked"}{" "}
+                                    · v{entry.accountVersion}
+                                  </p>
+                                  {entry.actorId && (
+                                    <p className={styles.historyMeta}>
+                                      {vi ? "Người thực hiện:" : "Performed by:"}{" "}
+                                      {actorAccount ? (
+                                        `${actorAccount.displayName} (${actorAccount.loginName})`
+                                      ) : (
+                                        <code
+                                          className={styles.historyActorCode}
+                                          title={entry.actorId}
+                                        >
+                                          {entry.actorId.slice(0, 8)}...
+                                        </code>
+                                      )}
+                                    </p>
+                                  )}
+                                  {entry.requester && (
+                                    <p className={styles.historyMeta}>
+                                      {vi ? "Người yêu cầu:" : "Requested by:"}{" "}
+                                      {entry.requester}
+                                    </p>
+                                  )}
+                                  {entry.confirmationReference && (
+                                    <p className={styles.historyMeta}>
+                                      {vi ? "Căn cứ xác nhận:" : "Reference:"}{" "}
+                                      {entry.confirmationReference}
+                                    </p>
+                                  )}
+                                </article>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             <div className={styles.modalFooter}>

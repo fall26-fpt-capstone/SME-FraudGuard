@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye } from "lucide-react";
+import { DetailAction } from "./DetailAction";
 import type {
   ConditionGroupNode,
   RolePermissions,
@@ -464,24 +464,11 @@ export function RulesView({ initialRules, onRulesChange, permissions, onNavigate
                   }}
                 >
 
-                  <button
-                    className={styles.button}
+                  <DetailAction
+                    ariaHasPopup="dialog"
+                    ariaLabel={`${t.rulesView.card.btnDetails} ${rule.name}`}
                     onClick={() => handleOpenDetail(rule)}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                      fontSize: 12,
-                      fontWeight: 600,
-                      padding: "6px 12px",
-                      minHeight: 34,
-                    }}
-                    title={t.rulesView.card.btnDetails}
-                    type="button"
-                  >
-                    <Eye size={14} color="var(--security-blue)" />
-                    {t.rulesView.card.btnDetails}
-                  </button>
+                  />
 
                   <button
                     className={`${styles.button} ${!canManage ? styles.actionDisabledTooltip : ""}`}
