@@ -6,6 +6,16 @@ import type {
   ProvisionedAdministratorItem,
   WorkspaceApiErrorBody,
   WorkspaceAssignStaffPayload,
+  WorkspaceConfigurationBinding,
+  WorkspaceConfigurationCondition,
+  WorkspaceConfigurationDraft,
+  WorkspaceConfigurationDraftNotFoundReason,
+  WorkspaceConfigurationField,
+  WorkspaceConfigurationFieldType,
+  WorkspaceConfigurationLogic,
+  WorkspaceConfigurationOperator,
+  WorkspaceConfigurationRule,
+  WorkspaceConfigurationTransform,
   WorkspaceConflictReason,
   WorkspaceCreateConflictReason,
   WorkspaceCreatePayload,
@@ -161,6 +171,22 @@ export function classifyWorkspaceSpecificationNotFound(
   const normalized = detail.trim().toLowerCase();
   if (normalized.includes("specification not submitted")) {
     return "NOT_SUBMITTED";
+  }
+  if (normalized.includes("workspace not found")) {
+    return "WORKSPACE_NOT_FOUND";
+  }
+  return "AMBIGUOUS";
+}
+
+export function classifyWorkspaceConfigurationDraftNotFound(
+  detail?: string,
+): WorkspaceConfigurationDraftNotFoundReason {
+  if (!detail) {
+    return "AMBIGUOUS";
+  }
+  const normalized = detail.trim().toLowerCase();
+  if (normalized.includes("configuration draft not found")) {
+    return "DRAFT_NOT_FOUND";
   }
   if (normalized.includes("workspace not found")) {
     return "WORKSPACE_NOT_FOUND";
@@ -5663,4 +5689,306 @@ export function triggerBrowserFileDownload(blob: Blob, fileName: string): void {
   anchor.click();
   document.body.removeChild(anchor);
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+const VALID_CONFIG_FIELD_TYPES = new Set<WorkspaceConfigurationFieldType>([
+  "STRING",
+  "NUMBER",
+  "BOOLEAN",
+  "INSTANT",
+]);
+
+const VALID_CONFIG_TRANSFORMS = new Set<WorkspaceConfigurationTransform>([
+  "IDENTITY",
+  "TRIM",
+  "UPPERCASE",
+  "DECIMAL",
+  "BOOLEAN",
+  "ISO_INSTANT",
+  "DIFFERENT_TEXT",
+]);
+
+const VALID_CONFIG_LOGICS = new Set<WorkspaceConfigurationLogic>(["AND", "OR"]);
+
+const VALID_CONFIG_OPERATORS = new Set<WorkspaceConfigurationOperator>([
+  "EQ",
+  "NE",
+  "GT",
+  "GTE",
+  "LT",
+  "LTE",
+  "IN",
+  "NOT_IN",
+  "HAS_VALUE",
+  "HAS_NO_VALUE",
+]);
+
+function parseWorkspaceConfigurationField(
+  raw: unknown,
+): WorkspaceConfigurationField | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.name !== "string" ||
+    !obj.name.trim() ||
+    typeof obj.type !== "string" ||
+    !VALID_CONFIG_FIELD_TYPES.has(obj.type as WorkspaceConfigurationFieldType) ||
+    typeof obj.required !== "boolean" ||
+    typeof obj.sensitive !== "boolean"
+  ) {
+    return null;
+  }
+  if (
+    obj.description !== undefined &&
+    obj.description !== null &&
+    typeof obj.description !== "string"
+  ) {
+    return null;
+  }
+  return {
+    name: obj.name,
+    type: obj.type as WorkspaceConfigurationFieldType,
+    required: obj.required,
+    sensitive: obj.sensitive,
+    description: typeof obj.description === "string" ? obj.description : null,
+  };
+}
+
+function parseWorkspaceConfigurationBinding(
+  raw: unknown,
+): WorkspaceConfigurationBinding | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.target !== "string" ||
+    !obj.target.trim() ||
+    typeof obj.source !== "string" ||
+    !obj.source.trim()
+  ) {
+    return null;
+  }
+  if (
+    obj.transform !== undefined &&
+    obj.transform !== null &&
+    (typeof obj.transform !== "string" ||
+      !VALID_CONFIG_TRANSFORMS.has(obj.transform as WorkspaceConfigurationTransform))
+  ) {
+    return null;
+  }
+  if (
+    obj.otherSource !== undefined &&
+    obj.otherSource !== null &&
+    typeof obj.otherSource !== "string"
+  ) {
+    return null;
+  }
+  return {
+    target: obj.target,
+    source: obj.source,
+    transform:
+      typeof obj.transform === "string"
+        ? (obj.transform as WorkspaceConfigurationTransform)
+        : null,
+    otherSource: typeof obj.otherSource === "string" ? obj.otherSource : null,
+  };
+}
+
+function parseWorkspaceConfigurationCondition(
+  raw: unknown,
+): WorkspaceConfigurationCondition | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.field !== "string" ||
+    !obj.field.trim() ||
+    typeof obj.operator !== "string" ||
+    !VALID_CONFIG_OPERATORS.has(obj.operator as WorkspaceConfigurationOperator)
+  ) {
+    return null;
+  }
+  return {
+    field: obj.field,
+    operator: obj.operator as WorkspaceConfigurationOperator,
+    value: obj.value ?? null,
+  };
+}
+
+function parseWorkspaceConfigurationRule(
+  raw: unknown,
+): WorkspaceConfigurationRule | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    !obj.id.trim() ||
+    typeof obj.name !== "string" ||
+    !obj.name.trim() ||
+    typeof obj.enabled !== "boolean" ||
+    typeof obj.logic !== "string" ||
+    !VALID_CONFIG_LOGICS.has(obj.logic as WorkspaceConfigurationLogic) ||
+    !Array.isArray(obj.conditions)
+  ) {
+    return null;
+  }
+  if (
+    obj.description !== undefined &&
+    obj.description !== null &&
+    typeof obj.description !== "string"
+  ) {
+    return null;
+  }
+  const conditions: WorkspaceConfigurationCondition[] = [];
+  for (const cond of obj.conditions) {
+    const parsedCond = parseWorkspaceConfigurationCondition(cond);
+    if (!parsedCond) {
+      return null;
+    }
+    conditions.push(parsedCond);
+  }
+  return {
+    id: obj.id,
+    name: obj.name,
+    description: typeof obj.description === "string" ? obj.description : null,
+    enabled: obj.enabled,
+    logic: obj.logic as WorkspaceConfigurationLogic,
+    conditions,
+  };
+}
+
+function parseWorkspaceConfigurationDraft(
+  raw: unknown,
+): WorkspaceConfigurationDraft | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.workspaceId !== "string" ||
+    !obj.workspaceId.trim() ||
+    typeof obj.version !== "number" ||
+    !Number.isFinite(obj.version) ||
+    typeof obj.specificationVersion !== "number" ||
+    !Number.isFinite(obj.specificationVersion) ||
+    typeof obj.updatedAt !== "string" ||
+    !obj.updatedAt.trim() ||
+    !obj.definition ||
+    typeof obj.definition !== "object" ||
+    Array.isArray(obj.definition)
+  ) {
+    return null;
+  }
+  const def = obj.definition as Record<string, unknown>;
+  if (
+    !Array.isArray(def.fields) ||
+    !Array.isArray(def.jsonMapping) ||
+    !Array.isArray(def.csvMapping) ||
+    !Array.isArray(def.rules)
+  ) {
+    return null;
+  }
+
+  const fields: WorkspaceConfigurationField[] = [];
+  for (const entry of def.fields) {
+    const parsed = parseWorkspaceConfigurationField(entry);
+    if (!parsed) return null;
+    fields.push(parsed);
+  }
+
+  const jsonMapping: WorkspaceConfigurationBinding[] = [];
+  for (const entry of def.jsonMapping) {
+    const parsed = parseWorkspaceConfigurationBinding(entry);
+    if (!parsed) return null;
+    jsonMapping.push(parsed);
+  }
+
+  const csvMapping: WorkspaceConfigurationBinding[] = [];
+  for (const entry of def.csvMapping) {
+    const parsed = parseWorkspaceConfigurationBinding(entry);
+    if (!parsed) return null;
+    csvMapping.push(parsed);
+  }
+
+  const rules: WorkspaceConfigurationRule[] = [];
+  for (const entry of def.rules) {
+    const parsed = parseWorkspaceConfigurationRule(entry);
+    if (!parsed) return null;
+    rules.push(parsed);
+  }
+
+  return {
+    workspaceId: obj.workspaceId,
+    version: obj.version,
+    specificationVersion: obj.specificationVersion,
+    definition: {
+      fields,
+      jsonMapping,
+      csvMapping,
+      rules,
+    },
+    updatedAt: obj.updatedAt,
+  };
+}
+
+export async function handleWorkspaceConfigurationDraftBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/draft`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceConfigurationDraft(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration draft response format.",
+  );
+}
+
+export async function fetchWorkspaceConfigurationDraft(
+  workspaceId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationDraft> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/draft`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceConfigurationDraft(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration draft payload.",
+    );
+  }
+  return parsed;
 }
