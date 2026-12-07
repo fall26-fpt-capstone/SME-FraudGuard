@@ -10,6 +10,8 @@ import type {
   WorkspaceCreateConflictReason,
   WorkspaceCreatePayload,
   WorkspaceDirectoryItem,
+  WorkspaceDocumentItem,
+  WorkspaceDocumentsQuery,
   WorkspaceEligibleStaffItem,
   WorkspaceEligibleStaffPageResponse,
   WorkspaceEligibleStaffQuery,
@@ -1266,6 +1268,12 @@ function mapUpstreamWorkspaceError(
   }
   if (status === 400) {
     return workspaceErrorResult(400, "VALIDATION_ERROR", detail);
+  }
+  if (status === 413) {
+    return workspaceErrorResult(413, "PAYLOAD_TOO_LARGE", detail);
+  }
+  if (status === 503) {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", detail);
   }
   return workspaceErrorResult(
     status >= 500 ? 502 : status,
@@ -4866,4 +4874,793 @@ export async function fetchWorkspacePersonnelHistory(
     );
   }
   return items;
+}
+
+export function isWorkspaceServiceError(
+  cause: unknown,
+): cause is WorkspaceServiceError {
+  return (
+    cause instanceof WorkspaceServiceError ||
+    (Boolean(cause) &&
+      typeof cause === "object" &&
+      (cause as { name?: unknown }).name === "WorkspaceServiceError" &&
+      typeof (cause as { status?: unknown }).status === "number")
+  );
+}
+
+export const MAX_WORKSPACE_DOCUMENT_BYTES = 2_097_152;
+export const MAX_WORKSPACE_DOCUMENT_NAME_LENGTH = 200;
+export const DEFAULT_WORKSPACE_DOCUMENTS_PAGE_SIZE = 20;
+
+export type WorkspaceDocumentValidationCode =
+  | "INVALID_NAME"
+  | "UNSUPPORTED_TYPE"
+  | "EMPTY_FILE"
+  | "FILE_TOO_LARGE";
+
+export function validateWorkspaceDocumentFile(file: {
+  readonly name: string;
+  readonly size: number;
+}): WorkspaceDocumentValidationCode | null {
+  const name = file.name;
+  if (
+    !name ||
+    name.length > MAX_WORKSPACE_DOCUMENT_NAME_LENGTH ||
+    name.includes("/") ||
+    name.includes("\\") ||
+    [...name].some((ch) => ch.charCodeAt(0) < 32)
+  ) {
+    return "INVALID_NAME";
+  }
+  if (!/^.+\.(pdf|docx|txt|png|jpe?g)$/i.test(name)) {
+    return "UNSUPPORTED_TYPE";
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return "EMPTY_FILE";
+  }
+  if (file.size > MAX_WORKSPACE_DOCUMENT_BYTES) {
+    return "FILE_TOO_LARGE";
+  }
+  return null;
+}
+
+function parseWorkspaceDocumentItem(raw: unknown): WorkspaceDocumentItem | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    !obj.id.trim() ||
+    typeof obj.fileName !== "string" ||
+    !obj.fileName.trim() ||
+    typeof obj.byteSize !== "number" ||
+    !Number.isFinite(obj.byteSize) ||
+    obj.byteSize < 0 ||
+    typeof obj.uploadedBy !== "string" ||
+    !obj.uploadedBy.trim() ||
+    typeof obj.uploadedAt !== "string" ||
+    !obj.uploadedAt.trim()
+  ) {
+    return null;
+  }
+  return {
+    id: obj.id,
+    fileName: obj.fileName,
+    byteSize: obj.byteSize,
+    uploadedBy: obj.uploadedBy,
+    uploadedAt: obj.uploadedAt,
+  };
+}
+
+function parseWorkspaceDocumentList(
+  raw: unknown,
+): readonly WorkspaceDocumentItem[] | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const items: WorkspaceDocumentItem[] = [];
+  for (const entry of raw) {
+    const parsed = parseWorkspaceDocumentItem(entry);
+    if (!parsed) {
+      return null;
+    }
+    items.push(parsed);
+  }
+  return items;
+}
+
+export type WorkspaceDocumentsListBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly items: readonly WorkspaceDocumentItem[];
+      readonly setCookie?: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export type WorkspaceDocumentDownloadBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly bytes: ArrayBuffer;
+      readonly contentType: string;
+      readonly contentDisposition: string;
+      readonly contentTypeOptions: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export interface HandleWorkspaceDocumentUploadBridgeOptions {
+  readonly method: string;
+  readonly workspaceId: string;
+  readonly requestUrl: string;
+  readonly headers: Headers;
+  readonly readFormData: () => Promise<FormData>;
+  readonly env?: Record<string, string | undefined>;
+  readonly fetchImpl?: typeof fetch;
+}
+
+export interface HandleWorkspaceDocumentDownloadBridgeOptions {
+  readonly method: string;
+  readonly workspaceId: string;
+  readonly documentId: string;
+  readonly requestUrl: string;
+  readonly headers: Headers;
+  readonly env?: Record<string, string | undefined>;
+  readonly fetchImpl?: typeof fetch;
+}
+
+export async function handleWorkspaceDocumentsListBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<WorkspaceDocumentsListBridgeResult> {
+  const { method, workspaceId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID"),
+    };
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL."),
+    };
+  }
+
+  const validated = validateWorkspaceHistoryQuery({
+    page: parsedUrl.searchParams.get("page"),
+    size: parsedUrl.searchParams.get("size"),
+  });
+  if (!validated.ok) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        400,
+        "VALIDATION_ERROR",
+        validated.detail,
+      ),
+    };
+  }
+  const normalized = validated.query;
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return {
+      ok: false,
+      ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE"),
+    };
+  }
+
+  const upstreamParams = new URLSearchParams({
+    page: String(normalized.page),
+    size: String(normalized.size),
+  });
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/documents?${upstreamParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(
+        upstreamRes.status,
+        parsedUpstream.detail,
+        secure,
+      ),
+    };
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        502,
+        "UPSTREAM_ERROR",
+        "Invalid workspace documents response format.",
+      ),
+    };
+  }
+
+  const items = parseWorkspaceDocumentList(rawJson);
+  if (!items) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        502,
+        "UPSTREAM_ERROR",
+        "Invalid workspace documents response format.",
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    items,
+  };
+}
+
+export async function handleWorkspaceDocumentUploadBridgeRequest(
+  options: HandleWorkspaceDocumentUploadBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, requestUrl, headers, readFormData } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin, secure } = resolveExpectedOrigin(headers, requestUrl);
+  const csrfCheck = verifySameOriginMutation(headers, origin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  let incomingForm: FormData;
+  try {
+    incomingForm = await readFormData();
+  } catch {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Multipart form data with a file is required.",
+    );
+  }
+
+  const fileEntry = incomingForm.get("file");
+  if (!fileEntry || typeof fileEntry === "string") {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "Provide a file in the 'file' multipart field.",
+    );
+  }
+
+  const fileName =
+    typeof (fileEntry as File).name === "string" ? (fileEntry as File).name : "";
+  if (fileEntry.size > MAX_WORKSPACE_DOCUMENT_BYTES) {
+    return workspaceErrorResult(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Document exceeds 2 MiB",
+    );
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamForm = new FormData();
+  upstreamForm.append("file", fileEntry, fileName);
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/documents`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: upstreamForm,
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace document response format.",
+    );
+  }
+
+  const parsed = parseWorkspaceDocumentItem(rawJson);
+  if (!parsed) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace document response format.",
+    );
+  }
+
+  return {
+    status: upstreamRes.status === 201 ? 201 : 200,
+    body: parsed as unknown as Record<string, unknown>,
+  };
+}
+
+export async function handleWorkspaceDocumentDownloadBridgeRequest(
+  options: HandleWorkspaceDocumentDownloadBridgeOptions,
+): Promise<WorkspaceDocumentDownloadBridgeResult> {
+  const { method, workspaceId, documentId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  const validDocumentId = validateWorkspaceId(documentId);
+  if (!validWorkspaceId || !validDocumentId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_DOCUMENT_ID"),
+    };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/documents/${encodeURIComponent(validDocumentId)}/content`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/octet-stream, application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(
+        upstreamRes.status,
+        parsedUpstream.detail,
+        secure,
+      ),
+    };
+  }
+
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await upstreamRes.arrayBuffer();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        502,
+        "UPSTREAM_ERROR",
+        "Could not read document binary content.",
+      ),
+    };
+  }
+
+  const contentType =
+    upstreamRes.headers.get("content-type")?.trim() ||
+    "application/octet-stream";
+  const contentDisposition =
+    upstreamRes.headers.get("content-disposition")?.trim() ||
+    `attachment; filename=document-${validDocumentId}`;
+  const contentTypeOptions =
+    upstreamRes.headers.get("x-content-type-options")?.trim() || "nosniff";
+
+  return {
+    ok: true,
+    status: 200,
+    bytes,
+    contentType,
+    contentDisposition,
+    contentTypeOptions,
+  };
+}
+
+export async function fetchWorkspaceDocuments(
+  workspaceId: string,
+  query: WorkspaceDocumentsQuery = {},
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<readonly WorkspaceDocumentItem[]> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validated = validateWorkspaceHistoryQuery({
+    page: query.page,
+    size: query.size ?? DEFAULT_WORKSPACE_DOCUMENTS_PAGE_SIZE,
+  });
+  if (!validated.ok) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      validated.detail,
+    );
+  }
+  const normalized = validated.query;
+  const params = new URLSearchParams({
+    page: String(normalized.page),
+    size: String(normalized.size),
+  });
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `/api/workspaces/${encodeURIComponent(validId)}/documents?${params.toString()}`,
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+        },
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (isAbortError(err)) {
+      throw err;
+    }
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+
+  if (!res.ok) {
+    throw toWorkspaceServiceErrorFromJson(res.status, body);
+  }
+
+  const parsed = parseWorkspaceDocumentList(body);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace documents payload.",
+    );
+  }
+  return parsed;
+}
+
+function toWorkspaceServiceErrorFromJson(
+  status: number,
+  body: unknown,
+): WorkspaceServiceError {
+  const data =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  const code =
+    typeof data?.errorCode === "string"
+      ? (data.errorCode as WorkspaceErrorCode)
+      : status === 401
+        ? "UNAUTHENTICATED"
+        : status === 403
+          ? "FORBIDDEN"
+          : status === 404
+            ? "NOT_FOUND"
+            : status === 409
+              ? "CONFLICT"
+              : status === 413
+                ? "PAYLOAD_TOO_LARGE"
+                : status === 400
+                  ? "VALIDATION_ERROR"
+                  : status >= 500
+                    ? "BACKEND_UNAVAILABLE"
+                    : "UPSTREAM_ERROR";
+  const detail = typeof data?.detail === "string" ? data.detail : undefined;
+  return new WorkspaceServiceError(code, status, detail);
+}
+
+export async function uploadWorkspaceDocument(
+  workspaceId: string,
+  file: File,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceDocumentItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validationCode = validateWorkspaceDocumentFile({
+    name: file.name,
+    size: file.size,
+  });
+  if (validationCode === "FILE_TOO_LARGE") {
+    throw new WorkspaceServiceError(
+      "PAYLOAD_TOO_LARGE",
+      413,
+      "Document exceeds 2 MiB",
+    );
+  }
+  if (validationCode !== null) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      validationCode,
+    );
+  }
+
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  const fetchImpl = options?.fetchImpl ?? fetch;
+
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `/api/workspaces/${encodeURIComponent(validId)}/documents`,
+      {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+        },
+        body: formData,
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw err;
+    }
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+
+  if (!res.ok) {
+    throw toWorkspaceServiceErrorFromJson(res.status, body);
+  }
+
+  const parsed = parseWorkspaceDocumentItem(body);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace document payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function downloadWorkspaceDocumentContent(
+  workspaceId: string,
+  documentId: string,
+  fallbackFileName?: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{
+  readonly blob: Blob;
+  readonly fileName: string;
+  readonly contentType: string;
+}> {
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  const validDocumentId = validateWorkspaceId(documentId);
+  if (!validWorkspaceId || !validDocumentId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_DOCUMENT_ID",
+    );
+  }
+
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `/api/workspaces/${encodeURIComponent(validWorkspaceId)}/documents/${encodeURIComponent(validDocumentId)}/content`,
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          Accept: "application/octet-stream, application/json",
+        },
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw err;
+    }
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+
+  if (!res.ok) {
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+    throw toWorkspaceServiceErrorFromJson(res.status, body);
+  }
+
+  const blob = await res.blob();
+  const contentType =
+    res.headers.get("content-type")?.trim() || "application/octet-stream";
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const match = /filename\*?=(?:UTF-8''|")?([^";\r\n]+)"?/i.exec(disposition);
+  const headerName = match?.[1]?.trim();
+  const fileName =
+    (fallbackFileName && fallbackFileName.trim()) ||
+    headerName ||
+    `document-${validDocumentId}`;
+
+  return { blob, fileName, contentType };
+}
+
+export function triggerBrowserFileDownload(blob: Blob, fileName: string): void {
+  if (typeof document === "undefined" || typeof URL === "undefined") {
+    return;
+  }
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
