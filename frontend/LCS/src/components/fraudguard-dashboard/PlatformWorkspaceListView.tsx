@@ -14,6 +14,7 @@ import {
   FileText,
   Globe,
   History,
+  Paperclip,
   Pencil,
   Plus,
   RefreshCw,
@@ -34,6 +35,7 @@ import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
 import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
+import { WorkspaceDocumentsPanel } from "./WorkspaceDocumentsPanel";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
@@ -232,7 +234,8 @@ type ModalPanelMode =
   | "staff"
   | "personnel"
   | "specification"
-  | "specification_history";
+  | "specification_history"
+  | "documents";
 
 type SpecificationPanelStatus =
   | "loading"
@@ -9284,6 +9287,7 @@ export function PlatformWorkspaceListView({
     const isPersonnel = modalMode === "personnel";
     const isSpecification = modalMode === "specification";
     const isSpecificationHistory = modalMode === "specification_history";
+    const isDocuments = modalMode === "documents";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -9411,6 +9415,17 @@ export function PlatformWorkspaceListView({
                   <FileText size={14} aria-hidden="true" />
                   <span>{specificationCopy.openBtn}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isDocuments ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isDocuments ? "page" : undefined}
+                  onClick={() => setModalMode("documents")}
+                >
+                  <Paperclip size={14} aria-hidden="true" />
+                  <span>{language === "vi" ? "Tài liệu đính kèm" : "Attachments"}</span>
+                </button>
                 {!isAdminViewer && (
                   <button
                     type="button"
@@ -9463,6 +9478,15 @@ export function PlatformWorkspaceListView({
             renderSpecificationHistoryMode()
           ) : isSpecification ? (
             renderSpecificationMode()
+          ) : isDocuments && detailState.detail ? (
+            <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
+              <WorkspaceDocumentsPanel
+                workspaceId={detailState.detail.id}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
+                embedded
+              />
+            </div>
           ) : isEditing &&
             detailState.status === "ready" &&
             detailState.detail ? (

@@ -157,6 +157,7 @@ export type WorkspaceErrorCode =
   | "CONFLICT"
   | "CSRF_REJECTED"
   | "VALIDATION_ERROR"
+  | "PAYLOAD_TOO_LARGE"
   | "BACKEND_UNAVAILABLE"
   | "UPSTREAM_ERROR";
 
@@ -275,4 +276,17 @@ export interface WorkspacePersonnelHistoryItem {
   readonly enabled: boolean;
   readonly accountVersion: number;
   readonly occurredAt: string | null;
+}
+
+export interface WorkspaceDocumentItem {
+  readonly id: string;
+  readonly fileName: string;
+  readonly byteSize: number;
+  readonly uploadedBy: string;
+  readonly uploadedAt: string;
+}
+
+export interface WorkspaceDocumentsQuery {
+  readonly page?: number;
+  readonly size?: number;
 }
