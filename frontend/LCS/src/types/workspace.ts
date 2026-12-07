@@ -642,3 +642,81 @@ export interface WorkspaceCsvImportPayload {
   readonly idColumn: string;
   readonly timeColumn: string;
 }
+
+export type WorkspaceAlertSource = "AI" | "RULE" | string;
+
+export interface WorkspaceAlertConditionEvidence {
+  readonly field: string;
+  readonly operator: string;
+  readonly expected: unknown;
+  readonly matched: boolean;
+}
+
+export interface WorkspaceAlertRuleEvidence {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly conditions: readonly WorkspaceAlertConditionEvidence[];
+}
+
+export interface WorkspaceDetectionAttempt {
+  readonly id: string;
+  readonly transactionId: string;
+  readonly releaseId: string;
+  readonly source: "AI" | "RULE" | "RULE_FALLBACK" | string;
+  readonly outcome: string;
+  readonly evaluatorVersion: string | null;
+  readonly modelVersion: string | null;
+  readonly rules: readonly WorkspaceAlertRuleEvidence[];
+  readonly createdAt: string;
+}
+
+export interface WorkspaceDetectionAlert {
+  readonly id: string;
+  readonly transactionId: string;
+  readonly attemptId: string;
+  readonly source: WorkspaceAlertSource;
+  readonly rules: readonly WorkspaceAlertRuleEvidence[];
+  readonly createdAt: string;
+  readonly version: number;
+  readonly flagged: boolean;
+}
+
+export interface WorkspaceDetectionAlertPageResponse {
+  readonly items: readonly WorkspaceDetectionAlert[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceAlertReviewPayload {
+  readonly version: number;
+  readonly flagged: boolean;
+}
+
+export interface WorkspaceAlertReviewEvent {
+  readonly id: string;
+  readonly actorId: string;
+  readonly version: number;
+  readonly flagged: boolean;
+  readonly occurredAt: string;
+}
+
+export interface WorkspaceAlertReviewHistoryPageResponse {
+  readonly items: readonly WorkspaceAlertReviewEvent[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceTransactionDetail {
+  readonly id: string;
+  readonly occurredAt: string;
+  readonly acceptedAt: string;
+  readonly channel: string;
+  readonly releaseId: string;
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly attempts: readonly WorkspaceDetectionAttempt[];
+}

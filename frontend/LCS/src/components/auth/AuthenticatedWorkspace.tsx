@@ -6,6 +6,7 @@ import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/Platfo
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
 import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView";
 import { OperatorDataImportView } from "../fraudguard-dashboard/OperatorDataImportView";
+import { WorkspaceAlertsView } from "../fraudguard-dashboard/WorkspaceAlertsView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
@@ -1121,6 +1122,13 @@ export function AuthenticatedWorkspaceContent({
                 onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
               />
             </div>
+          ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
+            activeNavItem === "recent-alerts" ? (
+            <WorkspaceAlertsView
+              viewerRole={session.account.role}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : session.account.role === "OPERATOR" && activeNavItem === "data-import" ? (
             <OperatorDataImportView
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
