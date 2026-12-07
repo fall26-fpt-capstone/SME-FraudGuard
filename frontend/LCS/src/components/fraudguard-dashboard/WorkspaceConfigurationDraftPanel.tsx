@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
+import { BookOpen, Pencil, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   classifyWorkspaceConfigurationDraftNotFound,
@@ -26,8 +26,16 @@ import type {
   WorkspaceConfigurationTransform,
   WorkspaceHandoverStatus,
   WorkspaceRuleConfiguration,
+  WorkspaceRuleLibraryCreatePayload,
+  WorkspaceRuleLibraryItem,
+  WorkspaceRuleLibraryUpdatePayload,
   WorkspaceSpecificationItem,
 } from "@/types/workspace";
+import {
+  WorkspaceRuleLibraryPickerModal,
+  WorkspaceRuleLibrarySection,
+  ruleToEditorRow,
+} from "./WorkspaceRuleLibrarySection";
 import { WorkspaceConfigurationSampleTestSection } from "./WorkspaceConfigurationSampleTestSection";
 import { WorkspaceConfigurationReleasesSection } from "./WorkspaceConfigurationReleasesSection";
 import {
@@ -62,6 +70,34 @@ export interface WorkspaceConfigurationDraftPanelProps {
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceHandoverStatus>;
   readonly onOpenSpecification?: () => void;
+  readonly loadRuleLibrary?: (
+    workspaceId: string,
+    page: number,
+    size: number,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<readonly WorkspaceRuleLibraryItem[]>;
+  readonly loadRuleLibraryItem?: (
+    workspaceId: string,
+    ruleId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceRuleLibraryItem>;
+  readonly createRuleLibraryItem?: (
+    workspaceId: string,
+    payload: WorkspaceRuleLibraryCreatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceRuleLibraryItem>;
+  readonly updateRuleLibraryItem?: (
+    workspaceId: string,
+    ruleId: string,
+    payload: WorkspaceRuleLibraryUpdatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceRuleLibraryItem>;
+  readonly deleteRuleLibraryItem?: (
+    workspaceId: string,
+    ruleId: string,
+    version: number,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<void>;
 }
 
 type DraftPanelStatus =
@@ -438,6 +474,11 @@ export function WorkspaceConfigurationDraftPanel({
   loadSpecification = fetchWorkspaceSpecification,
   loadHandover = fetchWorkspaceHandoverStatus,
   onOpenSpecification,
+  loadRuleLibrary,
+  loadRuleLibraryItem,
+  createRuleLibraryItem,
+  updateRuleLibraryItem,
+  deleteRuleLibraryItem,
 }: WorkspaceConfigurationDraftPanelProps) {
   const { language } = useLanguage();
   const vi = language === "vi";
@@ -465,6 +506,7 @@ export function WorkspaceConfigurationDraftPanel({
   const [saveError, setSaveError] = useState("");
   const [conflictReloadRequired, setConflictReloadRequired] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState("");
+  const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
@@ -506,6 +548,7 @@ export function WorkspaceConfigurationDraftPanel({
     setSaveError("");
     setConflictReloadRequired(false);
     setSaveSuccess("");
+    setLibraryPickerOpen(false);
     setHandoverStatus(null);
     setHandoverLoading(false);
     setHandoverError("");
@@ -1458,26 +1501,36 @@ export function WorkspaceConfigurationDraftPanel({
               <h3 className={styles.sectionTitle}>
                 {vi ? "Quy tắc trong bản nháp" : "Rules in draft"}
               </h3>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                onClick={() =>
-                  setEditor((prev) =>
-                    prev
-                      ? {
-                          ...prev,
-                          rules: [
-                            ...prev.rules,
-                            createEmptyRuleRow(prev.fields[0]?.name ?? ""),
-                          ],
-                        }
-                      : prev,
-                  )
-                }
-              >
-                <Plus size={14} aria-hidden="true" />
-                <span>{vi ? "Thêm quy tắc" : "Add rule"}</span>
-              </button>
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => setLibraryPickerOpen(true)}
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>{vi ? "Chọn từ thư viện" : "Pick from library"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() =>
+                    setEditor((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            rules: [
+                              ...prev.rules,
+                              createEmptyRuleRow(prev.fields[0]?.name ?? ""),
+                            ],
+                          }
+                        : prev,
+                    )
+                  }
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>{vi ? "Thêm quy tắc" : "Add rule"}</span>
+                </button>
+              </div>
             </div>
             {editor.rules.map((rule, rIdx) => (
               <div key={`rule-${rIdx}`} className={styles.editorItemCard}>
@@ -2131,8 +2184,56 @@ export function WorkspaceConfigurationDraftPanel({
               onSessionExpired={onSessionExpired}
               onUnauthenticated={onUnauthenticated}
             />
+            <WorkspaceRuleLibrarySection
+              workspaceId={workspaceId}
+              canEdit={canEdit}
+              declaredFields={draft?.definition.fields ?? []}
+              loadRules={loadRuleLibrary}
+              loadRuleDetail={loadRuleLibraryItem}
+              createRule={createRuleLibraryItem}
+              updateRule={updateRuleLibraryItem}
+              deleteRule={deleteRuleLibraryItem}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
           </>
         )}
+
+      <WorkspaceRuleLibraryPickerModal
+        open={libraryPickerOpen && Boolean(editor)}
+        workspaceId={workspaceId}
+        draftFieldNames={(editor?.fields ?? []).map((f) => f.name)}
+        existingDraftRuleIds={(editor?.rules ?? []).map((r) => r.id)}
+        loadRules={loadRuleLibrary}
+        onClose={() => setLibraryPickerOpen(false)}
+        onSelectRule={(chosenRule, mode) => {
+          const copied = ruleToEditorRow(chosenRule);
+          setEditor((prev) => {
+            if (!prev) return prev;
+            if (mode === "replace") {
+              return {
+                ...prev,
+                rules: prev.rules.map((r) =>
+                  r.id.trim() === chosenRule.id ? copied : r,
+                ),
+              };
+            }
+            const nextRules =
+              prev.rules.length === 1 &&
+              !prev.rules[0].id.trim() &&
+              !prev.rules[0].name.trim() &&
+              !prev.rules[0].conditions[0]?.valueText.trim()
+                ? [copied]
+                : [...prev.rules, copied];
+            return {
+              ...prev,
+              rules: nextRules,
+            };
+          });
+        }}
+        onSessionExpired={onSessionExpired}
+        onUnauthenticated={onUnauthenticated}
+      />
     </section>
   );
 }

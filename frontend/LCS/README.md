@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 10B verification status
+
+Rule library CRUD and copying rules into the configuration draft passed the five focused library/draft tests locally. The implementation handoff reports lint, typecheck, all 306 tests with `--test-concurrency=2`, and production build passing. Authenticated QA with the backend remains pending user testing, including library create/update/delete, concurrent version conflicts and copying a rule through draft save, sample tests and release/readiness. Library changes do not automatically change accepted production configuration.
+
 ### Step 10A verification status
 
 Forgot-password and reset-password integration passed focused automated tests (3/3). The implementation handoff reports lint, typecheck, all 303 tests with `--test-concurrency=2`, and production build passing. Live QA of recovery email delivery, token consumption, login with the new password and revocation of previous sessions remains pending user testing. Enterprise users must return to their issued enterprise subdomain to log in.

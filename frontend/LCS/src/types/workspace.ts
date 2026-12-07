@@ -375,6 +375,24 @@ export interface WorkspaceConfigurationDraftSavePayload {
   readonly definition: WorkspaceRuleConfiguration;
 }
 
+export interface WorkspaceRuleLibraryItem {
+  readonly id: string;
+  readonly version: number;
+  readonly rule: WorkspaceConfigurationRule;
+  readonly deleted: boolean;
+  readonly updatedBy: string;
+  readonly updatedAt: string;
+}
+
+export interface WorkspaceRuleLibraryCreatePayload {
+  readonly rule: WorkspaceConfigurationRule;
+}
+
+export interface WorkspaceRuleLibraryUpdatePayload {
+  readonly version: number;
+  readonly rule: WorkspaceConfigurationRule;
+}
+
 export type WorkspaceConfigurationChannel = "JSON" | "CSV";
 
 export type WorkspaceConfigurationExpectedOutcome = "NORMAL" | "ABNORMAL";

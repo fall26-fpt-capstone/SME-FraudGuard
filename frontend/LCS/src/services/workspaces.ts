@@ -29,6 +29,9 @@ import type {
   WorkspaceConfigurationRowOutcome,
   WorkspaceConfigurationRule,
   WorkspaceConfigurationRuleResult,
+  WorkspaceRuleLibraryCreatePayload,
+  WorkspaceRuleLibraryItem,
+  WorkspaceRuleLibraryUpdatePayload,
   WorkspaceConfigurationSamplesPayload,
   WorkspaceConfigurationTestReceipt,
   WorkspaceConfigurationTestResponse,
@@ -6130,6 +6133,94 @@ function validateTypedConfigurationValue(
   }
 }
 
+function validateSingleConfigurationRule(
+  rule: WorkspaceConfigurationRule,
+  fieldMap: ReadonlyMap<string, WorkspaceConfigurationField>,
+  ruleIds?: Set<string>,
+): string | null {
+  if (
+    !rule ||
+    typeof rule.id !== "string" ||
+    !rule.id.trim() ||
+    rule.id.length > 64 ||
+    (ruleIds && ruleIds.has(rule.id)) ||
+    typeof rule.name !== "string" ||
+    !rule.name.trim() ||
+    rule.name.length > 120 ||
+    (rule.description !== null &&
+      rule.description !== undefined &&
+      rule.description.length > 2000) ||
+    typeof rule.enabled !== "boolean" ||
+    !VALID_CONFIG_LOGICS.has(rule.logic) ||
+    !Array.isArray(rule.conditions) ||
+    rule.conditions.length === 0 ||
+    rule.conditions.length > 30
+  ) {
+    return "Invalid rule definition.";
+  }
+  if (ruleIds) {
+    ruleIds.add(rule.id);
+  }
+  for (const cond of rule.conditions) {
+    const targetField = cond ? fieldMap.get(cond.field) : undefined;
+    if (
+      !cond ||
+      !targetField ||
+      !VALID_CONFIG_OPERATORS.has(cond.operator)
+    ) {
+      return "Rule references an undeclared field or invalid operator.";
+    }
+    if (cond.operator === "HAS_VALUE" || cond.operator === "HAS_NO_VALUE") {
+      if (cond.value !== null && cond.value !== undefined) {
+        return "Empty-value operators do not take a value.";
+      }
+    } else if (cond.operator === "IN" || cond.operator === "NOT_IN") {
+      if (
+        !Array.isArray(cond.value) ||
+        cond.value.length === 0 ||
+        cond.value.length > 100 ||
+        !cond.value.every((entry: unknown) =>
+          validateTypedConfigurationValue(entry, targetField.type),
+        )
+      ) {
+        return "List operators require 1-100 typed values.";
+      }
+    } else {
+      if (
+        (cond.operator === "GT" ||
+          cond.operator === "GTE" ||
+          cond.operator === "LT" ||
+          cond.operator === "LTE") &&
+        targetField.type !== "NUMBER" &&
+        targetField.type !== "INSTANT"
+      ) {
+        return "Ordering requires a NUMBER or INSTANT field.";
+      }
+      if (!validateTypedConfigurationValue(cond.value, targetField.type)) {
+        return "Condition value must be nonempty and match the field type.";
+      }
+    }
+  }
+  return null;
+}
+
+export function validateWorkspaceRuleLibraryRule(
+  rule: WorkspaceConfigurationRule,
+  fields: readonly WorkspaceConfigurationField[],
+): string | null {
+  if (!Array.isArray(fields) || fields.length === 0 || fields.length > 100) {
+    return "Provide 1-100 declared fields first.";
+  }
+  const fieldMap = new Map<string, WorkspaceConfigurationField>();
+  for (const field of fields) {
+    if (!field || typeof field.name !== "string") {
+      return "Invalid field definition.";
+    }
+    fieldMap.set(field.name, field);
+  }
+  return validateSingleConfigurationRule(rule, fieldMap);
+}
+
 export function validateWorkspaceConfigurationDefinition(
   config: WorkspaceRuleConfiguration,
 ): string | null {
@@ -6210,69 +6301,12 @@ export function validateWorkspaceConfigurationDefinition(
   const ruleIds = new Set<string>();
   let anyEnabled = false;
   for (const rule of config.rules) {
-    if (
-      !rule ||
-      typeof rule.id !== "string" ||
-      !rule.id.trim() ||
-      rule.id.length > 64 ||
-      ruleIds.has(rule.id) ||
-      typeof rule.name !== "string" ||
-      !rule.name.trim() ||
-      rule.name.length > 120 ||
-      (rule.description !== null &&
-        rule.description !== undefined &&
-        rule.description.length > 2000) ||
-      typeof rule.enabled !== "boolean" ||
-      !VALID_CONFIG_LOGICS.has(rule.logic) ||
-      !Array.isArray(rule.conditions) ||
-      rule.conditions.length === 0 ||
-      rule.conditions.length > 30
-    ) {
-      return "Invalid rule definition.";
+    const ruleError = validateSingleConfigurationRule(rule, fieldMap, ruleIds);
+    if (ruleError) {
+      return ruleError;
     }
-    ruleIds.add(rule.id);
     if (rule.enabled) {
       anyEnabled = true;
-    }
-    for (const cond of rule.conditions) {
-      const targetField = cond ? fieldMap.get(cond.field) : undefined;
-      if (
-        !cond ||
-        !targetField ||
-        !VALID_CONFIG_OPERATORS.has(cond.operator)
-      ) {
-        return "Rule references an undeclared field or invalid operator.";
-      }
-      if (cond.operator === "HAS_VALUE" || cond.operator === "HAS_NO_VALUE") {
-        if (cond.value !== null && cond.value !== undefined) {
-          return "Empty-value operators do not take a value.";
-        }
-      } else if (cond.operator === "IN" || cond.operator === "NOT_IN") {
-        if (
-          !Array.isArray(cond.value) ||
-          cond.value.length === 0 ||
-          cond.value.length > 100 ||
-          !cond.value.every((entry: unknown) =>
-            validateTypedConfigurationValue(entry, targetField.type),
-          )
-        ) {
-          return "List operators require 1-100 typed values.";
-        }
-      } else {
-        if (
-          (cond.operator === "GT" ||
-            cond.operator === "GTE" ||
-            cond.operator === "LT" ||
-            cond.operator === "LTE") &&
-          targetField.type !== "NUMBER" &&
-          targetField.type !== "INSTANT"
-        ) {
-          return "Ordering requires a NUMBER or INSTANT field.";
-        }
-        if (!validateTypedConfigurationValue(cond.value, targetField.type)) {
-          return "Condition value must be nonempty and match the field type.";
-        }
-      }
     }
   }
 
@@ -10987,4 +11021,885 @@ export async function fetchEnterpriseAuditEvents(
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid audit events payload.");
   }
   return parsed;
+}
+
+
+// ============================================================================
+// Step 10B: Workspace Rule Library API
+// ============================================================================
+
+export function parseWorkspaceRuleLibraryItem(
+  raw: unknown,
+): WorkspaceRuleLibraryItem | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  const id = validateWorkspaceId(obj.id);
+  const updatedBy = validateWorkspaceId(obj.updatedBy);
+  const version =
+    typeof obj.version === "number" &&
+    Number.isInteger(obj.version) &&
+    obj.version >= 0
+      ? obj.version
+      : null;
+  const deleted = typeof obj.deleted === "boolean" ? obj.deleted : null;
+  const updatedAt =
+    typeof obj.updatedAt === "string" && obj.updatedAt.trim()
+      ? obj.updatedAt
+      : null;
+  const rule = parseWorkspaceConfigurationRule(obj.rule);
+  if (!id || !updatedBy || version === null || deleted === null || !updatedAt || !rule) {
+    return null;
+  }
+  return {
+    id,
+    version,
+    rule,
+    deleted,
+    updatedBy,
+    updatedAt,
+  };
+}
+
+export function parseWorkspaceRuleLibraryList(
+  raw: unknown,
+): WorkspaceRuleLibraryItem[] | null {
+  if (!Array.isArray(raw)) {
+    return null;
+  }
+  const items: WorkspaceRuleLibraryItem[] = [];
+  for (const entry of raw) {
+    const parsed = parseWorkspaceRuleLibraryItem(entry);
+    if (!parsed) {
+      return null;
+    }
+    items.push(parsed);
+  }
+  return items;
+}
+
+function parseWorkspaceRuleLibraryCreatePayload(
+  raw: unknown,
+): WorkspaceRuleLibraryCreatePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "rule") {
+      return null;
+    }
+  }
+  const rule = parseWorkspaceConfigurationRule(obj.rule);
+  if (!rule) {
+    return null;
+  }
+  return { rule };
+}
+
+function parseWorkspaceRuleLibraryUpdatePayload(
+  raw: unknown,
+): WorkspaceRuleLibraryUpdatePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "version" && key !== "rule") {
+      return null;
+    }
+  }
+  const version =
+    typeof obj.version === "number" &&
+    Number.isInteger(obj.version) &&
+    obj.version >= 0
+      ? obj.version
+      : null;
+  const rule = parseWorkspaceConfigurationRule(obj.rule);
+  if (version === null || !rule) {
+    return null;
+  }
+  return { version, rule };
+}
+
+export type WorkspaceRuleLibraryListBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly body: WorkspaceRuleLibraryItem[];
+    }
+  | ({
+      readonly ok: false;
+    } & BridgeResult);
+
+export async function handleWorkspaceRuleLibraryListBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<WorkspaceRuleLibraryListBridgeResult> {
+  const { method, workspaceId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID"),
+    };
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL."),
+    };
+  }
+
+  const validated = validateWorkspaceHistoryQuery({
+    page: parsedUrl.searchParams.get("page"),
+    size: parsedUrl.searchParams.get("size"),
+  });
+  if (!validated.ok) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", validated.detail),
+    };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return {
+      ok: false,
+      ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE"),
+    };
+  }
+
+  const upstreamParams = new URLSearchParams({
+    page: String(validated.query.page),
+    size: String(validated.query.size),
+  });
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/rules?${upstreamParams.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(
+        upstreamRes.status,
+        parsedUpstream.detail,
+        secure,
+      ),
+    };
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        502,
+        "UPSTREAM_ERROR",
+        "Invalid workspace rule library response format.",
+      ),
+    };
+  }
+
+  const items = parseWorkspaceRuleLibraryList(rawJson);
+  if (!items) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(
+        502,
+        "UPSTREAM_ERROR",
+        "Invalid workspace rule library response format.",
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    body: items,
+  };
+}
+
+export interface HandleWorkspaceRuleLibraryItemBridgeOptions
+  extends HandleWorkspaceDetailBridgeOptions {
+  readonly ruleId: string;
+}
+
+export interface HandleWorkspaceRuleLibraryItemMutationBridgeOptions
+  extends HandleWorkspaceRuleLibraryItemBridgeOptions {
+  readonly readBodyText: () => Promise<string>;
+}
+
+export async function handleWorkspaceRuleLibraryGetBridgeRequest(
+  options: HandleWorkspaceRuleLibraryItemBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      const validRuleId = validateWorkspaceId(options.ruleId);
+      if (!validRuleId) {
+        return { ok: false, detail: "INVALID_RULE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/rules/${encodeURIComponent(validRuleId)}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceRuleLibraryItem(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace rule library item response format.",
+  );
+}
+
+export async function handleWorkspaceRuleLibraryCreateBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions & {
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  const { method, workspaceId, requestUrl, headers, readBodyText } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+  if (!headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+
+  let bodyText: string;
+  try {
+    bodyText = await readBodyText();
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(bodyText);
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+
+  const payload = parseWorkspaceRuleLibraryCreatePayload(parsedRaw);
+  if (!payload) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "INVALID_RULE_LIBRARY_PAYLOAD",
+    );
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/rules`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rule: payload.rule }),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const item = parseWorkspaceRuleLibraryItem(parsedUpstream.json);
+  if (!item) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace rule library item response format.",
+    );
+  }
+
+  return {
+    status: upstreamRes.status === 201 ? 201 : 200,
+    body: item as unknown as Record<string, unknown>,
+  };
+}
+
+export async function handleWorkspaceRuleLibraryUpdateBridgeRequest(
+  options: HandleWorkspaceRuleLibraryItemMutationBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, ruleId, requestUrl, headers, readBodyText } =
+    options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "PUT") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+  if (!headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+  const validRuleId = validateWorkspaceId(ruleId);
+  if (!validRuleId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_RULE_ID");
+  }
+
+  let bodyText: string;
+  try {
+    bodyText = await readBodyText();
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+  let parsedRaw: unknown;
+  try {
+    parsedRaw = JSON.parse(bodyText);
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR");
+  }
+
+  const payload = parseWorkspaceRuleLibraryUpdatePayload(parsedRaw);
+  if (!payload) {
+    return workspaceErrorResult(
+      400,
+      "VALIDATION_ERROR",
+      "INVALID_RULE_LIBRARY_PAYLOAD",
+    );
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/rules/${encodeURIComponent(validRuleId)}`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          version: payload.version,
+          rule: payload.rule,
+        }),
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+  if (!upstreamRes.ok) {
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  const item = parseWorkspaceRuleLibraryItem(parsedUpstream.json);
+  if (!item) {
+    return workspaceErrorResult(
+      502,
+      "UPSTREAM_ERROR",
+      "Invalid workspace rule library item response format.",
+    );
+  }
+
+  return {
+    status: 200,
+    body: item as unknown as Record<string, unknown>,
+  };
+}
+
+export async function handleWorkspaceRuleLibraryDeleteBridgeRequest(
+  options: HandleWorkspaceRuleLibraryItemBridgeOptions,
+): Promise<BridgeResult> {
+  const { method, workspaceId, ruleId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "DELETE") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID");
+  }
+  const validRuleId = validateWorkspaceId(ruleId);
+  if (!validRuleId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_RULE_ID");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL.");
+  }
+
+  const versionCheck = validateWorkspaceVersionParam(
+    parsedUrl.searchParams.get("version"),
+  );
+  if (!versionCheck.ok) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_VERSION");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamParams = new URLSearchParams({
+    version: String(versionCheck.version),
+  });
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validId)}/rules/${encodeURIComponent(validRuleId)}?${upstreamParams.toString()}`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  return {
+    status: 204,
+    body: {},
+  };
+}
+
+export async function fetchWorkspaceRuleLibrary(
+  workspaceId: string,
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<readonly WorkspaceRuleLibraryItem[]> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const fetchFn = options?.fetchImpl ?? fetch;
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  });
+  let response: Response;
+  try {
+    response = await fetchFn(
+      `/api/workspaces/${encodeURIComponent(validId)}/rules?${params.toString()}`,
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+
+  let parsedBody: unknown = null;
+  try {
+    const raw = await response.text();
+    if (raw.trim()) {
+      parsedBody = JSON.parse(raw);
+    }
+  } catch {
+    parsedBody = null;
+  }
+
+  if (!response.ok) {
+    const obj =
+      parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)
+        ? (parsedBody as Record<string, unknown>)
+        : null;
+    const code =
+      typeof obj?.errorCode === "string"
+        ? (obj.errorCode as WorkspaceErrorCode)
+        : response.status === 401
+          ? "UNAUTHENTICATED"
+          : response.status === 403
+            ? "FORBIDDEN"
+            : response.status === 404
+              ? "NOT_FOUND"
+              : response.status === 409
+                ? "CONFLICT"
+                : response.status === 400
+                  ? "VALIDATION_ERROR"
+                  : response.status >= 500
+                    ? "BACKEND_UNAVAILABLE"
+                    : "UPSTREAM_ERROR";
+    const detail = typeof obj?.detail === "string" ? obj.detail : undefined;
+    throw new WorkspaceServiceError(code, response.status, detail);
+  }
+
+  const items = parseWorkspaceRuleLibraryList(parsedBody);
+  if (!items) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace rule library payload.",
+    );
+  }
+  return items;
+}
+
+export async function fetchWorkspaceRuleLibraryItem(
+  workspaceId: string,
+  ruleId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceRuleLibraryItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validRuleId = validateWorkspaceId(ruleId);
+  if (!validRuleId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_RULE_ID",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/rules/${encodeURIComponent(validRuleId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const item = parseWorkspaceRuleLibraryItem(data);
+  if (!item) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace rule library item payload.",
+    );
+  }
+  return item;
+}
+
+export async function createWorkspaceRuleLibraryItem(
+  workspaceId: string,
+  payload: WorkspaceRuleLibraryCreatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceRuleLibraryItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validPayload = parseWorkspaceRuleLibraryCreatePayload(payload);
+  if (!validPayload) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_RULE_LIBRARY_PAYLOAD",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/rules`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validPayload),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const item = parseWorkspaceRuleLibraryItem(data);
+  if (!item) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace rule library item payload.",
+    );
+  }
+  return item;
+}
+
+export async function updateWorkspaceRuleLibraryItem(
+  workspaceId: string,
+  ruleId: string,
+  payload: WorkspaceRuleLibraryUpdatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceRuleLibraryItem> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validRuleId = validateWorkspaceId(ruleId);
+  if (!validRuleId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_RULE_ID",
+    );
+  }
+  const validPayload = parseWorkspaceRuleLibraryUpdatePayload(payload);
+  if (!validPayload) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_RULE_LIBRARY_PAYLOAD",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/rules/${encodeURIComponent(validRuleId)}`,
+    {
+      method: "PUT",
+      csrf: true,
+      body: JSON.stringify(validPayload),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const item = parseWorkspaceRuleLibraryItem(data);
+  if (!item) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace rule library item payload.",
+    );
+  }
+  return item;
+}
+
+export async function deleteWorkspaceRuleLibraryItem(
+  workspaceId: string,
+  ruleId: string,
+  version: number,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<void> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validRuleId = validateWorkspaceId(ruleId);
+  if (!validRuleId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_RULE_ID",
+    );
+  }
+  if (!Number.isInteger(version) || version < 0) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_VERSION",
+    );
+  }
+  const params = new URLSearchParams({ version: String(version) });
+  await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/rules/${encodeURIComponent(validRuleId)}?${params.toString()}`,
+    {
+      method: "DELETE",
+      csrf: true,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
 }
