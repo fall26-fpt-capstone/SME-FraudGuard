@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 10A verification status
+
+Forgot-password and reset-password integration passed focused automated tests (3/3). The implementation handoff reports lint, typecheck, all 303 tests with `--test-concurrency=2`, and production build passing. Live QA of recovery email delivery, token consumption, login with the new password and revocation of previous sessions remains pending user testing. Enterprise users must return to their issued enterprise subdomain to log in.
+
 ### Step 9C verification status
 
 Platform operations, AI connection controls and enterprise audit integration passed automated verification. After removing test-only loader guards and fixing shell mocks, the nine affected tests passed locally. The implementation handoff reports lint, typecheck and production build passing. Authenticated browser testing against the backend, including AI toggle confirmation and enterprise audit refresh, is deferred to the user. Restore the original global AI setting after any QA toggle test.
