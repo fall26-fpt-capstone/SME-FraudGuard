@@ -42,7 +42,16 @@ import type {
   WorkspaceEligibleStaffItem,
   WorkspaceActivationPayload,
   WorkspaceActivationState,
+  WorkspaceAlertConditionEvidence,
+  WorkspaceAlertReviewEvent,
+  WorkspaceAlertReviewHistoryPageResponse,
+  WorkspaceAlertReviewPayload,
+  WorkspaceAlertRuleEvidence,
   WorkspaceBillingPeriod,
+  WorkspaceDetectionAlert,
+  WorkspaceDetectionAlertPageResponse,
+  WorkspaceDetectionAttempt,
+  WorkspaceTransactionDetail,
   WorkspaceHandoverChangePayload,
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
@@ -9293,6 +9302,559 @@ export async function fetchWorkspaceImportDetail(
   const parsed = parseWorkspaceImportResponse(data);
   if (!parsed) {
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import detail payload.");
+  }
+  return parsed;
+}
+
+function parseAlertConditionEvidence(
+  value: unknown,
+): WorkspaceAlertConditionEvidence | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.field !== "string" ||
+    typeof r.operator !== "string" ||
+    typeof r.matched !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    field: r.field,
+    operator: r.operator,
+    expected: r.expected ?? null,
+    matched: r.matched,
+  };
+}
+
+function parseAlertRuleEvidence(value: unknown): WorkspaceAlertRuleEvidence | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    typeof r.name !== "string" ||
+    (r.description !== null &&
+      r.description !== undefined &&
+      typeof r.description !== "string")
+  ) {
+    return null;
+  }
+  const conditions: WorkspaceAlertConditionEvidence[] = [];
+  if (Array.isArray(r.conditions)) {
+    for (const c of r.conditions) {
+      const parsed = parseAlertConditionEvidence(c);
+      if (!parsed) return null;
+      conditions.push(parsed);
+    }
+  } else if (r.conditions !== null && r.conditions !== undefined) {
+    return null;
+  }
+  return {
+    id: r.id,
+    name: r.name,
+    description: r.description ?? null,
+    conditions,
+  };
+}
+
+function parseWorkspaceDetectionAlert(
+  value: unknown,
+): WorkspaceDetectionAlert | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.transactionId !== "string" ||
+    !uuidRegex.test(r.transactionId) ||
+    typeof r.attemptId !== "string" ||
+    !uuidRegex.test(r.attemptId) ||
+    typeof r.source !== "string" ||
+    !r.source.trim() ||
+    typeof r.createdAt !== "string" ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.flagged !== "boolean"
+  ) {
+    return null;
+  }
+  const rules: WorkspaceAlertRuleEvidence[] = [];
+  if (Array.isArray(r.rules)) {
+    for (const entry of r.rules) {
+      const parsed = parseAlertRuleEvidence(entry);
+      if (!parsed) return null;
+      rules.push(parsed);
+    }
+  } else if (r.rules !== null && r.rules !== undefined) {
+    return null;
+  }
+  return {
+    id: r.id,
+    transactionId: r.transactionId,
+    attemptId: r.attemptId,
+    source: r.source,
+    rules,
+    createdAt: r.createdAt,
+    version: r.version,
+    flagged: r.flagged,
+  };
+}
+
+function parseWorkspaceDetectionAlertPage(
+  value: unknown,
+): WorkspaceDetectionAlertPageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    !Array.isArray(r.items) ||
+    typeof r.page !== "number" ||
+    !Number.isSafeInteger(r.page) ||
+    r.page < 0 ||
+    typeof r.size !== "number" ||
+    !Number.isSafeInteger(r.size) ||
+    r.size < 1 ||
+    typeof r.totalElements !== "number" ||
+    !Number.isSafeInteger(r.totalElements) ||
+    r.totalElements < 0 ||
+    typeof r.totalPages !== "number" ||
+    !Number.isSafeInteger(r.totalPages) ||
+    r.totalPages < 0
+  ) {
+    return null;
+  }
+  const items: WorkspaceDetectionAlert[] = [];
+  for (const entry of r.items) {
+    const parsed = parseWorkspaceDetectionAlert(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+function parseWorkspaceAlertReviewPayload(
+  value: unknown,
+): WorkspaceAlertReviewPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.flagged !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    version: r.version,
+    flagged: r.flagged,
+  };
+}
+
+function parseWorkspaceAlertReviewEvent(
+  value: unknown,
+): WorkspaceAlertReviewEvent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.actorId !== "string" ||
+    !uuidRegex.test(r.actorId) ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.flagged !== "boolean" ||
+    typeof r.occurredAt !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id: r.id,
+    actorId: r.actorId,
+    version: r.version,
+    flagged: r.flagged,
+    occurredAt: r.occurredAt,
+  };
+}
+
+function parseWorkspaceAlertReviewHistoryPage(
+  value: unknown,
+): WorkspaceAlertReviewHistoryPageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    !Array.isArray(r.items) ||
+    typeof r.page !== "number" ||
+    !Number.isSafeInteger(r.page) ||
+    r.page < 0 ||
+    typeof r.size !== "number" ||
+    !Number.isSafeInteger(r.size) ||
+    r.size < 1 ||
+    typeof r.totalElements !== "number" ||
+    !Number.isSafeInteger(r.totalElements) ||
+    r.totalElements < 0 ||
+    typeof r.totalPages !== "number" ||
+    !Number.isSafeInteger(r.totalPages) ||
+    r.totalPages < 0
+  ) {
+    return null;
+  }
+  const items: WorkspaceAlertReviewEvent[] = [];
+  for (const entry of r.items) {
+    const parsed = parseWorkspaceAlertReviewEvent(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+function parseWorkspaceDetectionAttempt(
+  value: unknown,
+): WorkspaceDetectionAttempt | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.transactionId !== "string" ||
+    !uuidRegex.test(r.transactionId) ||
+    typeof r.releaseId !== "string" ||
+    !uuidRegex.test(r.releaseId) ||
+    typeof r.source !== "string" ||
+    !r.source.trim() ||
+    typeof r.outcome !== "string" ||
+    !r.outcome.trim() ||
+    (r.evaluatorVersion !== null &&
+      r.evaluatorVersion !== undefined &&
+      typeof r.evaluatorVersion !== "string") ||
+    (r.modelVersion !== null &&
+      r.modelVersion !== undefined &&
+      typeof r.modelVersion !== "string") ||
+    typeof r.createdAt !== "string"
+  ) {
+    return null;
+  }
+  const rules: WorkspaceAlertRuleEvidence[] = [];
+  if (Array.isArray(r.rules)) {
+    for (const entry of r.rules) {
+      const parsed = parseAlertRuleEvidence(entry);
+      if (!parsed) return null;
+      rules.push(parsed);
+    }
+  } else if (r.rules !== null && r.rules !== undefined) {
+    return null;
+  }
+  return {
+    id: r.id,
+    transactionId: r.transactionId,
+    releaseId: r.releaseId,
+    source: r.source,
+    outcome: r.outcome,
+    evaluatorVersion: r.evaluatorVersion ?? null,
+    modelVersion: r.modelVersion ?? null,
+    rules,
+    createdAt: r.createdAt,
+  };
+}
+
+function parseWorkspaceTransactionDetail(
+  value: unknown,
+): WorkspaceTransactionDetail | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.occurredAt !== "string" ||
+    typeof r.acceptedAt !== "string" ||
+    typeof r.channel !== "string" ||
+    typeof r.releaseId !== "string" ||
+    !uuidRegex.test(r.releaseId) ||
+    !r.values ||
+    typeof r.values !== "object" ||
+    Array.isArray(r.values)
+  ) {
+    return null;
+  }
+  const attempts: WorkspaceDetectionAttempt[] = [];
+  if (Array.isArray(r.attempts)) {
+    for (const entry of r.attempts) {
+      const parsed = parseWorkspaceDetectionAttempt(entry);
+      if (!parsed) return null;
+      attempts.push(parsed);
+    }
+  } else if (r.attempts !== null && r.attempts !== undefined) {
+    return null;
+  }
+  return {
+    id: r.id,
+    occurredAt: r.occurredAt,
+    acceptedAt: r.acceptedAt,
+    channel: r.channel,
+    releaseId: r.releaseId,
+    values: r.values as Readonly<Record<string, unknown>>,
+    attempts,
+  };
+}
+
+export async function handleWorkspaceAlertsListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/alerts"),
+    (json) => {
+      const parsed = parseWorkspaceDetectionAlertPage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid alerts list response format.",
+  );
+}
+
+export async function handleWorkspaceAlertDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly alertId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.alertId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_ALERT_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/alerts/${validId}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceDetectionAlert(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid alert detail response format.",
+  );
+}
+
+export async function handleWorkspaceAlertReviewBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly alertId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.alertId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_ALERT_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/alerts/${validId}/review`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceDetectionAlert(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid alert review response format.",
+    {
+      method: "PUT",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceAlertReviewPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_ALERT_REVIEW_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceAlertReviewHistoryBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly alertId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => {
+      const validId = validateWorkspaceId(options.alertId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_ALERT_ID" };
+      }
+      return resolveSubscriptionPageQuery(url, `/api/v1/alerts/${validId}/review-history`);
+    },
+    (json) => {
+      const parsed = parseWorkspaceAlertReviewHistoryPage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid alert review history response format.",
+  );
+}
+
+export async function handleWorkspaceTransactionDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly transactionId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.transactionId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_TRANSACTION_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/transactions/${validId}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceTransactionDetail(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid transaction detail response format.",
+  );
+}
+
+export async function fetchWorkspaceAlerts(
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceDetectionAlertPageResponse> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/alerts?page=${page}&size=${size}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceDetectionAlertPage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid alerts list payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceAlertDetail(
+  alertId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceDetectionAlert> {
+  const validId = validateWorkspaceId(alertId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_ALERT_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/alerts/${encodeURIComponent(validId)}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceDetectionAlert(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid alert detail payload.");
+  }
+  return parsed;
+}
+
+export async function reviewWorkspaceRuleAlert(
+  alertId: string,
+  payload: WorkspaceAlertReviewPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceDetectionAlert> {
+  const validId = validateWorkspaceId(alertId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_ALERT_ID");
+  }
+  const validated = parseWorkspaceAlertReviewPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid alert review payload.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/alerts/${encodeURIComponent(validId)}/review`,
+    {
+      method: "PUT",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceDetectionAlert(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid alert review response payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceAlertReviewHistory(
+  alertId: string,
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceAlertReviewHistoryPageResponse> {
+  const validId = validateWorkspaceId(alertId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_ALERT_ID");
+  }
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/alerts/${encodeURIComponent(validId)}/review-history?page=${page}&size=${size}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceAlertReviewHistoryPage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid alert review history payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceTransactionDetail(
+  transactionId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceTransactionDetail> {
+  const validId = validateWorkspaceId(transactionId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_TRANSACTION_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/transactions/${encodeURIComponent(validId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceTransactionDetail(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid transaction detail payload.");
   }
   return parsed;
 }
