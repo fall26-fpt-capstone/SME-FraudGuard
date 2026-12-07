@@ -10,6 +10,7 @@ import type {
   WorkspaceConfigurationCondition,
   WorkspaceConfigurationDraft,
   WorkspaceConfigurationDraftNotFoundReason,
+  WorkspaceConfigurationDraftSavePayload,
   WorkspaceConfigurationField,
   WorkspaceConfigurationFieldType,
   WorkspaceConfigurationLogic,
@@ -41,6 +42,7 @@ import type {
   WorkspaceProvisionablePersonnelRole,
   WorkspaceProvisionedResponse,
   WorkspaceRemoveStaffPayload,
+  WorkspaceRuleConfiguration,
   WorkspaceSetupDeliveryPayload,
   WorkspaceSpecificationCreatePayload,
   WorkspaceSpecificationItem,
@@ -5978,6 +5980,391 @@ export async function fetchWorkspaceConfigurationDraft(
   const data = await fetchWorkspaceBridgeJson(
     `/api/workspaces/${encodeURIComponent(validId)}/configuration/draft`,
     {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceConfigurationDraft(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration draft payload.",
+    );
+  }
+  return parsed;
+}
+
+const FIELD_NAME_REGEX = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const RFC6901_BAD_TILDE_REGEX = /~(?![01])/;
+const ISO_OFFSET_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function isCompatibleConfigurationTransform(
+  type: WorkspaceConfigurationFieldType,
+  transform: WorkspaceConfigurationTransform,
+): boolean {
+  switch (transform) {
+    case "IDENTITY":
+      return true;
+    case "TRIM":
+    case "UPPERCASE":
+      return type === "STRING";
+    case "DECIMAL":
+      return type === "NUMBER";
+    case "BOOLEAN":
+    case "DIFFERENT_TEXT":
+      return type === "BOOLEAN";
+    case "ISO_INSTANT":
+      return type === "INSTANT";
+  }
+}
+
+function validateConfigurationSourcePath(
+  source: string,
+  json: boolean,
+): string | null {
+  if (!source || !source.trim() || source.length > 200) {
+    return json
+      ? "JSON_SOURCE_REQUIRED"
+      : "CSV_SOURCE_REQUIRED";
+  }
+  if (json) {
+    if (!source.startsWith("/") || RFC6901_BAD_TILDE_REGEX.test(source)) {
+      return "INVALID_JSON_POINTER";
+    }
+    return null;
+  }
+  if (
+    source !== source.trim() ||
+    source.includes("\n") ||
+    source.includes("\r")
+  ) {
+    return "INVALID_CSV_SOURCE";
+  }
+  return null;
+}
+
+function validateTypedConfigurationValue(
+  value: unknown,
+  type: WorkspaceConfigurationFieldType,
+): boolean {
+  if (value === null || value === undefined) return false;
+  switch (type) {
+    case "STRING":
+      return (
+        typeof value === "string" &&
+        value.trim().length > 0 &&
+        value.length <= 2000
+      );
+    case "BOOLEAN":
+      return typeof value === "boolean";
+    case "NUMBER":
+      return typeof value === "number" && Number.isFinite(value);
+    case "INSTANT":
+      return (
+        typeof value === "string" &&
+        ISO_OFFSET_REGEX.test(value.trim()) &&
+        !Number.isNaN(Date.parse(value.trim()))
+      );
+  }
+}
+
+export function validateWorkspaceConfigurationDefinition(
+  config: WorkspaceRuleConfiguration,
+): string | null {
+  if (
+    !config ||
+    !Array.isArray(config.fields) ||
+    config.fields.length === 0 ||
+    config.fields.length > 100 ||
+    !Array.isArray(config.rules) ||
+    config.rules.length === 0 ||
+    config.rules.length > 100
+  ) {
+    return "Provide 1-100 fields and rules.";
+  }
+
+  const fieldMap = new Map<string, WorkspaceConfigurationField>();
+  for (const field of config.fields) {
+    if (
+      !field ||
+      typeof field.name !== "string" ||
+      !FIELD_NAME_REGEX.test(field.name) ||
+      !VALID_CONFIG_FIELD_TYPES.has(field.type) ||
+      typeof field.required !== "boolean" ||
+      typeof field.sensitive !== "boolean" ||
+      (field.description !== null &&
+        field.description !== undefined &&
+        field.description.length > 1000) ||
+      fieldMap.has(field.name)
+    ) {
+      return "Invalid or duplicate field definition.";
+    }
+    fieldMap.set(field.name, field);
+  }
+
+  for (const [isJson, bindings] of [
+    [true, config.jsonMapping],
+    [false, config.csvMapping],
+  ] as const) {
+    if (!Array.isArray(bindings) || bindings.length !== fieldMap.size) {
+      return "Map every declared field once per channel.";
+    }
+    const targets = new Set<string>();
+    for (const binding of bindings) {
+      const targetField = binding ? fieldMap.get(binding.target) : undefined;
+      if (
+        !binding ||
+        !targetField ||
+        targets.has(binding.target) ||
+        !binding.transform ||
+        !VALID_CONFIG_TRANSFORMS.has(binding.transform)
+      ) {
+        return "Invalid or duplicate mapping target.";
+      }
+      targets.add(binding.target);
+      const sourceErr = validateConfigurationSourcePath(binding.source, isJson);
+      if (sourceErr) {
+        return isJson
+          ? "JSON sources must be RFC 6901 pointers starting with '/'."
+          : "CSV source must be an exact nonblank column name without leading/trailing whitespace.";
+      }
+      if (!isCompatibleConfigurationTransform(targetField.type, binding.transform)) {
+        return "Transform does not match target field type.";
+      }
+      if (binding.transform === "DIFFERENT_TEXT") {
+        const otherErr = validateConfigurationSourcePath(
+          binding.otherSource ?? "",
+          isJson,
+        );
+        if (otherErr) {
+          return "Text comparison requires two valid sources.";
+        }
+      } else if (binding.otherSource !== null && binding.otherSource !== undefined) {
+        return "Unexpected second mapping source.";
+      }
+    }
+  }
+
+  const ruleIds = new Set<string>();
+  let anyEnabled = false;
+  for (const rule of config.rules) {
+    if (
+      !rule ||
+      typeof rule.id !== "string" ||
+      !rule.id.trim() ||
+      rule.id.length > 64 ||
+      ruleIds.has(rule.id) ||
+      typeof rule.name !== "string" ||
+      !rule.name.trim() ||
+      rule.name.length > 120 ||
+      (rule.description !== null &&
+        rule.description !== undefined &&
+        rule.description.length > 2000) ||
+      typeof rule.enabled !== "boolean" ||
+      !VALID_CONFIG_LOGICS.has(rule.logic) ||
+      !Array.isArray(rule.conditions) ||
+      rule.conditions.length === 0 ||
+      rule.conditions.length > 30
+    ) {
+      return "Invalid rule definition.";
+    }
+    ruleIds.add(rule.id);
+    if (rule.enabled) {
+      anyEnabled = true;
+    }
+    for (const cond of rule.conditions) {
+      const targetField = cond ? fieldMap.get(cond.field) : undefined;
+      if (
+        !cond ||
+        !targetField ||
+        !VALID_CONFIG_OPERATORS.has(cond.operator)
+      ) {
+        return "Rule references an undeclared field or invalid operator.";
+      }
+      if (cond.operator === "HAS_VALUE" || cond.operator === "HAS_NO_VALUE") {
+        if (cond.value !== null && cond.value !== undefined) {
+          return "Empty-value operators do not take a value.";
+        }
+      } else if (cond.operator === "IN" || cond.operator === "NOT_IN") {
+        if (
+          !Array.isArray(cond.value) ||
+          cond.value.length === 0 ||
+          cond.value.length > 100 ||
+          !cond.value.every((entry: unknown) =>
+            validateTypedConfigurationValue(entry, targetField.type),
+          )
+        ) {
+          return "List operators require 1-100 typed values.";
+        }
+      } else {
+        if (
+          (cond.operator === "GT" ||
+            cond.operator === "GTE" ||
+            cond.operator === "LT" ||
+            cond.operator === "LTE") &&
+          targetField.type !== "NUMBER" &&
+          targetField.type !== "INSTANT"
+        ) {
+          return "Ordering requires a NUMBER or INSTANT field.";
+        }
+        if (!validateTypedConfigurationValue(cond.value, targetField.type)) {
+          return "Condition value must be nonempty and match the field type.";
+        }
+      }
+    }
+  }
+
+  if (!anyEnabled) {
+    return "At least one rule must be enabled.";
+  }
+
+  return null;
+}
+
+function parseWorkspaceConfigurationDraftSavePayload(
+  raw: unknown,
+): WorkspaceConfigurationDraftSavePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "version" && key !== "definition") {
+      return null;
+    }
+  }
+  const version = obj.version;
+  if (
+    version !== null &&
+    (typeof version !== "number" ||
+      !Number.isInteger(version) ||
+      version < 0)
+  ) {
+    return null;
+  }
+  const defRaw = obj.definition;
+  if (!defRaw || typeof defRaw !== "object" || Array.isArray(defRaw)) {
+    return null;
+  }
+  const defObj = defRaw as Record<string, unknown>;
+  if (
+    !Array.isArray(defObj.fields) ||
+    !Array.isArray(defObj.jsonMapping) ||
+    !Array.isArray(defObj.csvMapping) ||
+    !Array.isArray(defObj.rules)
+  ) {
+    return null;
+  }
+
+  const fields: WorkspaceConfigurationField[] = [];
+  for (const entry of defObj.fields) {
+    const parsed = parseWorkspaceConfigurationField(entry);
+    if (!parsed) return null;
+    fields.push(parsed);
+  }
+  const jsonMapping: WorkspaceConfigurationBinding[] = [];
+  for (const entry of defObj.jsonMapping) {
+    const parsed = parseWorkspaceConfigurationBinding(entry);
+    if (!parsed) return null;
+    jsonMapping.push(parsed);
+  }
+  const csvMapping: WorkspaceConfigurationBinding[] = [];
+  for (const entry of defObj.csvMapping) {
+    const parsed = parseWorkspaceConfigurationBinding(entry);
+    if (!parsed) return null;
+    csvMapping.push(parsed);
+  }
+  const rules: WorkspaceConfigurationRule[] = [];
+  for (const entry of defObj.rules) {
+    const parsed = parseWorkspaceConfigurationRule(entry);
+    if (!parsed) return null;
+    rules.push(parsed);
+  }
+
+  return {
+    version,
+    definition: { fields, jsonMapping, csvMapping, rules },
+  };
+}
+
+export async function handleWorkspaceConfigurationDraftSaveBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/draft`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceConfigurationDraft(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration draft response format.",
+    {
+      method: "PUT",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        let parsedJson: unknown;
+        try {
+          parsedJson = JSON.parse(rawText);
+        } catch {
+          throw new WorkspaceServiceError(
+            "VALIDATION_ERROR",
+            400,
+            "Invalid JSON payload.",
+          );
+        }
+        const payload = parseWorkspaceConfigurationDraftSavePayload(parsedJson);
+        if (!payload) {
+          throw new WorkspaceServiceError(
+            "VALIDATION_ERROR",
+            400,
+            "INVALID_CONFIGURATION_DRAFT_PAYLOAD",
+          );
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function saveWorkspaceConfigurationDraft(
+  workspaceId: string,
+  payload: WorkspaceConfigurationDraftSavePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationDraft> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_WORKSPACE_ID",
+    );
+  }
+  const validationError = validateWorkspaceConfigurationDefinition(
+    payload.definition,
+  );
+  if (validationError) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validationError);
+  }
+
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/draft`,
+    {
+      method: "PUT",
+      csrf: true,
+      body: JSON.stringify(payload),
       signal: options?.signal,
       fetchImpl: options?.fetchImpl,
     },

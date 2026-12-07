@@ -9510,6 +9510,9 @@ export function PlatformWorkspaceListView({
             <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
               <WorkspaceConfigurationDraftPanel
                 workspaceId={detailState.detail.id}
+                canEdit={!isAdminViewer}
+                loadSpecification={loadSpecification}
+                onOpenSpecification={handleOpenSpecification}
                 onSessionExpired={onSessionExpired}
                 onUnauthenticated={onUnauthenticated}
                 embedded

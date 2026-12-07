@@ -1,19 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { handleWorkspaceConfigurationDraftBridgeRequest } from "@/services/workspaces";
+import {
+  handleWorkspaceConfigurationDraftBridgeRequest,
+  handleWorkspaceConfigurationDraftSaveBridgeRequest,
+} from "@/services/workspaces";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> },
-): Promise<NextResponse> {
-  const { id } = await context.params;
-  const result = await handleWorkspaceConfigurationDraftBridgeRequest({
-    method: "GET",
-    workspaceId: id,
-    requestUrl: request.url,
-    headers: request.headers,
-  });
+function toNextResponse(result: {
+  readonly status: number;
+  readonly body: Record<string, unknown>;
+  readonly setCookie?: string;
+}): NextResponse {
   const response = NextResponse.json(result.body, {
     status: result.status,
     headers: {
@@ -26,4 +23,33 @@ export async function GET(
     response.headers.set("Set-Cookie", result.setCookie);
   }
   return response;
+}
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  const { id } = await context.params;
+  const result = await handleWorkspaceConfigurationDraftBridgeRequest({
+    method: "GET",
+    workspaceId: id,
+    requestUrl: request.url,
+    headers: request.headers,
+  });
+  return toNextResponse(result);
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  const { id } = await context.params;
+  const result = await handleWorkspaceConfigurationDraftSaveBridgeRequest({
+    method: "PUT",
+    workspaceId: id,
+    requestUrl: request.url,
+    headers: request.headers,
+    readBodyText: () => request.text(),
+  });
+  return toNextResponse(result);
 }
