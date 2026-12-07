@@ -487,3 +487,40 @@ export interface WorkspaceConfigurationReadinessPayload {
   readonly confirmationReference: string;
   readonly reviewed: true;
 }
+
+export type WorkspaceHandoverStage =
+  | "AWAITING_READINESS"
+  | "READY_FOR_REVIEW"
+  | "APPROVED"
+  | "ACTIVE"
+  | "CHANGES_REQUESTED"
+  | "STALE_CONFIGURATION"
+  | "READINESS_REVOKED";
+
+export interface WorkspaceHandoverStatus {
+  readonly workspaceId: string;
+  readonly version: number;
+  readonly stage: WorkspaceHandoverStage;
+  readonly draftVersion: number | null;
+  readonly specificationVersion: number | null;
+  readonly releaseId: string | null;
+  readonly readyBy: string | null;
+  readonly readyAt: string | null;
+  readonly approvedBy: string | null;
+  readonly approvedAt: string | null;
+  readonly activatedBy: string | null;
+  readonly activatedAt: string | null;
+  readonly comment: string | null;
+}
+
+export interface WorkspaceHandoverReviewPayload {
+  readonly version: number;
+  readonly releaseId: string;
+  readonly approved: boolean;
+  readonly comment: string | null;
+}
+
+export interface WorkspaceHandoverChangePayload {
+  readonly version: number;
+  readonly comment: string;
+}

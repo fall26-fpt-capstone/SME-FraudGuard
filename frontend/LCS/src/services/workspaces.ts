@@ -39,6 +39,10 @@ import type {
   WorkspaceDocumentItem,
   WorkspaceDocumentsQuery,
   WorkspaceEligibleStaffItem,
+  WorkspaceHandoverChangePayload,
+  WorkspaceHandoverReviewPayload,
+  WorkspaceHandoverStage,
+  WorkspaceHandoverStatus,
   WorkspaceEligibleStaffPageResponse,
   WorkspaceEligibleStaffQuery,
   WorkspaceErrorCode,
@@ -7424,6 +7428,382 @@ export async function recordWorkspaceConfigurationReleaseReadiness(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace configuration release readiness payload.",
+    );
+  }
+  return parsed;
+}
+
+export const MAX_HANDOVER_COMMENT_LENGTH = 2000;
+
+const VALID_HANDOVER_STAGES = new Set<WorkspaceHandoverStage>([
+  "AWAITING_READINESS",
+  "READY_FOR_REVIEW",
+  "APPROVED",
+  "ACTIVE",
+  "CHANGES_REQUESTED",
+  "STALE_CONFIGURATION",
+  "READINESS_REVOKED",
+]);
+
+const HANDOVER_REVIEW_ALLOWED_KEYS = new Set([
+  "version",
+  "releaseId",
+  "approved",
+  "comment",
+]);
+const HANDOVER_CHANGE_ALLOWED_KEYS = new Set(["version", "comment"]);
+
+function parseOptionalUuid(val: unknown): string | null | undefined {
+  if (val === undefined || val === null) return null;
+  if (typeof val !== "string" || !val.trim()) return undefined;
+  return val;
+}
+
+function parseOptionalIso(val: unknown): string | null | undefined {
+  if (val === undefined || val === null) return null;
+  if (typeof val !== "string" || !val.trim()) return undefined;
+  return val;
+}
+
+function parseOptionalInt(val: unknown): number | null | undefined {
+  if (val === undefined || val === null) return null;
+  if (typeof val !== "number" || !Number.isFinite(val)) return undefined;
+  return val;
+}
+
+function parseWorkspaceHandoverStatus(
+  raw: unknown,
+): WorkspaceHandoverStatus | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.workspaceId !== "string" ||
+    !obj.workspaceId.trim() ||
+    typeof obj.version !== "number" ||
+    !Number.isFinite(obj.version) ||
+    typeof obj.stage !== "string" ||
+    !VALID_HANDOVER_STAGES.has(obj.stage as WorkspaceHandoverStage)
+  ) {
+    return null;
+  }
+
+  const draftVersion = parseOptionalInt(obj.draftVersion);
+  const specificationVersion = parseOptionalInt(obj.specificationVersion);
+  const releaseId = parseOptionalUuid(obj.releaseId);
+  const readyBy = parseOptionalUuid(obj.readyBy);
+  const readyAt = parseOptionalIso(obj.readyAt);
+  const approvedBy = parseOptionalUuid(obj.approvedBy);
+  const approvedAt = parseOptionalIso(obj.approvedAt);
+  const activatedBy = parseOptionalUuid(obj.activatedBy);
+  const activatedAt = parseOptionalIso(obj.activatedAt);
+
+  if (
+    draftVersion === undefined ||
+    specificationVersion === undefined ||
+    releaseId === undefined ||
+    readyBy === undefined ||
+    readyAt === undefined ||
+    approvedBy === undefined ||
+    approvedAt === undefined ||
+    activatedBy === undefined ||
+    activatedAt === undefined
+  ) {
+    return null;
+  }
+
+  if (
+    obj.comment !== undefined &&
+    obj.comment !== null &&
+    typeof obj.comment !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    workspaceId: obj.workspaceId,
+    version: obj.version,
+    stage: obj.stage as WorkspaceHandoverStage,
+    draftVersion,
+    specificationVersion,
+    releaseId,
+    readyBy,
+    readyAt,
+    approvedBy,
+    approvedAt,
+    activatedBy,
+    activatedAt,
+    comment: typeof obj.comment === "string" ? obj.comment : null,
+  };
+}
+
+function parseWorkspaceHandoverReviewPayload(
+  raw: unknown,
+): WorkspaceHandoverReviewPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!HANDOVER_REVIEW_ALLOWED_KEYS.has(key)) return null;
+  }
+  if (
+    typeof obj.version !== "number" ||
+    !Number.isInteger(obj.version) ||
+    obj.version < 0 ||
+    typeof obj.releaseId !== "string" ||
+    !validateWorkspaceId(obj.releaseId) ||
+    typeof obj.approved !== "boolean"
+  ) {
+    return null;
+  }
+  if (
+    obj.comment !== undefined &&
+    obj.comment !== null &&
+    typeof obj.comment !== "string"
+  ) {
+    return null;
+  }
+  const trimmedComment =
+    typeof obj.comment === "string" && obj.comment.trim()
+      ? obj.comment.trim()
+      : null;
+  if (trimmedComment && trimmedComment.length > MAX_HANDOVER_COMMENT_LENGTH) {
+    return null;
+  }
+  if (!obj.approved && !trimmedComment) {
+    return null;
+  }
+  return {
+    version: obj.version,
+    releaseId: obj.releaseId.trim(),
+    approved: obj.approved,
+    comment: trimmedComment,
+  };
+}
+
+function parseWorkspaceHandoverChangePayload(
+  raw: unknown,
+): WorkspaceHandoverChangePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!HANDOVER_CHANGE_ALLOWED_KEYS.has(key)) return null;
+  }
+  if (
+    typeof obj.version !== "number" ||
+    !Number.isInteger(obj.version) ||
+    obj.version < 0 ||
+    typeof obj.comment !== "string" ||
+    !obj.comment.trim() ||
+    obj.comment.trim().length > MAX_HANDOVER_COMMENT_LENGTH
+  ) {
+    return null;
+  }
+  return {
+    version: obj.version,
+    comment: obj.comment.trim(),
+  };
+}
+
+export async function handleWorkspaceHandoverStatusBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/handover`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceHandoverStatus(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace handover status response format.",
+  );
+}
+
+export async function handleWorkspaceHandoverReviewBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/handover/review`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceHandoverStatus(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace handover review response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceHandoverReviewPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_HANDOVER_REVIEW_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceHandoverChangesBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/handover/changes`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceHandoverStatus(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace handover change response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceHandoverChangePayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_HANDOVER_CHANGE_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function fetchWorkspaceHandoverStatus(
+  workspaceId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceHandoverStatus> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/handover`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceHandoverStatus(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace handover status payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function reviewWorkspaceHandover(
+  workspaceId: string,
+  payload: WorkspaceHandoverReviewPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceHandoverStatus> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = parseWorkspaceHandoverReviewPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      payload.approved
+        ? "Provide valid handover version, release ID, and review comment (max 2000 characters)."
+        : "Explain the requested changes (1-2000 characters) before returning handover.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/handover/review`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceHandoverStatus(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace handover review payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function requestWorkspaceHandoverChanges(
+  workspaceId: string,
+  payload: WorkspaceHandoverChangePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceHandoverStatus> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = parseWorkspaceHandoverChangePayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide a comment (1-2000 characters) describing the requested changes.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/handover/changes`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceHandoverStatus(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace handover change payload.",
     );
   }
   return parsed;

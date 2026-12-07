@@ -511,7 +511,8 @@ test('WorkspaceConfigurationReleasesSection handles missing CSV test, publish wi
   tree = await settle();
   let txt = collectText(tree);
   assert.match(txt, /Snapshot trường & ánh xạ đã phát hành/);
-  assert.match(txt, /Chờ duyệt bàn giao riêng/);
+  assert.match(txt, /3\. Duyệt bàn giao/);
+  assert.match(txt, /Chưa có trạng thái bàn giao/);
 
   // Blank confirmationReference -> shows error & keeps button visible (0 readiness calls)
   findNodes(tree, (n) => n.type === 'button' && collectText(n).includes('Ghi nhận sẵn sàng kỹ thuật'))[0].props.onClick();
