@@ -448,3 +448,42 @@ export interface WorkspaceConfigurationSamplesPayload {
   readonly csv?: string;
   readonly expected?: readonly WorkspaceConfigurationExpectedOutcome[];
 }
+
+export interface WorkspaceConfigurationRelease {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly number: number;
+  readonly draftVersion: number;
+  readonly specificationVersion: number;
+  readonly evaluatorVersion: string;
+  readonly definition: WorkspaceRuleConfiguration;
+  readonly jsonTestId: string;
+  readonly csvTestId: string;
+  readonly reviewNote: string;
+  readonly publishedBy: string;
+  readonly publishedAt: string;
+  readonly readinessBy: string | null;
+  readonly readinessAt: string | null;
+  readonly confirmationReference: string | null;
+}
+
+export interface WorkspaceConfigurationReleasePageResponse {
+  readonly items: readonly WorkspaceConfigurationRelease[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationPublishPayload {
+  readonly version: number;
+  readonly jsonTestId: string;
+  readonly csvTestId: string;
+  readonly reviewNote: string;
+  readonly approved: true;
+}
+
+export interface WorkspaceConfigurationReadinessPayload {
+  readonly confirmationReference: string;
+  readonly reviewed: true;
+}

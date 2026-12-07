@@ -2386,11 +2386,13 @@ export function PlatformWorkspaceListView({
       } else if (
         url.searchParams.has("workspaceId") ||
         url.searchParams.has("tab") ||
-        url.searchParams.has("testId")
+        url.searchParams.has("testId") ||
+        url.searchParams.has("releaseId")
       ) {
         url.searchParams.delete("workspaceId");
         url.searchParams.delete("tab");
         url.searchParams.delete("testId");
+        url.searchParams.delete("releaseId");
         window.history.replaceState(window.history.state, "", url.toString());
       }
     } catch {

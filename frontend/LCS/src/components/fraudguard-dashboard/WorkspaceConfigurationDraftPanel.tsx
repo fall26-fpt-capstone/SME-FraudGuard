@@ -27,6 +27,7 @@ import type {
   WorkspaceSpecificationItem,
 } from "@/types/workspace";
 import { WorkspaceConfigurationSampleTestSection } from "./WorkspaceConfigurationSampleTestSection";
+import { WorkspaceConfigurationReleasesSection } from "./WorkspaceConfigurationReleasesSection";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
@@ -432,6 +433,7 @@ export function WorkspaceConfigurationDraftPanel({
   const [draft, setDraft] = useState<WorkspaceConfigurationDraft | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [testHistoryNonce, setTestHistoryNonce] = useState(0);
 
   const [editor, setEditor] = useState<EditorDraftState | null>(null);
   const [initialEditorSnapshot, setInitialEditorSnapshot] = useState("");
@@ -1999,15 +2001,29 @@ export function WorkspaceConfigurationDraftPanel({
       {workspaceId &&
         (status === "ready" || status === "empty") &&
         specGate !== "denied" && (
-          <WorkspaceConfigurationSampleTestSection
-            workspaceId={workspaceId}
-            draftVersion={draft?.version ?? null}
-            isEditingDraft={Boolean(editor)}
-            canRunTests={canEdit}
-            onReloadDraft={() => setReloadNonce((prev) => prev + 1)}
-            onSessionExpired={onSessionExpired}
-            onUnauthenticated={onUnauthenticated}
-          />
+          <>
+            <WorkspaceConfigurationSampleTestSection
+              workspaceId={workspaceId}
+              draftVersion={draft?.version ?? null}
+              isEditingDraft={Boolean(editor)}
+              canRunTests={canEdit}
+              onReloadDraft={() => setReloadNonce((prev) => prev + 1)}
+              onTestCompleted={() => setTestHistoryNonce((prev) => prev + 1)}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
+            <WorkspaceConfigurationReleasesSection
+              workspaceId={workspaceId}
+              draftVersion={draft?.version ?? null}
+              specificationVersion={draft?.specificationVersion ?? null}
+              isEditingDraft={Boolean(editor)}
+              canManageReleases={canEdit}
+              testHistoryNonce={testHistoryNonce}
+              onReloadDraft={() => setReloadNonce((prev) => prev + 1)}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
+          </>
         )}
     </section>
   );
