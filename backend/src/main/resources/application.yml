@@ -62,6 +62,8 @@ email:
   from: ${MAIL_USERNAME:}
   setup-url: ${MAIL_SETUP_URL:}
   portal-url: ${MAIL_PORTAL_URL:http://localhost:3000/fraud}
+  reset-url: ${MAIL_RESET_URL:http://localhost:3000/reset-password}
+  reset-dispatch-enabled: ${MAIL_RESET_DISPATCH_ENABLED:false}
   business-dispatch-enabled: ${MAIL_BUSINESS_DISPATCH_ENABLED:false}
 
 merchant:

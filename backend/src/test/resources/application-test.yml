@@ -6,3 +6,4 @@ auth:
 # Never dispatch real business email from integration tests.
 email:
   business-dispatch-enabled: false
+  reset-dispatch-enabled: false

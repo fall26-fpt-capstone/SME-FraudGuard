@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.configuration.service.ConfigurationApplicationService configurationApplicationService;
+    @MockBean com.fraudguard.auth.service.PasswordRecoveryService passwordRecoveryService;
     @MockBean com.fraudguard.detection.service.AiConnectionService aiConnectionService;
     @MockBean com.fraudguard.notification.service.EmailDeliveryService emailDeliveryService;
     @MockBean com.fraudguard.reporting.service.PlatformMonitoringService platformMonitoringService;
@@ -53,6 +55,10 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.openapi").value("3.0.1"))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/forgot-password'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/reset-password'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/personnel/{memberId}/unlock'].post.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/personnel/{memberId}'].delete.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/profile'].put.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.components.schemas.SessionResponse.properties.displayName.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.WorkspaceHistoryResponse.properties.actorName.type").value("string"))

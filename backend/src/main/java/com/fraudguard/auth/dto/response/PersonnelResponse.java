@@ -14,4 +14,5 @@ public record PersonnelResponse(
         boolean setupPending,
         String deliveryStatus,
         Instant setupExpiresAt,
-        long version) {}
+        long version,
+        Instant deletedAt) {}

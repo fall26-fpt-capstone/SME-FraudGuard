@@ -120,6 +120,7 @@ public class AccountProvisioningServiceImpl implements AccountProvisioningServic
             String reference) {
         var account = find(workspace, id, true);
         version(account, version);
+        if (account.getDeletedAt()!=null) throw error(HttpStatus.CONFLICT,"Account is deleted");
         if (!Set.of(Role.OPERATOR, Role.INVESTIGATOR).contains(account.getRole())
                 || (role != null && !Set.of(Role.OPERATOR, Role.INVESTIGATOR).contains(role)))
             throw error(HttpStatus.FORBIDDEN, "Only enterprise personnel can be changed");
@@ -129,6 +130,32 @@ public class AccountProvisioningServiceImpl implements AccountProvisioningServic
         accounts.saveAndFlush(account);
         event(actor, account, lock ? "ACCOUNT_LOCKED" : "ROLE_CHANGED", reference, null);
         return view(account);
+    }
+
+    public PersonnelResponse unlock(UUID actor, UUID workspace, UUID id, long expected, String reference) {
+        var a=find(workspace,id,true); version(a,expected); personnel(a);
+        if(a.isEnabled()) throw error(HttpStatus.CONFLICT,"Account is already enabled");
+        a.unlockAccess();
+        sessions.findByAccountId(id).forEach(AuthSession::revoke);
+        accounts.saveAndFlush(a); event(actor,a,"ACCOUNT_UNLOCKED",reference,null);
+        return view(a);
+    }
+
+    public PersonnelResponse delete(UUID actor, UUID workspace, UUID id, long expected, String reference, Instant now) {
+        var a=find(workspace,id,true); version(a,expected);
+        if(a.getDeletedAt()!=null) return view(a);
+        personnel(a);
+        if(a.isEnabled()) throw error(HttpStatus.CONFLICT,"Lock account access before deletion");
+        a.softDelete(now);
+        sessions.findByAccountId(id).forEach(AuthSession::revoke);
+        accounts.saveAndFlush(a); event(actor,a,"ACCOUNT_DELETED",reference,null);
+        return view(a);
+    }
+
+    private void personnel(Account a) {
+        if(a.getDeletedAt()!=null) throw error(HttpStatus.CONFLICT,"Account is deleted");
+        if(!Set.of(Role.OPERATOR,Role.INVESTIGATOR).contains(a.getRole()))
+            throw error(HttpStatus.FORBIDDEN,"Only enterprise personnel can be managed");
     }
 
     public PersonnelResponse updatePermissions(UUID actor, UUID workspace, UUID id, long expected) {
@@ -247,7 +274,7 @@ public class AccountProvisioningServiceImpl implements AccountProvisioningServic
                 a.isSetupPending(),
                 a.getDeliveryStatus(),
                 a.getSetupExpiresAt(),
-                a.getVersion());
+                a.getVersion(), a.getDeletedAt());
     }
 
     private String hash(String token) {

@@ -18,6 +18,9 @@ public interface PersonnelService {
 
     PersonnelResponse change(UUID actor, UUID session, UUID workspace, UUID member, Change request);
 
+    PersonnelResponse unlock(UUID actor, UUID session, UUID workspace, UUID member, Lifecycle request);
+    PersonnelResponse delete(UUID actor, UUID session, UUID workspace, UUID member, Lifecycle request);
+
     PersonnelResponse setup(
             UUID actor,
             UUID session,

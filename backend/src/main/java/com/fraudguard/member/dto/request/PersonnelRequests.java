@@ -35,6 +35,9 @@ public final class PersonnelRequests {
             @NotBlank @Size(max = 2000) String confirmationReference)
             implements Input {}
 
+    public record Lifecycle(@NotNull @PositiveOrZero Long version,
+            @NotBlank @Size(max=2000) String confirmationReference) implements Input {}
+
     public record Version(@NotNull @PositiveOrZero Long version) implements Input {}
 
     public record Grants(

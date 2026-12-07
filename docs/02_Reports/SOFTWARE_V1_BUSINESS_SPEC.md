@@ -120,7 +120,16 @@ Platform Admin has full CRUD rights within platform administration; this does no
 
 `Implementation in Progress → Awaiting Handover Review → Awaiting Activation → Operational`.
 
-Platform Admin can return a submission from `Awaiting Handover Review` to `Implementation in Progress`. An SME Admin request for changes before first activation returns the workspace from `Awaiting Activation` to `Implementation in Progress` and requires renewed readiness and approval. These names describe business states. Implementation enums, workspace suspension and the configuration release process after handover remain open.
+Platform Admin can return a submission from `Awaiting Handover Review` to `Implementation in Progress`. An SME Admin request for changes before first activation returns the workspace from `Awaiting Activation` to `Implementation in Progress` and requires renewed readiness and approval. These names describe business states. Workspace suspension remains a separate policy. Post-activation configuration updates follow the independent review/application lifecycle below.
+
+### 5.3 Configuration updates after activation
+
+- ONB-06: Keep the enterprise operational on its accepted configuration while Staff prepares a new revision, passes JSON and CSV tests, publishes a release and confirms technical readiness. Library edits, draft saves and readiness alone must not affect production.
+- ONB-07: Require Platform Admin approval followed by explicit own-enterprise SME Admin acceptance before applying the release. Retain actor, time, revision and comments for each transition. Either reviewer may return it for changes; a changed revision requires renewed tests, readiness and approval.
+- ONB-08: Apply the accepted update atomically for new inputs without repeating initial activation or changing the Subscription term. Recheck the current base release, specification, draft, evaluator version and readiness assignment at approval and application. Prevent stale or concurrent requests from silently overwriting production.
+- ONB-09: Keep the release used by each transaction, detection attempt and in-progress import. Do not rewrite historical results when applying an update; AI recovery retains the original transaction configuration. Historical sensitive data stays protected, including fields newly classified sensitive by the current configuration. Restore an earlier policy through a fresh tested and approved release rather than bypassing acceptance.
+
+See the backend README for implemented application routes and states. Frontend integration remains separate.
 
 ## 6. Fields, mappings and ingestion channels
 

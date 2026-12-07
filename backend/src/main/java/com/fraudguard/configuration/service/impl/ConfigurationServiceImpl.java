@@ -21,6 +21,8 @@ import java.util.*;
 
 @Service @Transactional
 public class ConfigurationServiceImpl implements ConfigurationService {
+    private final OperatingConfigurationRepository operating;
+    private final ConfigurationApplicationRepository applications;
     private final WorkspaceService workspaces;
     private final HandoverService handover;
     private final ConfigurationDraftRepository drafts;
@@ -31,10 +33,10 @@ public class ConfigurationServiceImpl implements ConfigurationService {
     private final ObjectMapper json;
     public ConfigurationServiceImpl(WorkspaceService workspaces, ConfigurationDraftRepository drafts,
             ConfigurationTestRepository tests, ConfigurationReleaseRepository releases,
-            ConfigurationEventRepository events, ConfigurationEvaluator evaluator, ObjectMapper json, HandoverService handover) {
+            ConfigurationEventRepository events, ConfigurationEvaluator evaluator, ObjectMapper json, HandoverService handover, OperatingConfigurationRepository operating, ConfigurationApplicationRepository applications) {
         this.workspaces=workspaces; this.drafts=drafts; this.tests=tests; this.releases=releases;
         this.events=events; this.evaluator=evaluator; this.json=json;
-        this.handover=handover;
+        this.handover=handover; this.operating=operating; this.applications=applications;
     }
 
     public Draft get(UUID actor, UUID session, UUID workspace) {
@@ -44,7 +46,15 @@ public class ConfigurationServiceImpl implements ConfigurationService {
     public Release operational(UUID workspace) {
         var state=handover.lockForVerifiedPayment(workspace);
         if(state.activatedAt()==null || state.acceptedReleaseId()==null)throw conflict("Enterprise must be activated before accepting transactions");
-        return releaseResponse(findRelease(workspace,state.acceptedReleaseId()));
+        UUID id=operating.findById(workspace).map(OperatingConfiguration::getReleaseId).orElse(state.acceptedReleaseId());
+        return releaseResponse(findRelease(workspace,id));
+    }
+    public Release retained(UUID workspace,UUID id) {
+        var state=handover.lockForVerifiedPayment(workspace);
+        if(state.activatedAt()==null)throw conflict("Enterprise must be activated");
+        if(!id.equals(state.acceptedReleaseId()) && !applications.existsByWorkspaceIdAndReleaseIdAndStatus(workspace,id,"APPLIED"))
+            throw conflict("Release was not accepted for production");
+        return releaseResponse(findRelease(workspace,id));
     }
     public Draft save(UUID actor, UUID session, UUID workspace, Save request) {
         access(actor,session,workspace,true);

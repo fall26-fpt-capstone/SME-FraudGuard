@@ -133,6 +133,29 @@ public class PersonnelServiceImpl implements PersonnelService {
         return result;
     }
 
+    public PersonnelResponse unlock(UUID actor,UUID session,UUID workspace,UUID member,Lifecycle request) {
+        ownAdmin(actor,session,workspace);
+        handover.planWorkspace(actor,session,workspace,true);
+        var result=accounts.unlock(actor,workspace,member,request.version(),request.confirmationReference());
+        permissions.deleteByWorkspaceIdAndAccountId(workspace,member);
+        audit.record(workspace,actor,"ACCOUNT_UNLOCKED",member);
+        return result;
+    }
+    public PersonnelResponse delete(UUID actor,UUID session,UUID workspace,UUID member,Lifecycle request) {
+        ownAdmin(actor,session,workspace);
+        handover.planWorkspace(actor,session,workspace,true);
+        var target=accounts.get(workspace,member);
+        if(target.deletedAt()!=null) {
+            if(target.version()!=request.version()) throw new ResponseStatusException(HttpStatus.CONFLICT,"Account changed; reload");
+            return target;
+        }
+        investigation.requireRoleChangeSafe(workspace,member);
+        var result=accounts.delete(actor,workspace,member,request.version(),request.confirmationReference(),clock.instant());
+        permissions.deleteByWorkspaceIdAndAccountId(workspace,member);
+        audit.record(workspace,actor,"ACCOUNT_DELETED",member);
+        return result;
+    }
+
     public PersonnelResponse setup(
             UUID actor,
             UUID session,

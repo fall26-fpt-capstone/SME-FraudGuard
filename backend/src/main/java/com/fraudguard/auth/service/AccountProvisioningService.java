@@ -33,6 +33,9 @@ public interface AccountProvisioningService {
             boolean lock,
             String reference);
 
+    PersonnelResponse unlock(UUID actor, UUID workspace, UUID account, long version, String reference);
+    PersonnelResponse delete(UUID actor, UUID workspace, UUID account, long version, String reference, java.time.Instant now);
+
     PersonnelResponse updatePermissions(UUID actor, UUID workspace, UUID account, long version);
 
     PersonnelResponse replaceAdministrator(

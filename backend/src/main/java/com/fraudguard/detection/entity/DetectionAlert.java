@@ -53,6 +53,8 @@ public class DetectionAlert {
         createdAt = now;
     }
 
+    public UUID getWorkspaceId() { return workspaceId; }
+
     public UUID getId() {
         return id;
     }
