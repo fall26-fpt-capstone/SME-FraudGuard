@@ -369,3 +369,8 @@ export interface WorkspaceConfigurationDraft {
   readonly definition: WorkspaceRuleConfiguration;
   readonly updatedAt: string;
 }
+
+export interface WorkspaceConfigurationDraftSavePayload {
+  readonly version: number | null;
+  readonly definition: WorkspaceRuleConfiguration;
+}
