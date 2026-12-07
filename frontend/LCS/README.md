@@ -55,6 +55,12 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 8A verification status
+
+Operator CSV/Excel import integration is implemented. Live testing with an authenticated QA Operator and the active enterprise mapping remains pending at the user's request. CSV import, Excel import, retained history/detail after reload, and mixed accepted/duplicate/conflict/invalid outcomes still require backend-connected browser verification before this workflow is considered fully verified.
+
+The focused import tests passed locally (3/3). The implementation handoff reports lint, typecheck, all 288 tests with `--test-concurrency=2`, and production build passing. Default-concurrency runs encountered timeouts in existing Staff tests. Synthetic test results do not establish live import behavior. The sample file must match the activated release's CSV mapping and use fresh QA transaction identifiers.
+
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Development server, port 3000 |

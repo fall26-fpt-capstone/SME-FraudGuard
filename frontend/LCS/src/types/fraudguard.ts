@@ -175,7 +175,8 @@ export type SecondaryView =
   | "projects"
   | "reports"
   | "audit-trail"
-  | "platform-health";
+  | "platform-health"
+  | "data-import";
 
 /* ── Project types ── */
 

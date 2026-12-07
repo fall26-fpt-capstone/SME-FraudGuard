@@ -608,3 +608,37 @@ export interface WorkspacePlanPurchasePageResponse {
   readonly totalElements: number;
   readonly totalPages: number;
 }
+
+export type WorkspaceImportStatus = "PROCESSING" | "COMPLETED" | "FAILED" | string;
+export type WorkspaceImportRowStatus =
+  | "PROCESSED"
+  | "DUPLICATE"
+  | "INVALID"
+  | "CONFLICT"
+  | string;
+
+export interface WorkspaceImportRow {
+  readonly row: number;
+  readonly status: WorkspaceImportRowStatus;
+  readonly transactionId: string | null;
+  readonly error: string | null;
+}
+
+export interface WorkspaceImportResponse {
+  readonly id: string;
+  readonly releaseId: string;
+  readonly status: WorkspaceImportStatus;
+  readonly total: number;
+  readonly accepted: number;
+  readonly duplicates: number;
+  readonly errors: number;
+  readonly rows: readonly WorkspaceImportRow[];
+  readonly createdAt: string;
+  readonly completedAt: string | null;
+}
+
+export interface WorkspaceCsvImportPayload {
+  readonly csv: string;
+  readonly idColumn: string;
+  readonly timeColumn: string;
+}
