@@ -1114,6 +1114,7 @@ export function AuthenticatedWorkspaceContent({
               </div>
               <WorkspaceConfigurationDraftPanel
                 workspaceId={session.account.workspaceId ?? null}
+                viewerRole="SME_ADMIN"
                 onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
                 onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
               />

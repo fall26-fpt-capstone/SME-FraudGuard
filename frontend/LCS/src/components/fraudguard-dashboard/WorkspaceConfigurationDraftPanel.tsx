@@ -7,6 +7,7 @@ import {
   classifyWorkspaceConfigurationDraftNotFound,
   classifyWorkspaceSpecificationNotFound,
   fetchWorkspaceConfigurationDraft,
+  fetchWorkspaceHandoverStatus,
   fetchWorkspaceSpecification,
   isWorkspaceServiceError,
   saveWorkspaceConfigurationDraft,
@@ -23,16 +24,22 @@ import type {
   WorkspaceConfigurationOperator,
   WorkspaceConfigurationRule,
   WorkspaceConfigurationTransform,
+  WorkspaceHandoverStatus,
   WorkspaceRuleConfiguration,
   WorkspaceSpecificationItem,
 } from "@/types/workspace";
 import { WorkspaceConfigurationSampleTestSection } from "./WorkspaceConfigurationSampleTestSection";
 import { WorkspaceConfigurationReleasesSection } from "./WorkspaceConfigurationReleasesSection";
+import {
+  type HandoverViewerRole,
+  WorkspaceHandoverPanel,
+} from "./WorkspaceHandoverPanel";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
   readonly workspaceId: string | null;
   readonly canEdit?: boolean;
+  readonly viewerRole?: HandoverViewerRole;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly embedded?: boolean;
@@ -49,6 +56,10 @@ export interface WorkspaceConfigurationDraftPanelProps {
     workspaceId: string,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceSpecificationItem>;
+  readonly loadHandover?: (
+    workspaceId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceHandoverStatus>;
   readonly onOpenSpecification?: () => void;
 }
 
@@ -417,16 +428,20 @@ function buildDefinitionFromEditor(
 export function WorkspaceConfigurationDraftPanel({
   workspaceId,
   canEdit = false,
+  viewerRole,
   onSessionExpired = () => {},
   onUnauthenticated = () => {},
   embedded = false,
   loadDraft = fetchWorkspaceConfigurationDraft,
   saveDraft = saveWorkspaceConfigurationDraft,
   loadSpecification = fetchWorkspaceSpecification,
+  loadHandover = fetchWorkspaceHandoverStatus,
   onOpenSpecification,
 }: WorkspaceConfigurationDraftPanelProps) {
   const { language } = useLanguage();
   const vi = language === "vi";
+  const resolvedViewerRole: HandoverViewerRole =
+    viewerRole ?? (canEdit ? "IMPLEMENTATION_STAFF" : "PLATFORM_ADMIN");
 
   const [status, setStatus] = useState<DraftPanelStatus>("loading");
   const [specGate, setSpecGate] = useState<SpecGateStatus>("idle");
@@ -434,6 +449,12 @@ export function WorkspaceConfigurationDraftPanel({
   const [errorMessage, setErrorMessage] = useState("");
   const [reloadNonce, setReloadNonce] = useState(0);
   const [testHistoryNonce, setTestHistoryNonce] = useState(0);
+  const [handoverStatus, setHandoverStatus] =
+    useState<WorkspaceHandoverStatus | null>(null);
+  const [handoverLoading, setHandoverLoading] = useState(false);
+  const [handoverError, setHandoverError] = useState("");
+  const [handoverNonce, setHandoverNonce] = useState(0);
+  const [externalReleaseId, setExternalReleaseId] = useState<string | null>(null);
 
   const [editor, setEditor] = useState<EditorDraftState | null>(null);
   const [initialEditorSnapshot, setInitialEditorSnapshot] = useState("");
@@ -446,7 +467,9 @@ export function WorkspaceConfigurationDraftPanel({
 
   const abortRef = useRef<AbortController | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
+  const handoverAbortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
+  const handoverSeqRef = useRef(0);
   const isSavingRef = useRef(false);
   const activeWorkspaceRef = useRef<string | null>(workspaceId);
   activeWorkspaceRef.current = workspaceId;
@@ -466,7 +489,9 @@ export function WorkspaceConfigurationDraftPanel({
   useEffect(() => {
     abortRef.current?.abort();
     saveAbortRef.current?.abort();
+    handoverAbortRef.current?.abort();
     seqRef.current += 1;
+    handoverSeqRef.current += 1;
     isSavingRef.current = false;
     setDraft(null);
     setErrorMessage("");
@@ -480,7 +505,64 @@ export function WorkspaceConfigurationDraftPanel({
     setSaveError("");
     setConflictReloadRequired(false);
     setSaveSuccess("");
+    setHandoverStatus(null);
+    setHandoverLoading(false);
+    setHandoverError("");
+    setExternalReleaseId(null);
   }, [workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    handoverAbortRef.current?.abort();
+    const controller = new AbortController();
+    handoverAbortRef.current = controller;
+    const seq = handoverSeqRef.current + 1;
+    handoverSeqRef.current = seq;
+    const targetWs = workspaceId;
+
+    setHandoverLoading(true);
+    setHandoverError("");
+
+    void loadHandover(targetWs, { signal: controller.signal })
+      .then((loaded) => {
+        if (
+          controller.signal.aborted ||
+          handoverSeqRef.current !== seq ||
+          activeWorkspaceRef.current !== targetWs
+        ) {
+          return;
+        }
+        setHandoverStatus(loaded);
+        setHandoverLoading(false);
+      })
+      .catch((cause) => {
+        if (
+          controller.signal.aborted ||
+          handoverSeqRef.current !== seq ||
+          activeWorkspaceRef.current !== targetWs
+        ) {
+          return;
+        }
+        setHandoverLoading(false);
+        if (handleAuth(cause)) return;
+        if (isWorkspaceServiceError(cause) && cause.status === 404) {
+          setHandoverStatus(null);
+          setHandoverError("");
+          return;
+        }
+        setHandoverError(
+          cause instanceof Error
+            ? cause.message
+            : vi
+              ? "Không thể tải trạng thái bàn giao."
+              : "Could not load handover status.",
+        );
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [workspaceId, handoverNonce, reloadNonce, loadHandover, handleAuth, vi]);
 
   useEffect(() => {
     if (!workspaceId) {
@@ -2002,6 +2084,18 @@ export function WorkspaceConfigurationDraftPanel({
         (status === "ready" || status === "empty") &&
         specGate !== "denied" && (
           <>
+            <WorkspaceHandoverPanel
+              workspaceId={workspaceId}
+              viewerRole={resolvedViewerRole}
+              handoverStatus={handoverStatus}
+              handoverLoading={handoverLoading}
+              handoverError={handoverError}
+              onReloadHandover={() => setHandoverNonce((prev) => prev + 1)}
+              onHandoverUpdated={(updated) => setHandoverStatus(updated)}
+              onOpenRelease={(releaseId) => setExternalReleaseId(releaseId)}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
             <WorkspaceConfigurationSampleTestSection
               workspaceId={workspaceId}
               draftVersion={draft?.version ?? null}
@@ -2019,6 +2113,10 @@ export function WorkspaceConfigurationDraftPanel({
               isEditingDraft={Boolean(editor)}
               canManageReleases={canEdit}
               testHistoryNonce={testHistoryNonce}
+              handoverStatus={handoverStatus}
+              onReadinessRecorded={() => setHandoverNonce((prev) => prev + 1)}
+              externalReleaseId={externalReleaseId}
+              onExternalReleaseHandled={() => setExternalReleaseId(null)}
               onReloadDraft={() => setReloadNonce((prev) => prev + 1)}
               onSessionExpired={onSessionExpired}
               onUnauthenticated={onUnauthenticated}

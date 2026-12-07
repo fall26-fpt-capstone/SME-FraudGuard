@@ -9566,6 +9566,7 @@ export function PlatformWorkspaceListView({
               <WorkspaceConfigurationDraftPanel
                 workspaceId={detailState.detail.id}
                 canEdit={!isAdminViewer}
+                viewerRole={isAdminViewer ? "PLATFORM_ADMIN" : "IMPLEMENTATION_STAFF"}
                 loadSpecification={loadSpecification}
                 onOpenSpecification={handleOpenSpecification}
                 onSessionExpired={onSessionExpired}

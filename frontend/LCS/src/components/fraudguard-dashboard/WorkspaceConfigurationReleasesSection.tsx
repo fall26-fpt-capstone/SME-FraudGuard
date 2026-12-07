@@ -22,6 +22,7 @@ import type {
   WorkspaceConfigurationRelease,
   WorkspaceConfigurationReleasePageResponse,
   WorkspaceConfigurationTestReceipt,
+  WorkspaceHandoverStatus,
   WorkspaceHistoryQuery,
 } from "@/types/workspace";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
@@ -66,6 +67,44 @@ export interface WorkspaceConfigurationReleasesSectionProps {
   ) => Promise<WorkspaceConfigurationRelease>;
   readonly initialReleaseId?: string | null;
   readonly onSelectedReleaseIdChange?: (releaseId: string | null) => void;
+  readonly handoverStatus?: WorkspaceHandoverStatus | null;
+  readonly onReadinessRecorded?: () => void;
+  readonly externalReleaseId?: string | null;
+  readonly onExternalReleaseHandled?: () => void;
+}
+
+function formatMilestone3Status(
+  handoverStatus: WorkspaceHandoverStatus | null | undefined,
+  releaseId: string | null,
+  vi: boolean,
+): string {
+  if (!handoverStatus) {
+    return vi ? "Chưa có trạng thái bàn giao" : "No handover status yet";
+  }
+  if (releaseId !== null && handoverStatus.releaseId !== releaseId) {
+    return vi
+      ? "Không phải bản phát hành bàn giao hiện tại"
+      : "Not the active handover release";
+  }
+  if (handoverStatus.activatedAt) {
+    return vi
+      ? `Đã duyệt bàn giao & đã kích hoạt (${formatDateTime(handoverStatus.activatedAt, vi)})`
+      : `Approved & activated (${formatDateTime(handoverStatus.activatedAt, vi)})`;
+  }
+  if (handoverStatus.approvedAt) {
+    return vi
+      ? `Đã duyệt bàn giao (${formatDateTime(handoverStatus.approvedAt, vi)})`
+      : `Handover approved (${formatDateTime(handoverStatus.approvedAt, vi)})`;
+  }
+  if (handoverStatus.stage === "CHANGES_REQUESTED") {
+    return vi ? "Đã yêu cầu chỉnh sửa" : "Changes requested";
+  }
+  if (handoverStatus.stage === "READY_FOR_REVIEW") {
+    return vi
+      ? "Chờ Platform Admin duyệt bàn giao"
+      : "Pending Platform Admin review";
+  }
+  return vi ? "Chưa duyệt bàn giao" : "Not approved yet";
 }
 
 function formatDateTime(iso: string, vi: boolean): string {
@@ -132,6 +171,10 @@ export function WorkspaceConfigurationReleasesSection({
   recordReadiness = recordWorkspaceConfigurationReleaseReadiness,
   initialReleaseId,
   onSelectedReleaseIdChange,
+  handoverStatus = null,
+  onReadinessRecorded,
+  externalReleaseId,
+  onExternalReleaseHandled,
 }: WorkspaceConfigurationReleasesSectionProps) {
   const { language } = useLanguage();
   const vi = language === "vi";
@@ -190,6 +233,17 @@ export function WorkspaceConfigurationReleasesSection({
   activeWorkspaceRef.current = workspaceId;
   const activeReleaseIdRef = useRef<string | null>(selectedReleaseId);
   activeReleaseIdRef.current = selectedReleaseId;
+
+  useEffect(() => {
+    if (!externalReleaseId) return;
+    setSelectedReleaseId(externalReleaseId);
+    if (onSelectedReleaseIdChange) {
+      onSelectedReleaseIdChange(externalReleaseId);
+    } else {
+      syncReleaseIdInUrl(externalReleaseId);
+    }
+    onExternalReleaseHandled?.();
+  }, [externalReleaseId, onExternalReleaseHandled, onSelectedReleaseIdChange]);
 
   const handleAuth = useCallback(
     (cause: unknown): boolean => {
@@ -749,6 +803,7 @@ export function WorkspaceConfigurationReleasesSection({
           ? "Đã ghi nhận sẵn sàng kỹ thuật cho bản phát hành này."
           : "Technical readiness recorded for this release.",
       );
+      onReadinessRecorded?.();
     } catch (cause) {
       if (
         controller.signal.aborted ||
@@ -950,7 +1005,7 @@ export function WorkspaceConfigurationReleasesSection({
                     {vi ? "3. Duyệt bàn giao" : "3. Handover approval"}
                   </span>
                   <span className={styles.milestoneStatus}>
-                    {vi ? "Bước riêng sau sẵn sàng kỹ thuật" : "Separate handover step"}
+                    {formatMilestone3Status(handoverStatus, null, vi)}
                   </span>
                 </div>
               </div>
@@ -1328,9 +1383,7 @@ export function WorkspaceConfigurationReleasesSection({
                         {vi ? "3. Duyệt bàn giao" : "3. Handover approval"}
                       </span>
                       <span className={styles.milestoneStatus}>
-                        {vi
-                          ? "Chờ duyệt bàn giao riêng (chưa kích hoạt doanh nghiệp)"
-                          : "Pending separate handover approval"}
+                        {formatMilestone3Status(handoverStatus, releaseDetail.id, vi)}
                       </span>
                     </div>
                   </div>
