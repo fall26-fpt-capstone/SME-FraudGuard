@@ -34,6 +34,7 @@ import {
   type HandoverViewerRole,
   WorkspaceHandoverPanel,
 } from "./WorkspaceHandoverPanel";
+import { WorkspaceInitialPlanAndActivationPanel } from "./WorkspaceInitialPlanAndActivationPanel";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
@@ -2093,6 +2094,15 @@ export function WorkspaceConfigurationDraftPanel({
               onReloadHandover={() => setHandoverNonce((prev) => prev + 1)}
               onHandoverUpdated={(updated) => setHandoverStatus(updated)}
               onOpenRelease={(releaseId) => setExternalReleaseId(releaseId)}
+              onSessionExpired={onSessionExpired}
+              onUnauthenticated={onUnauthenticated}
+            />
+            <WorkspaceInitialPlanAndActivationPanel
+              workspaceId={workspaceId}
+              viewerRole={resolvedViewerRole}
+              handoverStatus={handoverStatus}
+              onReloadHandover={() => setHandoverNonce((prev) => prev + 1)}
+              onHandoverUpdated={(updated) => setHandoverStatus(updated)}
               onSessionExpired={onSessionExpired}
               onUnauthenticated={onUnauthenticated}
             />
