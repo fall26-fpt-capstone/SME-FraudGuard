@@ -47,6 +47,9 @@ import type {
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
   WorkspaceHandoverStatus,
+  WorkspaceCsvImportPayload,
+  WorkspaceImportResponse,
+  WorkspaceImportRow,
   WorkspaceInitialPlanAllocatePayload,
   WorkspaceInitialPlanAllocation,
   WorkspacePlanPurchase,
@@ -8693,6 +8696,603 @@ export async function reconcileSubscriptionPurchase(
       502,
       "Invalid subscription purchase reconcile payload.",
     );
+  }
+  return parsed;
+}
+
+export const MAX_IMPORT_CSV_CHARS = 262144;
+export const MAX_IMPORT_COLUMN_NAME_LENGTH = 100;
+export const MAX_IMPORT_EXCEL_BYTES = 1048576;
+
+function parseWorkspaceImportRow(value: unknown): WorkspaceImportRow | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.row !== "number" ||
+    !Number.isSafeInteger(r.row) ||
+    r.row < 1 ||
+    typeof r.status !== "string" ||
+    !r.status.trim() ||
+    (r.transactionId !== null &&
+      (typeof r.transactionId !== "string" || !uuidRegex.test(r.transactionId))) ||
+    (r.error !== null && typeof r.error !== "string")
+  ) {
+    return null;
+  }
+  return {
+    row: r.row,
+    status: r.status,
+    transactionId: r.transactionId,
+    error: r.error,
+  };
+}
+
+function parseWorkspaceImportResponse(value: unknown): WorkspaceImportResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.releaseId !== "string" ||
+    !uuidRegex.test(r.releaseId) ||
+    typeof r.status !== "string" ||
+    !r.status.trim() ||
+    typeof r.total !== "number" ||
+    !Number.isSafeInteger(r.total) ||
+    r.total < 0 ||
+    typeof r.accepted !== "number" ||
+    !Number.isSafeInteger(r.accepted) ||
+    r.accepted < 0 ||
+    typeof r.duplicates !== "number" ||
+    !Number.isSafeInteger(r.duplicates) ||
+    r.duplicates < 0 ||
+    typeof r.errors !== "number" ||
+    !Number.isSafeInteger(r.errors) ||
+    r.errors < 0 ||
+    typeof r.createdAt !== "string" ||
+    (r.completedAt !== null && typeof r.completedAt !== "string")
+  ) {
+    return null;
+  }
+  const rows: WorkspaceImportRow[] = [];
+  if (Array.isArray(r.rows)) {
+    for (const entry of r.rows) {
+      const parsed = parseWorkspaceImportRow(entry);
+      if (!parsed) return null;
+      rows.push(parsed);
+    }
+  } else if (r.rows !== null && r.rows !== undefined) {
+    return null;
+  }
+  return {
+    id: r.id,
+    releaseId: r.releaseId,
+    status: r.status,
+    total: r.total,
+    accepted: r.accepted,
+    duplicates: r.duplicates,
+    errors: r.errors,
+    rows,
+    createdAt: r.createdAt,
+    completedAt: r.completedAt,
+  };
+}
+
+function parseWorkspaceImportList(value: unknown): readonly WorkspaceImportResponse[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceImportResponse[] = [];
+  for (const entry of value) {
+    const parsed = parseWorkspaceImportResponse(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return items;
+}
+
+function parseWorkspaceCsvImportPayload(
+  value: unknown,
+): WorkspaceCsvImportPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.csv !== "string" ||
+    !r.csv.trim() ||
+    r.csv.length > MAX_IMPORT_CSV_CHARS ||
+    typeof r.idColumn !== "string" ||
+    !r.idColumn.trim() ||
+    r.idColumn.length > MAX_IMPORT_COLUMN_NAME_LENGTH ||
+    typeof r.timeColumn !== "string" ||
+    !r.timeColumn.trim() ||
+    r.timeColumn.length > MAX_IMPORT_COLUMN_NAME_LENGTH
+  ) {
+    return null;
+  }
+  return {
+    csv: r.csv,
+    idColumn: r.idColumn.trim(),
+    timeColumn: r.timeColumn.trim(),
+  };
+}
+
+export function validateWorkspaceImportExcelFile(
+  file: Pick<File, "name" | "size">,
+): { readonly ok: true } | { readonly ok: false; readonly reason: "empty" | "too_large" | "invalid_extension" } {
+  const lower = file.name.trim().toLowerCase();
+  if (!lower.endsWith(".xls") && !lower.endsWith(".xlsx")) {
+    return { ok: false, reason: "invalid_extension" };
+  }
+  if (file.size <= 0) {
+    return { ok: false, reason: "empty" };
+  }
+  if (file.size > MAX_IMPORT_EXCEL_BYTES) {
+    return { ok: false, reason: "too_large" };
+  }
+  return { ok: true };
+}
+
+export async function handleWorkspaceImportCsvBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/imports/csv" }),
+    (json) => {
+      const parsed = parseWorkspaceImportResponse(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid import CSV response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceCsvImportPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_IMPORT_CSV_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceImportExcelBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly readFormData: () => Promise<FormData>;
+  },
+): Promise<BridgeResult> {
+  const { method, requestUrl, headers, readFormData } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "POST") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin, secure } = resolveExpectedOrigin(headers, requestUrl);
+  const csrfCheck = verifySameOriginMutation(headers, origin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  let incomingForm: FormData;
+  try {
+    incomingForm = await readFormData();
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid multipart form data.");
+  }
+
+  const fileEntry = incomingForm.get("file");
+  const idColumnRaw = incomingForm.get("idColumn");
+  const timeColumnRaw = incomingForm.get("timeColumn");
+  if (
+    !(fileEntry instanceof Blob) ||
+    typeof idColumnRaw !== "string" ||
+    !idColumnRaw.trim() ||
+    idColumnRaw.trim().length > MAX_IMPORT_COLUMN_NAME_LENGTH ||
+    typeof timeColumnRaw !== "string" ||
+    !timeColumnRaw.trim() ||
+    timeColumnRaw.trim().length > MAX_IMPORT_COLUMN_NAME_LENGTH
+  ) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Provide Excel file, idColumn, and timeColumn.");
+  }
+
+  const fileName =
+    "name" in fileEntry && typeof fileEntry.name === "string" && fileEntry.name.trim()
+      ? fileEntry.name.trim()
+      : "import.xlsx";
+  const fileCheck = validateWorkspaceImportExcelFile({ name: fileName, size: fileEntry.size });
+  if (!fileCheck.ok) {
+    if (fileCheck.reason === "too_large") {
+      return workspaceErrorResult(413, "PAYLOAD_TOO_LARGE", "Excel file exceeds 1 MiB.");
+    }
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Provide a non-empty .xls or .xlsx file.");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  const upstreamForm = new FormData();
+  upstreamForm.append("file", fileEntry, fileName);
+  const params = new URLSearchParams({
+    idColumn: idColumnRaw.trim(),
+    timeColumn: timeColumnRaw.trim(),
+  });
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `/api/v1/imports/excel?${params.toString()}`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: upstreamForm,
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid import Excel response format.");
+  }
+
+  const parsed = parseWorkspaceImportResponse(rawJson);
+  if (!parsed) {
+    return workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid import Excel response format.");
+  }
+
+  return {
+    status: 200,
+    body: parsed as unknown as Record<string, unknown>,
+  };
+}
+
+export type WorkspaceImportListBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly items: readonly WorkspaceImportResponse[];
+      readonly setCookie?: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export async function handleWorkspaceImportListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<WorkspaceImportListBridgeResult> {
+  const { method, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL."),
+    };
+  }
+  const queryCheck = resolveSubscriptionPageQuery(parsedUrl, "/api/v1/imports");
+  if (!queryCheck.ok) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", queryCheck.detail),
+    };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      queryCheck.path,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(
+        upstreamRes.status,
+        parsedUpstream.detail,
+        secure,
+      ),
+    };
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid import history response format."),
+    };
+  }
+
+  const items = parseWorkspaceImportList(rawJson);
+  if (!items) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid import history response format."),
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    items,
+  };
+}
+
+export async function handleWorkspaceImportDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly importId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.importId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_IMPORT_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/imports/${validId}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceImportResponse(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid import detail response format.",
+  );
+}
+
+export async function importWorkspaceCsv(
+  payload: WorkspaceCsvImportPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceImportResponse> {
+  const validated = parseWorkspaceCsvImportPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide valid CSV content (<= 262144 chars) and column names (<= 100 chars).",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson("/api/imports/csv", {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceImportResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import CSV payload.");
+  }
+  return parsed;
+}
+
+export async function importWorkspaceExcel(
+  file: File,
+  idColumn: string,
+  timeColumn: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceImportResponse> {
+  const fileCheck = validateWorkspaceImportExcelFile(file);
+  if (!fileCheck.ok) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      fileCheck.reason === "too_large" ? 413 : 400,
+      fileCheck.reason === "too_large"
+        ? "Excel file exceeds 1 MiB."
+        : "Provide a non-empty .xls or .xlsx file.",
+    );
+  }
+  const trimmedId = idColumn.trim();
+  const trimmedTime = timeColumn.trim();
+  if (
+    !trimmedId ||
+    trimmedId.length > MAX_IMPORT_COLUMN_NAME_LENGTH ||
+    !trimmedTime ||
+    trimmedTime.length > MAX_IMPORT_COLUMN_NAME_LENGTH
+  ) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide identifier and timestamp column names (<= 100 chars).",
+    );
+  }
+
+  const form = new FormData();
+  form.append("file", file, file.name);
+  form.append("idColumn", trimmedId);
+  form.append("timeColumn", trimmedTime);
+
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl("/api/imports/excel", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        "X-FraudGuard-Csrf": "1",
+      },
+      body: form,
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Network request failed.");
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  if (!response.ok) {
+    const errObj =
+      body && typeof body === "object" && !Array.isArray(body)
+        ? (body as Record<string, unknown>)
+        : {};
+    const detail =
+      typeof errObj.detail === "string"
+        ? errObj.detail
+        : typeof errObj.message === "string"
+          ? errObj.message
+          : `Request failed with status ${response.status}`;
+    const code =
+      response.status === 401
+        ? "UNAUTHENTICATED"
+        : response.status === 403
+          ? "FORBIDDEN"
+          : response.status === 404
+            ? "NOT_FOUND"
+            : response.status === 409
+              ? "CONFLICT"
+              : response.status === 413
+                ? "PAYLOAD_TOO_LARGE"
+                : response.status >= 500
+                  ? "BACKEND_UNAVAILABLE"
+                  : "VALIDATION_ERROR";
+    throw new WorkspaceServiceError(code, response.status, detail);
+  }
+
+  const parsed = parseWorkspaceImportResponse(body);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import Excel payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceImports(
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<readonly WorkspaceImportResponse[]> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/imports?page=${page}&size=${size}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceImportList(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import history payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceImportDetail(
+  importId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceImportResponse> {
+  const validId = validateWorkspaceId(importId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_IMPORT_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/imports/${encodeURIComponent(validId)}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceImportResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import detail payload.");
   }
   return parsed;
 }
