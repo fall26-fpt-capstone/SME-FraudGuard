@@ -20,7 +20,11 @@ import type {
   WorkspaceConfigurationLogic,
   WorkspaceConfigurationOperator,
   WorkspaceConfigurationPreviewResponse,
+  WorkspaceConfigurationPublishPayload,
+  WorkspaceConfigurationReadinessPayload,
   WorkspaceConfigurationReceiptPageResponse,
+  WorkspaceConfigurationRelease,
+  WorkspaceConfigurationReleasePageResponse,
   WorkspaceConfigurationRowOutcome,
   WorkspaceConfigurationRule,
   WorkspaceConfigurationRuleResult,
@@ -5876,29 +5880,13 @@ function parseWorkspaceConfigurationRule(
   };
 }
 
-function parseWorkspaceConfigurationDraft(
+function parseWorkspaceRuleConfiguration(
   raw: unknown,
-): WorkspaceConfigurationDraft | null {
+): WorkspaceRuleConfiguration | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
   }
-  const obj = raw as Record<string, unknown>;
-  if (
-    typeof obj.workspaceId !== "string" ||
-    !obj.workspaceId.trim() ||
-    typeof obj.version !== "number" ||
-    !Number.isFinite(obj.version) ||
-    typeof obj.specificationVersion !== "number" ||
-    !Number.isFinite(obj.specificationVersion) ||
-    typeof obj.updatedAt !== "string" ||
-    !obj.updatedAt.trim() ||
-    !obj.definition ||
-    typeof obj.definition !== "object" ||
-    Array.isArray(obj.definition)
-  ) {
-    return null;
-  }
-  const def = obj.definition as Record<string, unknown>;
+  const def = raw as Record<string, unknown>;
   if (
     !Array.isArray(def.fields) ||
     !Array.isArray(def.jsonMapping) ||
@@ -5936,16 +5924,37 @@ function parseWorkspaceConfigurationDraft(
     rules.push(parsed);
   }
 
+  return { fields, jsonMapping, csvMapping, rules };
+}
+
+function parseWorkspaceConfigurationDraft(
+  raw: unknown,
+): WorkspaceConfigurationDraft | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.workspaceId !== "string" ||
+    !obj.workspaceId.trim() ||
+    typeof obj.version !== "number" ||
+    !Number.isFinite(obj.version) ||
+    typeof obj.specificationVersion !== "number" ||
+    !Number.isFinite(obj.specificationVersion) ||
+    typeof obj.updatedAt !== "string" ||
+    !obj.updatedAt.trim()
+  ) {
+    return null;
+  }
+  const definition = parseWorkspaceRuleConfiguration(obj.definition);
+  if (!definition) {
+    return null;
+  }
   return {
     workspaceId: obj.workspaceId,
     version: obj.version,
     specificationVersion: obj.specificationVersion,
-    definition: {
-      fields,
-      jsonMapping,
-      csvMapping,
-      rules,
-    },
+    definition,
     updatedAt: obj.updatedAt,
   };
 }
@@ -6957,6 +6966,464 @@ export async function fetchWorkspaceConfigurationReceipt(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace configuration test receipt payload.",
+    );
+  }
+  return parsed;
+}
+
+export const MAX_CONFIGURATION_REVIEW_NOTE_LENGTH = 2000;
+
+const PUBLISH_ALLOWED_KEYS = new Set([
+  "version",
+  "jsonTestId",
+  "csvTestId",
+  "reviewNote",
+  "approved",
+]);
+const READINESS_ALLOWED_KEYS = new Set([
+  "confirmationReference",
+  "reviewed",
+]);
+
+function parseConfigurationRelease(
+  raw: unknown,
+): WorkspaceConfigurationRelease | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    !obj.id.trim() ||
+    typeof obj.workspaceId !== "string" ||
+    !obj.workspaceId.trim() ||
+    typeof obj.number !== "number" ||
+    !Number.isFinite(obj.number) ||
+    typeof obj.draftVersion !== "number" ||
+    !Number.isFinite(obj.draftVersion) ||
+    typeof obj.specificationVersion !== "number" ||
+    !Number.isFinite(obj.specificationVersion) ||
+    typeof obj.evaluatorVersion !== "string" ||
+    typeof obj.jsonTestId !== "string" ||
+    !obj.jsonTestId.trim() ||
+    typeof obj.csvTestId !== "string" ||
+    !obj.csvTestId.trim() ||
+    typeof obj.reviewNote !== "string" ||
+    typeof obj.publishedBy !== "string" ||
+    !obj.publishedBy.trim() ||
+    typeof obj.publishedAt !== "string" ||
+    !obj.publishedAt.trim()
+  ) {
+    return null;
+  }
+  const definition = parseWorkspaceRuleConfiguration(obj.definition);
+  if (!definition) return null;
+
+  if (
+    obj.readinessBy !== undefined &&
+    obj.readinessBy !== null &&
+    typeof obj.readinessBy !== "string"
+  ) {
+    return null;
+  }
+  if (
+    obj.readinessAt !== undefined &&
+    obj.readinessAt !== null &&
+    typeof obj.readinessAt !== "string"
+  ) {
+    return null;
+  }
+  if (
+    obj.confirmationReference !== undefined &&
+    obj.confirmationReference !== null &&
+    typeof obj.confirmationReference !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    id: obj.id,
+    workspaceId: obj.workspaceId,
+    number: obj.number,
+    draftVersion: obj.draftVersion,
+    specificationVersion: obj.specificationVersion,
+    evaluatorVersion: obj.evaluatorVersion,
+    definition,
+    jsonTestId: obj.jsonTestId,
+    csvTestId: obj.csvTestId,
+    reviewNote: obj.reviewNote,
+    publishedBy: obj.publishedBy,
+    publishedAt: obj.publishedAt,
+    readinessBy: typeof obj.readinessBy === "string" ? obj.readinessBy : null,
+    readinessAt: typeof obj.readinessAt === "string" ? obj.readinessAt : null,
+    confirmationReference:
+      typeof obj.confirmationReference === "string"
+        ? obj.confirmationReference
+        : null,
+  };
+}
+
+function parseConfigurationReleasePageResponse(
+  raw: unknown,
+): WorkspaceConfigurationReleasePageResponse | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    !Array.isArray(obj.items) ||
+    typeof obj.page !== "number" ||
+    typeof obj.size !== "number" ||
+    typeof obj.totalElements !== "number" ||
+    typeof obj.totalPages !== "number"
+  ) {
+    return null;
+  }
+  const items: WorkspaceConfigurationRelease[] = [];
+  for (const entry of obj.items) {
+    const parsed = parseConfigurationRelease(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: obj.page,
+    size: obj.size,
+    totalElements: obj.totalElements,
+    totalPages: obj.totalPages,
+  };
+}
+
+function parseConfigurationPublishPayload(
+  raw: unknown,
+): WorkspaceConfigurationPublishPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!PUBLISH_ALLOWED_KEYS.has(key)) return null;
+  }
+  if (
+    typeof obj.version !== "number" ||
+    !Number.isInteger(obj.version) ||
+    obj.version < 0 ||
+    typeof obj.jsonTestId !== "string" ||
+    !validateWorkspaceId(obj.jsonTestId) ||
+    typeof obj.csvTestId !== "string" ||
+    !validateWorkspaceId(obj.csvTestId) ||
+    typeof obj.reviewNote !== "string" ||
+    !obj.reviewNote.trim() ||
+    obj.reviewNote.trim().length > MAX_CONFIGURATION_REVIEW_NOTE_LENGTH ||
+    obj.approved !== true
+  ) {
+    return null;
+  }
+  return {
+    version: obj.version,
+    jsonTestId: obj.jsonTestId.trim(),
+    csvTestId: obj.csvTestId.trim(),
+    reviewNote: obj.reviewNote.trim(),
+    approved: true,
+  };
+}
+
+function parseConfigurationReadinessPayload(
+  raw: unknown,
+): WorkspaceConfigurationReadinessPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!READINESS_ALLOWED_KEYS.has(key)) return null;
+  }
+  if (
+    typeof obj.confirmationReference !== "string" ||
+    !obj.confirmationReference.trim() ||
+    obj.confirmationReference.trim().length > MAX_CONFIGURATION_REVIEW_NOTE_LENGTH ||
+    obj.reviewed !== true
+  ) {
+    return null;
+  }
+  return {
+    confirmationReference: obj.confirmationReference.trim(),
+    reviewed: true,
+  };
+}
+
+export async function handleWorkspaceConfigurationReleasesListBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (parsedUrl) => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      const validated = validateWorkspaceHistoryQuery({
+        page: parsedUrl.searchParams.get("page"),
+        size: parsedUrl.searchParams.get("size"),
+      });
+      if (!validated.ok) {
+        return { ok: false, detail: validated.detail };
+      }
+      const params = new URLSearchParams({
+        page: String(validated.query.page),
+        size: String(validated.query.size),
+      });
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/releases?${params.toString()}`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationReleasePageResponse(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration releases response format.",
+  );
+}
+
+export async function handleWorkspaceConfigurationPublishBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/releases`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationRelease(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration release response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseConfigurationPublishPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_PUBLISH_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceConfigurationReleaseDetailBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions & { readonly releaseId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWorkspaceId = validateWorkspaceId(options.workspaceId);
+      const validReleaseId = validateWorkspaceId(options.releaseId);
+      if (!validWorkspaceId || !validReleaseId) {
+        return { ok: false, detail: "INVALID_RELEASE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/configuration/releases/${encodeURIComponent(validReleaseId)}`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationRelease(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration release response format.",
+  );
+}
+
+export async function handleWorkspaceConfigurationReleaseReadinessBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions & { readonly releaseId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWorkspaceId = validateWorkspaceId(options.workspaceId);
+      const validReleaseId = validateWorkspaceId(options.releaseId);
+      if (!validWorkspaceId || !validReleaseId) {
+        return { ok: false, detail: "INVALID_RELEASE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/configuration/releases/${encodeURIComponent(validReleaseId)}/readiness`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationRelease(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration release readiness response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseConfigurationReadinessPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_READINESS_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function fetchWorkspaceConfigurationReleases(
+  workspaceId: string,
+  query: WorkspaceHistoryQuery = {},
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationReleasePageResponse> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = validateWorkspaceHistoryQuery({
+    page: query.page,
+    size: query.size,
+  });
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.detail);
+  }
+  const params = new URLSearchParams({
+    page: String(validated.query.page),
+    size: String(validated.query.size),
+  });
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/releases?${params.toString()}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationReleasePageResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration releases payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function publishWorkspaceConfigurationRelease(
+  workspaceId: string,
+  payload: WorkspaceConfigurationPublishPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationRelease> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = parseConfigurationPublishPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide valid draft version, passing JSON/CSV test IDs, review note, and explicit approval.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/releases`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationRelease(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration release payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceConfigurationReleaseDetail(
+  workspaceId: string,
+  releaseId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationRelease> {
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  const validReleaseId = validateWorkspaceId(releaseId);
+  if (!validWorkspaceId || !validReleaseId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_RELEASE_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWorkspaceId)}/configuration/releases/${encodeURIComponent(validReleaseId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationRelease(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration release payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function recordWorkspaceConfigurationReleaseReadiness(
+  workspaceId: string,
+  releaseId: string,
+  payload: WorkspaceConfigurationReadinessPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationRelease> {
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  const validReleaseId = validateWorkspaceId(releaseId);
+  if (!validWorkspaceId || !validReleaseId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_RELEASE_ID");
+  }
+  const validated = parseConfigurationReadinessPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Provide a confirmation reference (1-2000 characters) and explicit readiness review.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWorkspaceId)}/configuration/releases/${encodeURIComponent(validReleaseId)}/readiness`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationRelease(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration release readiness payload.",
     );
   }
   return parsed;

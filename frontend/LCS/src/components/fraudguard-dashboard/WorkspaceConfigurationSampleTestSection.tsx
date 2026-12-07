@@ -55,6 +55,7 @@ export interface WorkspaceConfigurationSampleTestSectionProps {
   ) => Promise<WorkspaceConfigurationTestReceipt>;
   readonly initialTestId?: string | null;
   readonly onSelectedTestIdChange?: (testId: string | null) => void;
+  readonly onTestCompleted?: () => void;
 }
 
 function formatDateTime(iso: string, vi: boolean): string {
@@ -125,6 +126,7 @@ export function WorkspaceConfigurationSampleTestSection({
   loadReceipt = fetchWorkspaceConfigurationReceipt,
   initialTestId,
   onSelectedTestIdChange,
+  onTestCompleted,
 }: WorkspaceConfigurationSampleTestSectionProps) {
   const { language } = useLanguage();
   const vi = language === "vi";
@@ -403,6 +405,7 @@ export function WorkspaceConfigurationSampleTestSection({
         }
         setTestResult(res);
         setPreviewResult(null);
+        onTestCompleted?.();
         if (historyPage !== 0) {
           setHistoryPage(0);
         } else {
