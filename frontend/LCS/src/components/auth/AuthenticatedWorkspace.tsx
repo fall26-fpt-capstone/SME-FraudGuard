@@ -1099,6 +1099,7 @@ export function AuthenticatedWorkspaceContent({
             />
           ) : session.account.role === "SME_ADMIN" && activeNavItem === "members" ? (
             <EnterpriseMembersView
+              workspaceId={session.account.workspaceId ?? null}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />

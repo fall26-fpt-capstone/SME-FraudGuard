@@ -534,15 +534,16 @@ test('rule set UI creates, tests, reviews, publishes and activates a version', (
  const component = load('src/components/fraudguard-dashboard/RuleSetsView.tsx', {
   './ReadableConditions': load('src/components/fraudguard-dashboard/ReadableConditions.tsx', { './SecurityDashboard.module.css': { default: {} } }),
   react, './EnterpriseRulesView': { EnterpriseRulesView: () => null }, '@/utils/enterprise': enterpriseData, '@/data/fraudguard-roles': roleData, '@/utils/rule-set': ruleSet, '@/utils/rule-set-lifecycle': managed, './RuleSetTestingView': { RuleSetTestingView: Tester }, '@/utils/rule-lifecycle': lifecycle,
-  '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) }, './SecurityDashboard.module.css': { default: {} }
+  '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) }, './SecurityDashboard.module.css': { default: {} },
+  './DetailAction': { DetailAction: (p) => require('react').createElement('button', { type: 'button', onClick: p.onClick }, 'Chi tiết') }
  }).RuleSetsView;
  const s = draftSet();
  const props = { sets: [s], rules: s.draft.rules, projects: [{ id: 'p1', name: 'Wallet' }], enterprises: [{ id: 'e1', name: 'Enterprise', projectIds: ['p1'], deploymentStaffId: 'staff' }], currentUser: { id: 'staff', role: 'Implementation Staff' }, onAssign() {}, reviewer: 'Admin', onOpenLibrary() {}, onChange(next) { props.sets = next; } };
  function render() { cursor = 0; tree = component(props); }
  function nodes() { const out = []; function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { out.push(n); walk(n.props.children); } } walk(tree); return out; }
- function button(text) { return nodes().find(n => n.type === 'button' && (Array.isArray(n.props.children) ? n.props.children.filter(child => typeof child === 'string').join('') : n.props.children) === text); }
+ function button(text) { return nodes().find(n => (n.type === 'button' && (Array.isArray(n.props.children) ? n.props.children.filter(child => typeof child === 'string').join('') : n.props.children) === text) || (text === 'Chi tiết' && typeof n.type === 'function' && n.type.name === 'DetailAction')); }
  function click(text) { const b = button(text); assert.ok(b, text); assert.ok(!b.props.disabled, text); b.props.onClick(); render(); }
- render(); click('Xem chi tiết');
+ render(); click('Chi tiết');
  assert.equal(button('Phát hành phiên bản tập rule').props.disabled, true);
  nodes().find(n => n.type === Tester).props.onTestCompleted([labeledSample]); render();
  assert.equal(button('Phát hành phiên bản tập rule').props.disabled, true);
