@@ -566,3 +566,45 @@ export interface WorkspaceSubscriptionCurrent {
   readonly gatewayAvailable: boolean;
   readonly initialAllocation: WorkspaceInitialPlanAllocation | null;
 }
+
+export type WorkspacePlanPurchaseStatus =
+  | "PENDING"
+  | "PAID"
+  | "FAILED"
+  | "CANCELLED"
+  | string;
+
+export interface WorkspacePlanPurchaseCreatePayload {
+  readonly requestId: string;
+  readonly offerId: string;
+  readonly offerVersion: number;
+  readonly period: WorkspaceBillingPeriod;
+}
+
+export interface WorkspacePlanPurchase {
+  readonly id: string;
+  readonly requestId: string;
+  readonly offerId: string;
+  readonly offerName: string;
+  readonly offerVersion: number;
+  readonly period: WorkspaceBillingPeriod;
+  readonly amount: number;
+  readonly currency: string;
+  readonly taxTreatment: string;
+  readonly status: WorkspacePlanPurchaseStatus;
+  readonly createdAt: string;
+  readonly checkoutExpiresAt: string;
+  readonly checkoutUrl: string;
+  readonly providerTransactionNo: string | null;
+  readonly paidAt: string | null;
+  readonly appliedFrom: string | null;
+  readonly appliedUntil: string | null;
+}
+
+export interface WorkspacePlanPurchasePageResponse {
+  readonly items: readonly WorkspacePlanPurchase[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}

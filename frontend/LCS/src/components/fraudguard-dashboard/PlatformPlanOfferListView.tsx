@@ -9,6 +9,7 @@ import { WorkspaceServiceError } from "@/services/workspaces";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
 import styles from "./SecurityDashboard.module.css";
+import modalStyles from "./PlatformPlanOfferModal.module.css";
 
 interface Props {
   readonly onSessionExpired: () => void;
@@ -36,6 +37,12 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
   const [detailError, setDetailError] = useState("");
   const [mode, setMode] = useState<"detail" | "create" | "edit" | "history">("detail");
   const [draft, setDraft] = useState(emptyOffer);
+  const [monthlyPriceText, setMonthlyPriceText] = useState("0");
+  const [annualPriceText, setAnnualPriceText] = useState("0");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<
+    "name" | "description" | "monthlyPrice" | "annualPrice" | "currency" | "taxTreatment",
+    string
+  >>>({});
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<PlanOfferHistoryPage | null>(null);
   const [historyPage, setHistoryPage] = useState(0);
@@ -98,6 +105,9 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
 
   const openCreate = () => {
     setDraft({ ...emptyOffer });
+    setMonthlyPriceText("0");
+    setAnnualPriceText("0");
+    setFieldErrors({});
     setDetail(null);
     setDetailError("");
     setMode("create");
@@ -106,9 +116,15 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
 
   const openEdit = () => {
     if (!detail) return;
+    const m = detail.monthlyPrice ?? 0;
+    const a = detail.annualPrice ?? 0;
     setDraft({ name: detail.name, description: detail.description ?? "", planType: detail.planType,
-      monthlyPrice: detail.monthlyPrice ?? 0, annualPrice: detail.annualPrice ?? 0,
+      monthlyPrice: m, annualPrice: a,
       currency: detail.currency ?? "VND", taxTreatment: detail.taxTreatment ?? "", available: detail.available });
+    setMonthlyPriceText(String(m));
+    setAnnualPriceText(String(a));
+    setFieldErrors({});
+    setDetailError("");
     setMode("edit");
   };
 
@@ -163,25 +179,59 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     const normalizedDescription = draft.description.trim();
     const normalizedCurrency = draft.currency.trim().toUpperCase();
     const normalizedTax = draft.taxTreatment.trim();
-    const monthlyPrice = draft.planType === "FREE" ? 0 : draft.monthlyPrice;
-    const annualPrice = draft.planType === "FREE" ? 0 : draft.annualPrice;
+    const parsedMonthly =
+      draft.planType === "FREE"
+        ? 0
+        : monthlyPriceText.trim() === ""
+          ? Number.NaN
+          : Number(monthlyPriceText.trim());
+    const parsedAnnual =
+      draft.planType === "FREE"
+        ? 0
+        : annualPriceText.trim() === ""
+          ? Number.NaN
+          : Number(annualPriceText.trim());
 
-    if (
-      !normalizedName ||
-      normalizedName.length > 120 ||
-      !normalizedDescription ||
-      normalizedDescription.length > 2000 ||
-      !/^[A-Z]{3}$/.test(normalizedCurrency) ||
-      !normalizedTax ||
-      normalizedTax.length > 500 ||
-      !Number.isFinite(monthlyPrice) ||
-      monthlyPrice < 0 ||
-      !Number.isFinite(annualPrice) ||
-      annualPrice < 0
-    ) {
+    const nextFieldErrors: typeof fieldErrors = {};
+    if (!normalizedName || normalizedName.length > 120) {
+      nextFieldErrors.name = vi
+        ? "Tên gói bắt buộc (tối đa 120 ký tự)."
+        : "Offer name is required (max 120 characters).";
+    }
+    if (!normalizedDescription || normalizedDescription.length > 2000) {
+      nextFieldErrors.description = vi
+        ? "Mô tả bắt buộc (tối đa 2000 ký tự)."
+        : "Description is required (max 2000 characters).";
+    }
+    if (!/^[A-Z]{3}$/.test(normalizedCurrency)) {
+      nextFieldErrors.currency = vi
+        ? "Mã tiền tệ phải gồm 3 chữ cái in hoa (ví dụ: VND)."
+        : "Currency must be 3 uppercase letters (e.g. VND).";
+    }
+    if (!normalizedTax || normalizedTax.length > 500) {
+      nextFieldErrors.taxTreatment = vi
+        ? "Thông tin thuế bắt buộc (tối đa 500 ký tự)."
+        : "Tax treatment is required (max 500 characters).";
+    }
+    if (!Number.isFinite(parsedMonthly) || parsedMonthly < 0) {
+      nextFieldErrors.monthlyPrice = vi
+        ? "Giá tháng phải là số >= 0."
+        : "Monthly price must be >= 0.";
+    }
+    if (!Number.isFinite(parsedAnnual) || parsedAnnual < 0) {
+      nextFieldErrors.annualPrice = vi
+        ? "Giá năm phải là số >= 0."
+        : "Annual price must be >= 0.";
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
       setDetailError(vi ? "Vui lòng kiểm tra lại các trường thông tin gói dịch vụ." : "Please check the plan offer fields and try again.");
       return;
     }
+    setFieldErrors({});
+    const monthlyPrice = parsedMonthly;
+    const annualPrice = parsedAnnual;
 
     const metadata: PlanOfferInput = {
       name: normalizedName,
@@ -339,21 +389,72 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
       </>}
     </section>
     {detailOpen && <div className={styles.builderOverlay} onClick={(event) => { if (event.target === event.currentTarget) closeDetail(); }}>
-      <div ref={detailDialogRef} className={styles.builderModal} role="dialog" aria-modal="true" aria-labelledby="plan-offer-detail-title" tabIndex={-1}>
-        <div className={styles.builderHeader}><h2 id="plan-offer-detail-title" className={styles.builderTitle}>{mode === "create" ? (vi ? "Tạo gói dịch vụ" : "Create offer") : mode === "edit" ? (vi ? "Sửa gói dịch vụ" : "Edit offer") : mode === "history" ? (vi ? "Lịch sử gói" : "Offer history") : (vi ? "Chi tiết gói dịch vụ" : "Plan offer details")}</h2></div>
-        <div className={styles.builderBody}>
+      <div ref={detailDialogRef} className={modalStyles.dialog} role="dialog" aria-modal="true" aria-labelledby="plan-offer-detail-title" tabIndex={-1}>
+        <div className={modalStyles.header}>
+          <h2 id="plan-offer-detail-title" className={modalStyles.title}>{mode === "create" ? (vi ? "Tạo gói dịch vụ" : "Create offer") : mode === "edit" ? (vi ? "Sửa gói dịch vụ" : "Edit offer") : mode === "history" ? (vi ? "Lịch sử gói" : "Offer history") : (vi ? "Chi tiết gói dịch vụ" : "Plan offer details")}</h2>
+          <button type="button" className={styles.btnSecondary} onClick={closeDetail}>{vi ? "Đóng" : "Close"}</button>
+        </div>
+        <div className={modalStyles.body}>
           {detailLoading && <p role="status">{vi ? "Đang tải chi tiết…" : "Loading details…"}</p>}
           {detailError && <p role="alert" className={styles.workflowError}>{detailError} {(mode === "history" || (mode === "detail" && !detail)) && <button type="button" onClick={() => void (mode === "history" ? openHistory(historyPage) : openDetail(detailId))}>{vi ? "Thử lại" : "Retry"}</button>}</p>}
-          {(mode === "create" || mode === "edit") && <form className={styles.setupForm} onSubmit={(event) => void saveOffer(event)}>
-            <label>{vi ? "Tên gói" : "Offer name"}<input className={styles.control} required maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
-            <label>{vi ? "Mô tả" : "Description"}<textarea className={styles.control} required maxLength={2000} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
-            <label>{vi ? "Loại gói" : "Plan type"}<select className={styles.control} value={draft.planType} onChange={(event) => setDraft({ ...draft, planType: event.target.value as PlanOfferInput["planType"], monthlyPrice: event.target.value === "FREE" ? 0 : draft.monthlyPrice, annualPrice: event.target.value === "FREE" ? 0 : draft.annualPrice })}><option value="FREE">Free</option><option value="SUBSCRIPTION">Subscription</option></select></label>
-            <label>{vi ? "Giá tháng" : "Monthly price"}<input className={styles.control} type="number" min="0" step="0.0001" required disabled={draft.planType === "FREE"} value={draft.monthlyPrice} onChange={(event) => setDraft({ ...draft, monthlyPrice: Number(event.target.value) })} /></label>
-            <label>{vi ? "Giá năm" : "Annual price"}<input className={styles.control} type="number" min="0" step="0.0001" required disabled={draft.planType === "FREE"} value={draft.annualPrice} onChange={(event) => setDraft({ ...draft, annualPrice: Number(event.target.value) })} /></label>
-            <label>{vi ? "Tiền tệ" : "Currency"}<input className={styles.control} required pattern="[A-Z]{3}" maxLength={3} value={draft.currency} onChange={(event) => setDraft({ ...draft, currency: event.target.value.toUpperCase() })} /></label>
-            <label>{vi ? "Thông tin thuế" : "Tax treatment"}<textarea className={styles.control} required maxLength={500} value={draft.taxTreatment} onChange={(event) => setDraft({ ...draft, taxTreatment: event.target.value })} /></label>
-            {mode === "create" && <label><input type="checkbox" checked={draft.available} onChange={(event) => setDraft({ ...draft, available: event.target.checked })} /> {vi ? "Đang cung cấp" : "Available"}</label>}
-            <div className={styles.setupFooter}><button type="submit" className={styles.btnPrimary} disabled={saving}>{saving ? (vi ? "Đang lưu…" : "Saving…") : mode === "create" ? (vi ? "Tạo gói" : "Create offer") : (vi ? "Lưu thay đổi" : "Save changes")}</button><button type="button" className={styles.btnSecondary} onClick={() => mode === "edit" ? setMode("detail") : closeDetail()}>{vi ? "Hủy" : "Cancel"}</button></div>
+          {(mode === "create" || mode === "edit") && <form id="plan-offer-editor-form" className={modalStyles.form} noValidate onSubmit={(event) => void saveOffer(event)}>
+            <div className={modalStyles.field}>
+              <label className={modalStyles.label} htmlFor="plan-offer-name">{vi ? "Tên gói" : "Offer name"}</label>
+              <input id="plan-offer-name" className={modalStyles.input} required maxLength={120} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+              {fieldErrors.name && <p className={modalStyles.fieldError} role="alert">{fieldErrors.name}</p>}
+            </div>
+            <div className={modalStyles.field}>
+              <label className={modalStyles.label} htmlFor="plan-offer-desc">{vi ? "Mô tả" : "Description"}</label>
+              <textarea id="plan-offer-desc" className={modalStyles.textarea} required maxLength={2000} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
+              {fieldErrors.description && <p className={modalStyles.fieldError} role="alert">{fieldErrors.description}</p>}
+            </div>
+            <div className={modalStyles.twoCol}>
+              <div className={modalStyles.field}>
+                <label className={modalStyles.label} htmlFor="plan-offer-type">{vi ? "Loại gói" : "Plan type"}</label>
+                <select id="plan-offer-type" className={modalStyles.select} value={draft.planType} onChange={(event) => {
+                  const nextType = event.target.value as PlanOfferInput["planType"];
+                  if (nextType === "FREE") {
+                    setMonthlyPriceText("0");
+                    setAnnualPriceText("0");
+                  }
+                  setDraft({ ...draft, planType: nextType, monthlyPrice: nextType === "FREE" ? 0 : draft.monthlyPrice, annualPrice: nextType === "FREE" ? 0 : draft.annualPrice });
+                }}><option value="FREE">Free</option><option value="SUBSCRIPTION">Subscription</option></select>
+              </div>
+              <div className={modalStyles.field}>
+                <label className={modalStyles.label} htmlFor="plan-offer-currency">{vi ? "Tiền tệ" : "Currency"}</label>
+                <input id="plan-offer-currency" className={modalStyles.input} required pattern="[A-Z]{3}" maxLength={3} value={draft.currency} onChange={(event) => setDraft({ ...draft, currency: event.target.value.toUpperCase() })} />
+                {fieldErrors.currency && <p className={modalStyles.fieldError} role="alert">{fieldErrors.currency}</p>}
+              </div>
+            </div>
+            <div className={modalStyles.twoCol}>
+              <div className={modalStyles.field}>
+                <label className={modalStyles.label} htmlFor="plan-offer-monthly">{vi ? "Giá tháng" : "Monthly price"}</label>
+                <input id="plan-offer-monthly" className={modalStyles.input} type="number" min="0" step="any" required disabled={draft.planType === "FREE"} value={monthlyPriceText} onChange={(event) => {
+                  setMonthlyPriceText(event.target.value);
+                  setDraft({ ...draft, monthlyPrice: Number(event.target.value) });
+                }} />
+                {fieldErrors.monthlyPrice && <p className={modalStyles.fieldError} role="alert">{fieldErrors.monthlyPrice}</p>}
+              </div>
+              <div className={modalStyles.field}>
+                <label className={modalStyles.label} htmlFor="plan-offer-annual">{vi ? "Giá năm" : "Annual price"}</label>
+                <input id="plan-offer-annual" className={modalStyles.input} type="number" min="0" step="any" required disabled={draft.planType === "FREE"} value={annualPriceText} onChange={(event) => {
+                  setAnnualPriceText(event.target.value);
+                  setDraft({ ...draft, annualPrice: Number(event.target.value) });
+                }} />
+                {fieldErrors.annualPrice && <p className={modalStyles.fieldError} role="alert">{fieldErrors.annualPrice}</p>}
+              </div>
+            </div>
+            <div className={modalStyles.field}>
+              <label className={modalStyles.label} htmlFor="plan-offer-tax">{vi ? "Thông tin thuế" : "Tax treatment"}</label>
+              <textarea id="plan-offer-tax" className={modalStyles.textarea} required maxLength={500} value={draft.taxTreatment} onChange={(event) => setDraft({ ...draft, taxTreatment: event.target.value })} />
+              {fieldErrors.taxTreatment && <p className={modalStyles.fieldError} role="alert">{fieldErrors.taxTreatment}</p>}
+            </div>
+            {mode === "create" && (
+              <label className={modalStyles.checkboxRow} htmlFor="plan-offer-available">
+                <input id="plan-offer-available" className={modalStyles.checkboxInput} type="checkbox" checked={draft.available} onChange={(event) => setDraft({ ...draft, available: event.target.checked })} />
+                <span>{vi ? "Đang cung cấp" : "Available"}</span>
+              </label>
+            )}
           </form>}
           {mode === "history" && history && <><div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{vi ? "Thời gian" : "Time"}</th><th>{vi ? "Sự kiện" : "Event"}</th><th>{vi ? "Tên gói" : "Offer name"}</th><th>{vi ? "Phiên bản" : "Version"}</th></tr></thead><tbody>{history.items.map((entry) => <tr key={`${entry.offer.version}-${entry.changedAt}`}><td>{new Date(entry.changedAt).toLocaleString(vi ? "vi-VN" : "en-US")}</td><td>{entry.action}</td><td>{entry.offer.name}</td><td>{entry.offer.version}</td></tr>)}</tbody></table></div>{history.items.length === 0 && <p>{vi ? "Chưa có lịch sử." : "No history yet."}</p>}<div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} disabled={historyPage === 0} onClick={() => void openHistory(historyPage - 1)}>{vi ? "Trước" : "Previous"}</button><button type="button" className={styles.btnSecondary} disabled={historyPage + 1 >= history.totalPages} onClick={() => void openHistory(historyPage + 1)}>{vi ? "Sau" : "Next"}</button><button type="button" className={styles.btnSecondary} onClick={() => setMode("detail")}>{vi ? "Quay lại" : "Back"}</button></div></>}
           {mode === "detail" && detail && <><dl className={styles.specificationReadOnly}>
@@ -365,9 +466,21 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
             <div><dt>{vi ? "Thông tin thuế" : "Tax treatment"}</dt><dd>{detail.taxTreatment ?? (vi ? "Chưa có" : "Not provided")}</dd></div>
             <div><dt>{vi ? "Tình trạng cung cấp" : "Availability"}</dt><dd>{detail.available ? (vi ? "Đang cung cấp" : "Available") : (vi ? "Ngừng cung cấp" : "Unavailable")}</dd></div>
             <div><dt>{vi ? "Phiên bản" : "Version"}</dt><dd>{detail.version}</dd></div>
-          </dl><div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} onClick={openEdit}>{vi ? "Chỉnh sửa" : "Edit"}</button>{detail.available && <button type="button" className={styles.btnSecondary} disabled={saving} onClick={requestRetireOffer}>{vi ? "Ngừng cung cấp" : "Stop offering"}</button>}<button type="button" className={styles.btnSecondary} onClick={() => void openHistory()}>{vi ? "Lịch sử" : "History"}</button></div></>}
-          <div className={styles.setupFooter}><button type="button" className={styles.btnSecondary} onClick={closeDetail}>{vi ? "Đóng" : "Close"}</button></div>
+          </dl></>}
         </div>
+        {(mode === "create" || mode === "edit") && (
+          <div className={modalStyles.footer}>
+            <button type="button" className={styles.btnSecondary} onClick={() => mode === "edit" ? setMode("detail") : closeDetail()}>{vi ? "Hủy" : "Cancel"}</button>
+            <button type="submit" form="plan-offer-editor-form" className={styles.btnPrimary} disabled={saving}>{saving ? (vi ? "Đang lưu…" : "Saving…") : mode === "create" ? (vi ? "Tạo gói" : "Create offer") : (vi ? "Lưu thay đổi" : "Save changes")}</button>
+          </div>
+        )}
+        {mode === "detail" && detail && (
+          <div className={modalStyles.footer}>
+            <button type="button" className={styles.btnSecondary} onClick={openEdit}>{vi ? "Chỉnh sửa" : "Edit"}</button>
+            {detail.available && <button type="button" className={styles.btnSecondary} disabled={saving} onClick={requestRetireOffer}>{vi ? "Ngừng cung cấp" : "Stop offering"}</button>}
+            <button type="button" className={styles.btnSecondary} onClick={() => void openHistory()}>{vi ? "Lịch sử" : "History"}</button>
+          </div>
+        )}
       </div>
     </div>}
     {pendingEditConfirm && (
