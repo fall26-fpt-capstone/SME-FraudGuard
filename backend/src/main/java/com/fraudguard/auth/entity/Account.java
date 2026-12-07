@@ -29,6 +29,18 @@ public class Account {
     private boolean mustChangePassword;
     @Version private Long version;
     private long accessRevision;
+    private long credentialRevision;
+    private Instant deletedAt;
+    public long getAccessRevision() { return accessRevision; }
+    public long getCredentialRevision() { return credentialRevision; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void unlockAccess() {
+        if (deletedAt != null) throw new IllegalStateException("Deleted accounts cannot be unlocked");
+        enabled = true; accessRevision++;
+        if (setupPending) { setupTokenHash=null; setupExpiresAt=null; deliveryStatus="PENDING"; }
+    }
+    public void softDelete(Instant now) { lockAccess(); deletedAt=now; }
+
     @Column(length=254) private String contactEmail;
     private boolean setupPending;
     @Column(length=64) private String setupTokenHash;
@@ -71,6 +83,7 @@ public class Account {
 
     public void changePassword(String hash) {
         passwordHash = hash;
+        credentialRevision++;
         mustChangePassword = false;
     }
     public void provision(String name,String email) { changeDisplayName(name);contactEmail=email;setupPending=true;queueSetup(); }

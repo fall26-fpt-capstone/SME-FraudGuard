@@ -84,7 +84,8 @@ public class AuthSecurityConfig {
                 .logout(l -> l.disable())
                 .authorizeHttpRequests(a -> {
                     a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll();
-                    a.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/setup").permitAll();
+                    a.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/setup",
+                            "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password").permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/consultation-requests").permitAll();
                     a.requestMatchers(HttpMethod.POST, "/api/v1/ingestion/transactions", "/api/v1/ingestion/webhooks",
                             "/api/v1/ingestion/woocommerce/*").permitAll();

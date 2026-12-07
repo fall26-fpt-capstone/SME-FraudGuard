@@ -14,8 +14,8 @@ import com.fraudguard.detection.dto.request.AlertReviewRequest;
 import com.fraudguard.detection.dto.response.DetectionResponses.*;
 import com.fraudguard.detection.entity.*;
 import com.fraudguard.detection.repository.*;
-import com.fraudguard.detection.service.DetectionService;
 import com.fraudguard.detection.service.AiConnectionService;
+import com.fraudguard.detection.service.DetectionService;
 import com.fraudguard.integration.ai.service.AiClassifier;
 import com.fraudguard.notification.service.NotificationService;
 import com.fraudguard.subscription.dto.response.PlanType;
@@ -55,6 +55,7 @@ public class DetectionServiceImpl implements DetectionService {
     private final AuthService auth;
     private final SubscriptionService subscriptions;
     private final ConfigurationEvaluator evaluator;
+    private final com.fraudguard.configuration.service.ConfigurationService configuration;
     private final AiClassifier ai;
     private final AiConnectionService aiConnection;
     private final DetectionAttemptRepository attempts;
@@ -70,6 +71,7 @@ public class DetectionServiceImpl implements DetectionService {
             AuthService auth,
             SubscriptionService subscriptions,
             ConfigurationEvaluator evaluator,
+            com.fraudguard.configuration.service.ConfigurationService configuration,
             AiClassifier ai,
             AiConnectionService aiConnection,
             DetectionAttemptRepository attempts,
@@ -83,6 +85,7 @@ public class DetectionServiceImpl implements DetectionService {
         this.auth = auth;
         this.subscriptions = subscriptions;
         this.evaluator = evaluator;
+        this.configuration = configuration;
         this.ai = ai;
         this.aiConnection = aiConnection;
         this.attempts = attempts;
@@ -383,7 +386,7 @@ public class DetectionServiceImpl implements DetectionService {
                 a.getOutcome(),
                 a.getEvaluatorVersion(),
                 a.getModelVersion(),
-                read(a.getEvidence()),
+                safeEvidence(a.getWorkspaceId(), a.getEvidence()),
                 a.getCreatedAt());
     }
 
@@ -393,10 +396,48 @@ public class DetectionServiceImpl implements DetectionService {
                 a.getTransactionId(),
                 a.getAttemptId(),
                 a.getSource(),
-                read(a.getEvidence()),
+                safeEvidence(a.getWorkspaceId(), a.getEvidence()),
                 a.getCreatedAt(),
                 a.getVersion(),
                 a.isFlagged());
+    }
+
+    private List<RuleEvidence> safeEvidence(UUID workspace, String encoded) {
+        var evidence = read(encoded);
+        if (evidence.isEmpty()) return evidence;
+        var sensitive =
+                configuration.operational(workspace).definition().fields().stream()
+                        .filter(com.fraudguard.configuration.dto.RuleConfiguration.Field::sensitive)
+                        .map(com.fraudguard.configuration.dto.RuleConfiguration.Field::name)
+                        .collect(java.util.stream.Collectors.toSet());
+        return evidence.stream()
+                .map(
+                        rule ->
+                                new RuleEvidence(
+                                        rule.id(),
+                                        rule.name(),
+                                        rule.description(),
+                                        rule.conditions().stream()
+                                                .map(
+                                                        condition ->
+                                                                new ConditionEvidence(
+                                                                        condition.field(),
+                                                                        condition.operator(),
+                                                                        sensitive.contains(
+                                                                                        condition
+                                                                                                .field())
+                                                                                ? com.fasterxml
+                                                                                        .jackson
+                                                                                        .databind
+                                                                                        .node
+                                                                                        .TextNode
+                                                                                        .valueOf(
+                                                                                                "[REDACTED]")
+                                                                                : condition
+                                                                                        .expected(),
+                                                                        condition.matched()))
+                                                .toList()))
+                .toList();
     }
 
     private String write(Object value) {

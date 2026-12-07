@@ -36,6 +36,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 "onboardingEnterprises", total - activated);
     }
 
+    public boolean staffAssigned(UUID workspace,UUID staff) { return assignments.existsByWorkspaceIdAndStaffIdAndActiveTrue(workspace,staff); }
+
     private static final String SUBDOMAIN_SUFFIX = ".fraudguard.top";
     private static final Pattern SUBDOMAIN_LABEL = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?");
     private static final Pattern COMPANY_PREFIX = Pattern.compile(

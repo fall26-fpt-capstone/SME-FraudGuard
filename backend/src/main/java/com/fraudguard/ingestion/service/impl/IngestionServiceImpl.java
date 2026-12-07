@@ -158,6 +158,13 @@ public class IngestionServiceImpl implements IngestionService {
                 || !request.payload().isObject())
             throw bad("Provide transactionId, occurredAt and an object payload");
         Instant occurredAt = request.occurredAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        // Retries of an existing identity use its original mapping, including after cutover.
+        var previous =
+                transactions.findByWorkspaceIdAndExternalIdHash(
+                        workspace,
+                        protector.identity(workspace.toString(), request.transactionId()));
+        if (previous.isPresent())
+            release = configuration.retained(workspace, previous.get().getReleaseId());
         var row =
                 evaluator
                         .evaluateForProcessing(
@@ -189,9 +196,8 @@ public class IngestionServiceImpl implements IngestionService {
             Instant time,
             JsonNode source) {
         UUID workspace = operator(actor, session);
-        var release = configuration.operational(workspace);
-        if (!release.id().equals(expectedRelease))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Import configuration changed");
+        configuration.operational(workspace);
+        var release = configuration.retained(workspace, expectedRelease);
         if (externalId == null || externalId.isBlank() || externalId.length() > 128 || time == null)
             throw bad("Invalid transaction identity/time");
         var definition = release.definition();
@@ -287,10 +293,9 @@ public class IngestionServiceImpl implements IngestionService {
         var result =
                 transactions.findByWorkspaceIdOrderByAcceptedAtDescIdDesc(
                         workspace, PageRequest.of(page, size));
+        var active = configuration.operational(workspace);
         return new Transactions(
-                result.getContent().stream()
-                        .map(t -> view(t, configuration.operational(workspace)))
-                        .toList(),
+                result.getContent().stream().map(t -> view(t, active)).toList(),
                 page,
                 size,
                 result.getTotalElements(),
@@ -311,10 +316,7 @@ public class IngestionServiceImpl implements IngestionService {
         if (!permitted.containsAll(request.fields()))
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Explicit field permission required");
-        var sensitive = new HashSet<String>();
-        release.definition().fields().stream()
-                .filter(f -> f.sensitive())
-                .forEach(f -> sensitive.add(f.name()));
+        var sensitive = sensitiveFields(find(workspace, id), release);
         if (!sensitive.containsAll(request.fields())) throw bad("Select declared sensitive fields");
         var values = read(t);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -325,8 +327,9 @@ public class IngestionServiceImpl implements IngestionService {
 
     public Receipt recover(UUID actor, UUID session, UUID id) {
         UUID workspace = operator(actor, session);
-        var release = configuration.operational(workspace);
+        configuration.operational(workspace);
         var t = find(workspace, id);
+        var release = configuration.retained(workspace, t.getReleaseId());
         var attempt = detection.process(workspace, id, t.getOccurredAt(), release, read(t), true);
         event(workspace, id, actor, "AI_RECOVERY", List.of());
         return new Receipt(id, "RECOVERED", false, attempt);
@@ -347,10 +350,7 @@ public class IngestionServiceImpl implements IngestionService {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Explicit field permission required");
         var release = configuration.operational(a.workspaceId());
-        var sensitive = new HashSet<String>();
-        release.definition().fields().stream()
-                .filter(f -> f.sensitive())
-                .forEach(f -> sensitive.add(f.name()));
+        var sensitive = sensitiveFields(find(a.workspaceId(), id), release);
         if (!sensitive.containsAll(request.fields())) throw bad("Select declared sensitive fields");
         var values = read(find(a.workspaceId(), id));
         Map<String, Object> result = new LinkedHashMap<>();
@@ -387,11 +387,10 @@ public class IngestionServiceImpl implements IngestionService {
 
     private Transaction view(IngestedTransaction t, Release release) {
         var values = new LinkedHashMap<>(read(t));
-        release.definition().fields().stream()
-                .filter(f -> f.sensitive())
+        sensitiveFields(t, release)
                 .forEach(
-                        f -> {
-                            if (values.containsKey(f.name())) values.put(f.name(), "[REDACTED]");
+                        name -> {
+                            if (values.containsKey(name)) values.put(name, "[REDACTED]");
                         });
         return new Transaction(
                 t.getId(),
@@ -401,6 +400,18 @@ public class IngestionServiceImpl implements IngestionService {
                 t.getReleaseId(),
                 values,
                 detection.attempts(t.getWorkspaceId(), t.getId()));
+    }
+
+    private Set<String> sensitiveFields(IngestedTransaction transaction, Release current) {
+        var original =
+                configuration.retained(transaction.getWorkspaceId(), transaction.getReleaseId());
+        Set<String> sensitive = new HashSet<>();
+        java.util.stream.Stream.concat(
+                        original.definition().fields().stream(),
+                        current.definition().fields().stream())
+                .filter(f -> f.sensitive())
+                .forEach(f -> sensitive.add(f.name()));
+        return sensitive;
     }
 
     private Key view(IngestionKey k) {

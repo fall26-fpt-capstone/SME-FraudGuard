@@ -46,6 +46,58 @@ public final class FraudGuardMailTemplate {
                                 "Email thiết lập tài khoản được gửi từ hệ thống FraudGuard.")));
     }
 
+    public static String passwordRecovery(String loginName, String link, boolean reset)
+            throws IOException {
+        return render(
+                Map.ofEntries(
+                        entry(
+                                "title",
+                                reset
+                                        ? "FraudGuard - Đặt lại mật khẩu"
+                                        : "FraudGuard - Mật khẩu đã được thay đổi"),
+                        entry(
+                                "preheader",
+                                reset
+                                        ? "Liên kết đặt lại mật khẩu có hiệu lực trong 30 phút."
+                                        : "Các phiên đăng nhập cũ đã được thu hồi."),
+                        entry("category", "BẢO MẬT TÀI KHOẢN"),
+                        entry("eyebrow", "THÔNG TIN TỪ FRAUDGUARD"),
+                        entry(
+                                "heading",
+                                reset ? "Đặt lại mật khẩu của bạn." : "Mật khẩu đã được thay đổi."),
+                        entry(
+                                "message",
+                                reset
+                                        ? "Xin chào,\n"
+                                              + "Chúng tôi đã nhận được yêu cầu đặt lại mật khẩu"
+                                              + " tài khoản FraudGuard của bạn. Hãy mở liên kết bên"
+                                              + " dưới để chọn mật khẩu mới."
+                                        : "Xin chào,\n"
+                                              + "Mật khẩu tài khoản FraudGuard của bạn đã được thay"
+                                              + " đổi. Các phiên đăng nhập cũ đã được thu hồi. Bạn"
+                                              + " cần đăng nhập lại bằng mật khẩu mới."),
+                        entry("detailLabel", "Tên đăng nhập của bạn"),
+                        entry("detailValue", loginName),
+                        entry("actionLabel", reset ? "Đặt lại mật khẩu" : "Mở FraudGuard"),
+                        entry("actionUrl", link),
+                        entry(
+                                "actionNote",
+                                reset
+                                        ? "Có hiệu lực trong 30 phút · Chỉ sử dụng một lần"
+                                        : "Không chia sẻ mật khẩu của bạn với người khác."),
+                        entry(
+                                "securityNote",
+                                reset
+                                        ? "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email"
+                                              + " này. Mật khẩu hiện tại của bạn vẫn được giữ"
+                                              + " nguyên. Không chia sẻ liên kết này."
+                                        : "Nếu bạn không thực hiện thay đổi này, hãy liên hệ quản"
+                                              + " trị viên ngay để bảo vệ tài khoản."),
+                        entry(
+                                "footer",
+                                "Email bảo mật tài khoản được gửi từ hệ thống FraudGuard.")));
+    }
+
     public static String business(String kind, UUID id, String portal) throws IOException {
         return render(
                 Map.ofEntries(
@@ -108,11 +160,11 @@ public final class FraudGuardMailTemplate {
                 switch (kind) {
                     case "INVESTIGATOR_ASSIGNED" ->
                             "Bạn vừa được phân công phụ trách một hồ sơ điều tra. Hãy đăng nhập"
-                                + " FraudGuard để kiểm tra phân công hiện tại và xem hồ sơ được"
-                                + " phép truy cập.";
+                                    + " FraudGuard để kiểm tra phân công hiện tại và xem hồ sơ được"
+                                    + " phép truy cập.";
                     case "SELF_INVESTIGATION_STARTED" ->
                             "Bạn đã bắt đầu tự điều tra một hồ sơ trên FraudGuard. Hãy tiếp tục ghi"
-                                + " nhận kết quả và chuẩn bị báo cáo trong ứng dụng.";
+                                    + " nhận kết quả và chuẩn bị báo cáo trong ứng dụng.";
                     case "FINDINGS_SAVED" ->
                             "Ghi nhận điều tra của bạn đã được lưu trong hồ sơ trên FraudGuard."
                                 + " Việc lưu ghi nhận chưa phải là nộp báo cáo; bạn có thể tiếp tục"
@@ -131,7 +183,7 @@ public final class FraudGuardMailTemplate {
                                 + " xử lý trong phạm vi được phân quyền.";
                     default ->
                             "Có cập nhật dành cho bạn trên FraudGuard. Hãy đăng nhập để xem chi"
-                                + " tiết và thực hiện các thao tác được phân quyền.";
+                                    + " tiết và thực hiện các thao tác được phân quyền.";
                 };
         return "Xin chào,\n" + message;
     }

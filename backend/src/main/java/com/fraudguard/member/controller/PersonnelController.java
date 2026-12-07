@@ -67,6 +67,17 @@ public class PersonnelController {
         return response(service.change(actor(jwt), session(jwt), workspaceId, memberId, request));
     }
 
+    @PostMapping("/{memberId}/unlock")
+    public ResponseEntity<PersonnelResponse> unlock(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID workspaceId,
+            @PathVariable UUID memberId,@Valid @RequestBody Lifecycle request) {
+        return response(service.unlock(actor(jwt),session(jwt),workspaceId,memberId,request));
+    }
+    @DeleteMapping("/{memberId}")
+    public ResponseEntity<PersonnelResponse> delete(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID workspaceId,
+            @PathVariable UUID memberId,@Valid @RequestBody Lifecycle request) {
+        return response(service.delete(actor(jwt),session(jwt),workspaceId,memberId,request));
+    }
+
     @PostMapping("/{memberId}/setup-request")
     public ResponseEntity<PersonnelResponse> requestSetup(
             @AuthenticationPrincipal Jwt jwt,

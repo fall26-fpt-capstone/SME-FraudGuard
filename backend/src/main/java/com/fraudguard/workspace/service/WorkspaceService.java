@@ -25,4 +25,5 @@ public interface WorkspaceService {
     WorkspaceHistoryPage specificationHistory(UUID actorId, UUID sessionId, UUID workspaceId, int page, int size);
 
     java.util.Map<String, Long> operationalCounts();
+    boolean staffAssigned(UUID workspace,UUID staff);
 }

@@ -57,6 +57,8 @@ public class DetectionAttempt {
         createdAt = now;
     }
 
+    public UUID getWorkspaceId() { return workspaceId; }
+
     public UUID getId() {
         return id;
     }

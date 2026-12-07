@@ -30,7 +30,7 @@ public class SmtpSetupMailSender implements SetupMailSender {
             @Value("${email.setup-url:}") String setupUrl) {
         this.sender = sender;
         this.from = address(from);
-        this.setupUrl = checkedUrl(setupUrl);
+        this.setupUrl = checkedUrl(setupUrl, "/setup-password");
     }
 
     public void send(String recipient, String loginName, String token) {
@@ -74,7 +74,7 @@ FraudGuard
         }
     }
 
-    private static String address(String value) {
+    static String address(String value) {
         try {
             if (value == null || value.contains("\r") || value.contains("\n"))
                 throw new IllegalArgumentException();
@@ -89,7 +89,7 @@ FraudGuard
         }
     }
 
-    private static String checkedUrl(String value) {
+    static String checkedUrl(String value, String ending) {
         try {
             var uri = URI.create(value);
             boolean local = Set.of("localhost", "127.0.0.1", "[::1]").contains(uri.getHost());
@@ -99,12 +99,12 @@ FraudGuard
                     || uri.getRawQuery() != null
                     || uri.getRawFragment() != null
                     || uri.getPath() == null
-                    || !uri.getPath().endsWith("/setup-password"))
+                    || !uri.getPath().endsWith(ending))
                 throw new IllegalArgumentException();
             return uri.toASCIIString();
         } catch (Exception ignored) {
             throw new IllegalArgumentException(
-                    "Configure an HTTPS setup-password URL; HTTP is allowed only on loopback");
+                    "Configure an HTTPS " + ending + " URL; HTTP is allowed only on loopback");
         }
     }
 }

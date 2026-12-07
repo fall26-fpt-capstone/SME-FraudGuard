@@ -72,7 +72,7 @@ class OperationalWorkflowIT {
     @MockBean Clock clock;
     @MockBean com.fraudguard.integration.email.service.BusinessMailSender businessMail;
     @Autowired com.fraudguard.notification.service.EmailDeliveryService emailDelivery;
-    @Autowired com.fraudguard.ingestion.service.IngestionService ingestion;
+    @SpyBean com.fraudguard.ingestion.service.IngestionService ingestion;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     private Instant clockNow;
     Workspace workspace;
@@ -1547,6 +1547,507 @@ class OperationalWorkflowIT {
             call(put(path), admin, Map.of("enabled", true, "version", current.path("version").asLong()))
                     .andExpect(status().isOk());
         }
+    }
+
+    @Test
+    void configurationUpdateRequiresThreeGatesAndPreservesActivation() throws Exception {
+        active(false);
+        String original = release.path("id").asText();
+        String key = issue();
+        var before =
+                body(
+                        submit(key, submission("before-update", "900000", "secret"))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(before.path("detection").path("outcome").asText()).isEqualTo("ABNORMAL");
+        var operation = operation();
+        var candidate = candidate(definition.replace("800000", "2000000"));
+        assertThat(operation().path("activeReleaseId").asText()).isEqualTo(original);
+        var request =
+                Map.of(
+                        "baseReleaseId",
+                        original,
+                        "releaseId",
+                        candidate.path("id").asText(),
+                        "confirmationReference",
+                        "Enterprise agreed revised threshold");
+        for (String token : List.of(admin, sme, operator))
+            call(post(wpath("/configuration/applications")), token, request)
+                    .andExpect(status().isForbidden());
+        var app =
+                body(
+                        call(post(wpath("/configuration/applications")), staff, request)
+                                .andExpect(status().isCreated())
+                                .andReturn());
+        String path = applicationPath(app);
+        call(post(path + "/apply"), sme, Map.of("version", 0, "accepted", true))
+                .andExpect(status().isConflict());
+        call(post(path + "/review"), staff, Map.of("version", 0, "approved", true))
+                .andExpect(status().isForbidden());
+        app = approve(app);
+        assertThat(operation().path("activeReleaseId").asText()).isEqualTo(original);
+        for (String token : List.of(admin, staff, operator))
+            call(post(path + "/apply"), token, Map.of("version", 1, "accepted", true))
+                    .andExpect(status().isForbidden());
+        call(post(path + "/apply"), sme, Map.of("version", 0, "accepted", true))
+                .andExpect(status().isConflict());
+        call(post(path + "/apply"), sme, Map.of("version", 1, "accepted", false))
+                .andExpect(status().isBadRequest());
+        app = apply(app);
+        assertThat(operation().path("activeReleaseId").asText())
+                .isEqualTo(candidate.path("id").asText());
+        assertThat(operation().path("activatedAt")).isEqualTo(operation.path("activatedAt"));
+        var handover =
+                body(
+                        mvc.perform(
+                                        get(wpath("/handover"))
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(handover.toString()).contains(original);
+        submit(key, submission("after-update", "900000", "secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.outcome").value("NORMAL"))
+                .andExpect(jsonPath("$.detection.releaseId").value(candidate.path("id").asText()));
+        apply(app);
+        var history =
+                body(
+                        mvc.perform(get(path + "/history").header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        assertThat(history.path("items").findValuesAsText("action"))
+                .containsExactly("SUBMITTED", "APPROVED", "APPLIED");
+        assertThat(
+                        jdbc.queryForObject(
+                                "select count(*) from audit_events where object_id=? and"
+                                    + " action='CONFIG_UPDATE_APPLIED'",
+                                Long.class,
+                                UUID.fromString(app.path("id").asText())))
+                .isEqualTo(1L);
+    }
+
+    @Test
+    void staleConfigurationCannotApplyAndNewTestedSubmissionSupersedesIt() throws Exception {
+        active(false);
+        var first = approve(application(candidate(definition.replace("800000", "2000000"))));
+        var next = candidate(definition.replace("800000", "1500000"));
+        call(
+                        post(applicationPath(first) + "/apply"),
+                        sme,
+                        Map.of("version", first.path("version").asLong(), "accepted", true))
+                .andExpect(status().isConflict());
+        mvc.perform(get(applicationPath(first)).header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.blockingReason").value("DRAFT_CHANGED"));
+        var replacement = application(next);
+        mvc.perform(get(applicationPath(first)).header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUPERSEDED"));
+        apply(approve(replacement));
+        assertThat(operation().path("activeReleaseId").asText())
+                .isEqualTo(next.path("id").asText());
+    }
+
+    @Test
+    void returnedAndEnterpriseChangeRequestsLeaveProductionUnchanged() throws Exception {
+        active(false);
+        var candidate = candidate(definition.replace("800000", "2000000"));
+        var app = application(candidate);
+        call(post(applicationPath(app) + "/review"), admin, Map.of("version", 0, "approved", false))
+                .andExpect(status().isBadRequest());
+        call(
+                        post(applicationPath(app) + "/review"),
+                        admin,
+                        Map.of(
+                                "version",
+                                0,
+                                "approved",
+                                false,
+                                "comment",
+                                "Provide review evidence"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RETURNED"));
+        app = approve(application(candidate));
+        var returned =
+                body(
+                        call(
+                                        post(applicationPath(app) + "/changes"),
+                                        sme,
+                                        Map.of(
+                                                "version",
+                                                1,
+                                                "comment",
+                                                "Please revise the agreed threshold"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.status").value("CHANGES_REQUESTED"))
+                                .andReturn());
+        call(
+                        post(applicationPath(returned) + "/apply"),
+                        sme,
+                        Map.of("version", 2, "accepted", true))
+                .andExpect(status().isConflict());
+        assertThat(operation().path("activeReleaseId").asText())
+                .isEqualTo(release.path("id").asText());
+    }
+
+    @Test
+    void withdrawnReadinessAndCrossTenantReadsAreBlocked() throws Exception {
+        active(false);
+        var app = approve(application(candidate(definition.replace("800000", "2000000"))));
+        String foreignAdmin =
+                token(
+                        Role.SME_ADMIN,
+                        workspaces.saveAndFlush(
+                                new Workspace(
+                                        "foreign-" + UUID.randomUUID(),
+                                        "Foreign enterprise",
+                                        "Contact",
+                                        "foreign@example.test",
+                                        null)));
+        mvc.perform(get(applicationPath(app)).header("Authorization", "Bearer " + foreignAdmin))
+                .andExpect(status().isNotFound());
+        var assignment =
+                assignments.findByWorkspaceIdAndStaffId(workspace.getId(), staffId).orElseThrow();
+        assignment.remove();
+        assignments.saveAndFlush(assignment);
+        mvc.perform(get(applicationPath(app)).header("Authorization", "Bearer " + sme))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.blockingReason").value("READINESS_REVOKED"));
+        call(post(applicationPath(app) + "/apply"), sme, Map.of("version", 1, "accepted", true))
+                .andExpect(status().isConflict());
+        assertThat(operation().path("activeReleaseId").asText())
+                .isEqualTo(release.path("id").asText());
+    }
+
+    @Test
+    void historicalRecoveryDeduplicationAndSensitivitySurviveConfigurationCutover()
+            throws Exception {
+        active(true);
+        String key = issue();
+        String payload = submission("historical-update", "900000", "SYNTHETIC-PRIVATE");
+        var accepted = body(submit(key, payload).andExpect(status().isOk()).andReturn());
+        String id = accepted.path("id").asText();
+        var updated =
+                (com.fasterxml.jackson.databind.node.ObjectNode)
+                        json.readTree(definition.replace("800000", "2000000"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) updated.path("fields").get(0))
+                .put("sensitive", true);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) updated.path("fields").get(1))
+                .put("sensitive", false);
+        var candidate = candidate(json.writeValueAsString(updated));
+        apply(approve(application(candidate)));
+        submit(key, payload)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duplicate").value(true));
+        submit(key, submission("historical-update", "900001", "SYNTHETIC-PRIVATE"))
+                .andExpect(status().isConflict());
+        var historical =
+                mvc.perform(
+                                get("/api/v1/transactions/" + id)
+                                        .header("Authorization", "Bearer " + operator))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        assertThat(historical.getResponse().getContentAsString())
+                .doesNotContain("SYNTHETIC-PRIVATE", "900000", "800000");
+        mvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.items[0].rules[0].conditions[0].expected").value("[REDACTED]"));
+        when(ai.classify(any()))
+                .thenReturn(Optional.of(new AiClassifier.Result(true, "synthetic-after-update")));
+        call(post("/api/v1/transactions/" + id + "/recover-ai"), operator, Map.of())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.releaseId").value(release.path("id").asText()));
+        var attempts =
+                body(mvc.perform(
+                                        get("/api/v1/transactions/" + id)
+                                                .header("Authorization", "Bearer " + operator))
+                                .andExpect(status().isOk())
+                                .andReturn())
+                        .path("attempts");
+        assertThat(attempts).hasSize(2);
+        assertThat(attempts.findValuesAsText("releaseId"))
+                .containsOnly(release.path("id").asText());
+        submit(key, submission("new-after-update", "900000", "secret"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.releaseId").value(candidate.path("id").asText()));
+    }
+
+    @Test
+    void csvBatchKeepsOriginalReleaseWhenEnterpriseAppliesBetweenRows() throws Exception {
+        active(false);
+        String original = release.path("id").asText();
+        var approved = approve(application(candidate(definition.replace("800000", "2000000"))));
+        var rows = new java.util.concurrent.atomic.AtomicInteger();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            doAnswer(
+                            invocation -> {
+                                if (rows.incrementAndGet() == 2)
+                                    executor.submit(
+                                                    () -> {
+                                                        apply(approved);
+                                                        return null;
+                                                    })
+                                            .get(30, TimeUnit.SECONDS);
+                                return invocation.callRealMethod();
+                            })
+                    .when(ingestion)
+                    .importRow(any(), any(), any(), anyString(), any(), any());
+            var batch =
+                    body(
+                            call(
+                                            post("/api/v1/imports/csv"),
+                                            operator,
+                                            Map.of(
+                                                    "csv",
+                                                    "Id,Time,Total,Contact\nbatch-a,"
+                                                            + transactionTime
+                                                            + ",900000,a\nbatch-b,"
+                                                            + transactionTime
+                                                            + ",900000,b\n",
+                                                    "idColumn",
+                                                    "Id",
+                                                    "timeColumn",
+                                                    "Time"))
+                                    .andExpect(status().isOk())
+                                    .andReturn());
+            assertThat(batch.path("releaseId").asText()).isEqualTo(original);
+            assertThat(
+                            jdbc.queryForList(
+                                    "select release_id from ingested_transactions where"
+                                        + " workspace_id=?",
+                                    UUID.class,
+                                    workspace.getId()))
+                    .containsExactlyInAnyOrder(
+                            UUID.fromString(original), UUID.fromString(original));
+            assertThat(operation().path("activeReleaseId").asText())
+                    .isEqualTo(approved.path("releaseId").asText());
+        }
+    }
+
+    @Test
+    void concurrentAcceptanceAppliesExactlyOnceAndOldRetriesCannotRewind() throws Exception {
+        active(false);
+        var app = approve(application(candidate(definition.replace("800000", "2000000"))));
+        var ready = new CountDownLatch(2);
+        var go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Callable<Integer> accept =
+                    () -> {
+                        ready.countDown();
+                        go.await(10, TimeUnit.SECONDS);
+                        return call(
+                                        post(applicationPath(app) + "/apply"),
+                                        sme,
+                                        Map.of(
+                                                "version",
+                                                app.path("version").asLong(),
+                                                "accepted",
+                                                true))
+                                .andReturn()
+                                .getResponse()
+                                .getStatus();
+                    };
+            var first = executor.submit(accept);
+            var second = executor.submit(accept);
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            go.countDown();
+            assertThat(List.of(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(200, 409);
+        }
+        var applied =
+                body(
+                        mvc.perform(
+                                        get(applicationPath(app))
+                                                .header("Authorization", "Bearer " + sme))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var next = candidate(definition.replace("800000", "1500000"));
+        apply(approve(application(next)));
+        apply(applied);
+        assertThat(operation().path("activeReleaseId").asText())
+                .isEqualTo(next.path("id").asText());
+    }
+
+    @Test
+    void updatedMappingAffectsNewIdentitiesButOriginalJsonRetryStillWorks() throws Exception {
+        active(false);
+        String key = issue();
+        String original = submission("original-format", "900000", "secret");
+        submit(key, original).andExpect(status().isOk());
+        var candidate = candidate(definition.replace("800000", "2000000"));
+        // A release without explicit readiness must not enter the review workflow.
+        jdbc.update(
+                "update configuration_releases set readiness_at=null,readiness_by=null where id=?",
+                UUID.fromString(candidate.path("id").asText()));
+        call(
+                        post(wpath("/configuration/applications")),
+                        staff,
+                        Map.of(
+                                "baseReleaseId",
+                                release.path("id").asText(),
+                                "releaseId",
+                                candidate.path("id").asText(),
+                                "confirmationReference",
+                                "Missing readiness"))
+                .andExpect(status().isConflict());
+        // Publish a fresh revision using a different input pointer and sample payload.
+        String changed = definition.replace("800000", "2000000").replace("/total", "/payment");
+        var next = candidate(changed, "payment");
+        apply(approve(application(next)));
+        submit(key, original)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duplicate").value(true));
+        submit(key, submission("new-old-format", "900000", "secret"))
+                .andExpect(status().isBadRequest());
+        submit(
+                        key,
+                        submission("new-new-format", "900000", "secret")
+                                .replace("\"total\"", "\"payment\""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.detection.outcome").value("NORMAL"));
+    }
+
+    private JsonNode candidate(String config) throws Exception {
+        return candidate(config, "total");
+    }
+
+    private JsonNode candidate(String config, String amountSource) throws Exception {
+        var draft =
+                body(
+                        mvc.perform(
+                                        get(wpath("/configuration/draft"))
+                                                .header("Authorization", "Bearer " + staff))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var saved =
+                body(
+                        call(
+                                        put(wpath("/configuration/draft")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                draft.path("version").asLong(),
+                                                "definition",
+                                                json.readTree(config)))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        long version = saved.path("version").asLong();
+        var jt =
+                body(
+                        call(
+                                        post(wpath("/configuration/tests")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                version,
+                                                "channel",
+                                                "JSON",
+                                                "rows",
+                                                List.of(
+                                                        Map.of(amountSource, "100"),
+                                                        Map.of(amountSource, "3000000")),
+                                                "expected",
+                                                List.of("NORMAL", "ABNORMAL")))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var ct =
+                body(
+                        call(
+                                        post(wpath("/configuration/tests")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                version,
+                                                "channel",
+                                                "CSV",
+                                                "csv",
+                                                "Total,Contact\n100,\n3000000,\n",
+                                                "expected",
+                                                List.of("NORMAL", "ABNORMAL")))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        var result =
+                body(
+                        call(
+                                        post(wpath("/configuration/releases")),
+                                        staff,
+                                        Map.of(
+                                                "version",
+                                                version,
+                                                "jsonTestId",
+                                                jt.path("receipt").path("id").asText(),
+                                                "csvTestId",
+                                                ct.path("receipt").path("id").asText(),
+                                                "reviewNote",
+                                                "Reviewed updated policy",
+                                                "approved",
+                                                true))
+                                .andExpect(status().isOk())
+                                .andReturn());
+        call(
+                        post(
+                                wpath(
+                                        "/configuration/releases/"
+                                                + result.path("id").asText()
+                                                + "/readiness")),
+                        staff,
+                        Map.of(
+                                "reviewed",
+                                true,
+                                "confirmationReference",
+                                "Updated policy verified"))
+                .andExpect(status().isOk());
+        return result;
+    }
+
+    private JsonNode operation() throws Exception {
+        return body(
+                mvc.perform(
+                                get(wpath("/configuration/operation"))
+                                        .header("Authorization", "Bearer " + sme))
+                        .andExpect(status().isOk())
+                        .andReturn());
+    }
+
+    private JsonNode application(JsonNode candidate) throws Exception {
+        return body(
+                call(
+                                post(wpath("/configuration/applications")),
+                                staff,
+                                Map.of(
+                                        "baseReleaseId",
+                                        operation().path("activeReleaseId").asText(),
+                                        "releaseId",
+                                        candidate.path("id").asText(),
+                                        "confirmationReference",
+                                        "Enterprise agreed update"))
+                        .andExpect(status().isCreated())
+                        .andReturn());
+    }
+
+    private String applicationPath(JsonNode app) {
+        return wpath("/configuration/applications/" + app.path("id").asText());
+    }
+
+    private JsonNode approve(JsonNode app) throws Exception {
+        return body(
+                call(
+                                post(applicationPath(app) + "/review"),
+                                admin,
+                                Map.of("version", app.path("version").asLong(), "approved", true))
+                        .andExpect(status().isOk())
+                        .andReturn());
+    }
+
+    private JsonNode apply(JsonNode app) throws Exception {
+        return body(
+                call(
+                                post(applicationPath(app) + "/apply"),
+                                sme,
+                                Map.of("version", app.path("version").asLong(), "accepted", true))
+                        .andExpect(status().isOk())
+                        .andReturn());
     }
 
     private void active(boolean subscription) throws Exception {
