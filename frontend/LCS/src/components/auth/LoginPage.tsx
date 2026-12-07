@@ -27,6 +27,7 @@ import {
   fetchCurrentSession,
   loginWithCredentials,
   logoutCurrentSession,
+  requestPasswordReset,
 } from "@/services/auth";
 import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
 import { ToastProvider } from "@/context/ToastProvider";
@@ -38,12 +39,17 @@ export interface LoginPageProps {
   readonly portal?: AuthPortal;
   readonly initialReason?: LoginNoticeReason;
   readonly skipInitialSessionCheck?: boolean;
+  readonly submitForgotPassword?: (payload: {
+    readonly loginName: string;
+    readonly portal: AuthPortal;
+  }) => Promise<{ readonly message: string }>;
 }
 
 export function LoginPageContent({
   portal = "ENTERPRISE",
   initialReason,
   skipInitialSessionCheck = false,
+  submitForgotPassword = requestPasswordReset,
 }: LoginPageProps) {
   const router = useRouter();
   const { language, toggleLanguage, t } = useLanguage();
@@ -65,6 +71,14 @@ export function LoginPageContent({
   }>({});
   const [formError, setFormError] = useState("");
   const submittedRef = useRef(false);
+
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryLoginName, setRecoveryLoginName] = useState("");
+  const [recoveryFieldError, setRecoveryFieldError] = useState("");
+  const [recoveryError, setRecoveryError] = useState("");
+  const [recoverySuccess, setRecoverySuccess] = useState(false);
+  const [isRecoverySubmitting, setIsRecoverySubmitting] = useState(false);
+  const recoverySubmittingRef = useRef(false);
 
   useEffect(() => {
     setTheme(readPreferredTheme());
@@ -208,10 +222,96 @@ export function LoginPageContent({
     }
   })();
 
+  const handleOpenRecovery = () => {
+    setRecoveryLoginName((prev) => prev || loginName.trim());
+    setRecoveryFieldError("");
+    setRecoveryError("");
+    setRecoverySuccess(false);
+    setRecoveryMode(true);
+  };
+
+  const handleBackToLogin = () => {
+    if (recoverySubmittingRef.current) return;
+    setRecoveryMode(false);
+    setRecoveryFieldError("");
+    setRecoveryError("");
+    setRecoverySuccess(false);
+  };
+
+  const handleRecoverySubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (recoverySubmittingRef.current) return;
+    setRecoveryFieldError("");
+    setRecoveryError("");
+
+    const trimmed = recoveryLoginName.trim();
+    if (!trimmed) {
+      setRecoveryFieldError(
+        language === "vi"
+          ? "Vui lòng nhập tên đăng nhập."
+          : "Please enter your login name.",
+      );
+      return;
+    }
+    if (trimmed.length > 128) {
+      setRecoveryFieldError(
+        language === "vi"
+          ? "Tên đăng nhập không được vượt quá 128 ký tự."
+          : "Login name cannot exceed 128 characters.",
+      );
+      return;
+    }
+
+    recoverySubmittingRef.current = true;
+    setIsRecoverySubmitting(true);
+    try {
+      await submitForgotPassword({
+        loginName: trimmed,
+        portal: fixedPortal,
+      });
+      setRecoverySuccess(true);
+    } catch (err) {
+      if (err instanceof AuthServiceError) {
+        if (err.detail === "ENTERPRISE_ADDRESS_REQUIRED") {
+          setRecoveryError(loginCopy.errors.enterpriseAddressRequired);
+        } else if (err.code === "BACKEND_UNAVAILABLE" || err.status >= 500) {
+          setRecoveryError(
+            language === "vi"
+              ? "Không thể kết nối tới máy chủ khôi phục mật khẩu. Yêu cầu chưa được tiếp nhận; vui lòng thử lại sau."
+              : "Unable to reach the password recovery service. Your request has not been accepted; please try again.",
+          );
+        } else {
+          setRecoveryError(
+            language === "vi"
+              ? "Không thể gửi yêu cầu khôi phục mật khẩu. Vui lòng kiểm tra tên đăng nhập và thử lại."
+              : "Unable to submit password recovery request. Please check your login name and try again.",
+          );
+        }
+      } else {
+        setRecoveryError(
+          language === "vi"
+            ? "Mất kết nối tới máy chủ. Yêu cầu chưa được tiếp nhận."
+            : "Connection error. Request was not accepted.",
+        );
+      }
+    } finally {
+      recoverySubmittingRef.current = false;
+      setIsRecoverySubmitting(false);
+    }
+  };
+
   const loginCopy = t.auth.login;
-  const headingText = isEnterprise
-    ? loginCopy.enterpriseHeading
-    : loginCopy.platformHeading;
+  const headingText = recoveryMode
+    ? language === "vi"
+      ? isEnterprise
+        ? "Quên mật khẩu doanh nghiệp"
+        : "Quên mật khẩu nền tảng"
+      : isEnterprise
+        ? "Enterprise password recovery"
+        : "Platform password recovery"
+    : isEnterprise
+      ? loginCopy.enterpriseHeading
+      : loginCopy.platformHeading;
   const loginPlaceholder = isEnterprise
     ? loginCopy.enterpriseLoginPlaceholder
     : loginCopy.platformLoginPlaceholder;
@@ -297,6 +397,103 @@ export function LoginPageContent({
             </div>
           )}
 
+          {recoveryMode ? (
+            <form
+              className={styles.form}
+              onSubmit={(e) => void handleRecoverySubmit(e)}
+              noValidate
+            >
+              <p className={styles.fieldHint}>
+                {language === "vi"
+                  ? isEnterprise
+                    ? "Nhập tên đăng nhập doanh nghiệp tại địa chỉ không gian của bạn để nhận liên kết đặt lại mật khẩu qua email."
+                    : "Nhập tên đăng nhập quản trị nền tảng để nhận liên kết đặt lại mật khẩu qua email."
+                  : isEnterprise
+                    ? "Enter your enterprise login name on your workspace address to receive a password-reset link via email."
+                    : "Enter your platform admin login name to receive a password-reset link via email."}
+              </p>
+
+              {recoverySuccess ? (
+                <div className={styles.noticeBanner} role="status">
+                  <Info size={16} className={styles.bannerIcon} aria-hidden="true" />
+                  <span>
+                    {language === "vi"
+                      ? "Nếu tài khoản đủ điều kiện, liên kết đặt lại mật khẩu sẽ được gửi đến email đã đăng ký."
+                      : "If the account is eligible, a password-reset link will be sent to its registered contact email."}
+                  </span>
+                </div>
+              ) : null}
+
+              {recoveryError ? (
+                <div className={styles.errorAlert} role="alert">
+                  <AlertCircle size={16} className={styles.bannerIcon} aria-hidden="true" />
+                  <span>{recoveryError}</span>
+                </div>
+              ) : null}
+
+              <div className={styles.formGroup}>
+                <label className={styles.label} htmlFor="recovery-identifier">
+                  {loginCopy.loginNameLabel}
+                </label>
+                <div className={styles.inputWrapper}>
+                  <input
+                    id="recovery-identifier"
+                    name="loginName"
+                    type="text"
+                    className={styles.input}
+                    placeholder={loginPlaceholder}
+                    value={recoveryLoginName}
+                    onChange={(e) => {
+                      setRecoveryLoginName(e.target.value);
+                      if (recoveryFieldError) setRecoveryFieldError("");
+                    }}
+                    autoComplete="username"
+                    maxLength={128}
+                    aria-invalid={Boolean(recoveryFieldError)}
+                    aria-describedby={
+                      recoveryFieldError ? "recovery-identifier-error" : undefined
+                    }
+                    required
+                  />
+                </div>
+                {recoveryFieldError ? (
+                  <p id="recovery-identifier-error" className={styles.fieldError} role="alert">
+                    {recoveryFieldError}
+                  </p>
+                ) : null}
+              </div>
+
+              <button
+                type="submit"
+                className={styles.signInBtn}
+                disabled={isRecoverySubmitting}
+                aria-busy={isRecoverySubmitting}
+              >
+                {isRecoverySubmitting ? (
+                  <>
+                    <div className={styles.spinner} aria-hidden="true" />
+                    <span>
+                      {language === "vi" ? "Đang gửi yêu cầu..." : "Sending request..."}
+                    </span>
+                  </>
+                ) : (
+                  <span>
+                    {language === "vi" ? "Gửi liên kết đặt lại mật khẩu" : "Send reset link"}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className={styles.themeToggleBtn}
+                style={{ width: "100%", justifyContent: "center", marginTop: 8 }}
+                disabled={isRecoverySubmitting}
+                onClick={handleBackToLogin}
+              >
+                {language === "vi" ? "Quay lại đăng nhập" : "Back to sign in"}
+              </button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className={styles.form} noValidate>
             <div className={styles.formGroup}>
               <label className={styles.label} htmlFor="login-identifier">
@@ -387,6 +584,24 @@ export function LoginPageContent({
               )}
             </div>
 
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+              <button
+                type="button"
+                onClick={handleOpenRecovery}
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "var(--security-blue)",
+                  fontSize: "0.875rem",
+                  fontWeight: 500,
+                }}
+              >
+                {language === "vi" ? "Quên mật khẩu?" : "Forgot password?"}
+              </button>
+            </div>
+
             <button
               type="submit"
               className={styles.signInBtn}
@@ -403,6 +618,7 @@ export function LoginPageContent({
               )}
             </button>
           </form>
+          )}
         </main>
 
         <footer className={styles.leftFooter}>{loginCopy.footerNote}</footer>
