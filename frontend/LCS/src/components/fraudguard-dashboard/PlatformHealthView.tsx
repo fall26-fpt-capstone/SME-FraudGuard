@@ -19,6 +19,7 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import styles from "./SecurityDashboard.module.css";
 import { useDialogFocus } from '@/hooks/useDialogFocus';
+import { DetailAction } from "./DetailAction";
 
 import { platformSummary } from '@/utils/platform-summary';
 import { enterprisePlan, enterpriseUsage } from "@/utils/enterprise";
@@ -294,13 +295,11 @@ export function PlatformHealthView({
                       </td>
                       <td>{formatTimestamp(fb.submittedAt, dateLocale)}</td>
                       <td>
-                        <button
-                          type="button"
-                          className={`${styles.button} ${styles.feedbackDetailBtn}`}
+                        <DetailAction
+                          ariaHasPopup="dialog"
+                          ariaLabel={`${ph.viewDetailBtn} ${fb.caseId}`}
                           onClick={() => setSelectedFeedbackId(fb.feedbackId)}
-                        >
-                          {ph.viewDetailBtn}
-                        </button>
+                        />
                       </td>
                     </tr>
                   ))}
@@ -383,13 +382,13 @@ export function PlatformHealthView({
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}><div><h2>{language === 'vi' ? 'Doanh nghiệp và gói dịch vụ' : 'Enterprises and service plans'}</h2><p className={styles.muted}>{language === 'vi' ? 'Danh sách dùng chung với trang thiết lập. Số lượt bên dưới tính từ dữ liệu giao dịch demo đã lưu, không phải hóa đơn hoặc số liệu tháng.' : 'Shared with enterprise setup. Counts reflect saved demo transactions, not billing or monthly usage.'}</p></div></div>
-        <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{language === 'vi' ? 'Doanh nghiệp' : 'Enterprise'}</th><th>{language === 'vi' ? 'Gói dịch vụ' : 'Plan'}</th><th>{language === 'vi' ? 'Kiểm tra bằng quy tắc' : 'Rule checks'}</th><th>{language === 'vi' ? 'Lượt phân tích AI' : 'AI analyses'}</th><th>{language === 'vi' ? 'Hạn mức AI' : 'AI allowance'}</th><th>{language === 'vi' ? 'Chi tiết' : 'Details'}</th></tr></thead><tbody>
+        <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{language === 'vi' ? 'Doanh nghiệp' : 'Enterprise'}</th><th>{language === 'vi' ? 'Gói dịch vụ' : 'Plan'}</th><th>{language === 'vi' ? 'Kiểm tra bằng quy tắc' : 'Rule checks'}</th><th>{language === 'vi' ? 'Lượt phân tích AI' : 'AI analyses'}</th><th>{language === 'vi' ? 'Hạn mức AI' : 'AI allowance'}</th><th>{language === 'vi' ? 'Thao tác' : 'Actions'}</th></tr></thead><tbody>
         {enterprises.map(item=>{const usage=enterpriseUsage(item,transactions),plan=enterprisePlan(item);return <tr key={item.id}>
           <td><strong>{item.name}</strong></td><td><select className={styles.control} aria-label={(language==='vi'?'Gói dịch vụ của ':'Plan for ')+item.name} value={plan??''} onChange={e=>onPlanChange(item.id,e.target.value as ServicePlan)}><option value="" disabled>{language==='vi'?'Chưa chọn gói':'Plan not selected'}</option><option value="Free">Free: {language==='vi'?'Quy tắc':'Rules'}</option><option value="Subscription">Subscription: AI</option></select></td>
           <td>{(usage.rule+usage.fallback).toLocaleString(dateLocale)}<p className={styles.muted}>{language==='vi'?'Không tính lượt AI':'No AI usage charged'}</p></td>
           <td>{plan==='Free'?(language==='vi'?'Không áp dụng':'Not applicable'):plan?usage.ai.toLocaleString(dateLocale):'-'}</td>
           <td>{plan==='Free'?(language==='vi'?'Không áp dụng':'Not applicable'):(language==='vi'?'Chưa thiết lập':'Not configured')}</td>
-          <td><button className={styles.button} onClick={()=>setSelectedTenant(item)}>{language==='vi'?'Xem chi tiết':'View details'}</button></td>
+          <td><DetailAction ariaHasPopup="dialog" ariaLabel={`${language==='vi'?'Xem chi tiết':'View details'} ${item.name}`} onClick={()=>setSelectedTenant(item)} /></td>
         </tr>;})}</tbody></table></div>
         <p className={styles.muted}>{language==='vi'?'Đổi gói chỉ cập nhật cấu hình demo. Chưa thu phí, gọi AI hay tự chuyển cơ chế xử lý trên máy chủ.':'Plan changes update demo configuration only. No billing, AI execution or server routing is performed.'}</p>
       </section>

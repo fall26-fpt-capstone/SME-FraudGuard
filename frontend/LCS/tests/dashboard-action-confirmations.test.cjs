@@ -385,7 +385,7 @@ test('A. Consultation Requests: same enterprise different contacts, row & detail
     assert.equal(markCalls.length, 0);
 
     // 2) Open detail of req1 (Nguyễn Văn An) -> click Mark -> opens SAME modal with Nguyễn Văn An -> Cancel keeps detail open
-    findNodes(rows[0], (n) => n.type === 'button' && flattenText(n).trim() === 'Xem chi tiết')[0].props.onClick();
+    findNodes(rows[0], (n) => n.type === 'button' && flattenText(n).trim() === 'Chi tiết')[0].props.onClick();
     tree = await settle(renderView);
     const detailDialog = findNodes(
       tree,
@@ -739,7 +739,7 @@ test('D & E. Plan Offer edit diff + retire modal (no window.confirm, safe initia
 
     renderView();
     let tree = await settle(renderView);
-    findNodes(tree, (n) => n.type === 'button' && flattenText(n).trim() === 'Xem chi tiết')[0].props.onClick();
+    findNodes(tree, (n) => n.type === 'button' && flattenText(n).trim() === 'Chi tiết')[0].props.onClick();
     tree = await settle(renderView);
 
     // 1) Edit -> unchanged -> 0 modals, 0 PUTs

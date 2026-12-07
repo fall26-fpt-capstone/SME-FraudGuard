@@ -8,13 +8,13 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Copy,
   FileText,
   Globe,
   History,
+  Paperclip,
   Pencil,
   Plus,
   RefreshCw,
@@ -22,6 +22,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   User,
   UserMinus,
   UserPlus,
@@ -33,7 +34,10 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
+import { DetailAction } from "./DetailAction";
 import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
+import { WorkspaceConfigurationDraftPanel } from "./WorkspaceConfigurationDraftPanel";
+import { WorkspaceDocumentsPanel } from "./WorkspaceDocumentsPanel";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
@@ -232,7 +236,9 @@ type ModalPanelMode =
   | "staff"
   | "personnel"
   | "specification"
-  | "specification_history";
+  | "specification_history"
+  | "documents"
+  | "configuration";
 
 type SpecificationPanelStatus =
   | "loading"
@@ -6224,33 +6230,23 @@ export function PlatformWorkspaceListView({
     staffCopy.assign.showingRange,
   ]);
 
-  const renderDetailCue = () => (
-    <span className={styles.workspaceRowOpenCue} aria-hidden="true">
-      <span>{language === "vi" ? "Chi tiết" : "Details"}</span>
-      <ChevronRight size={13} />
-    </span>
-  );
-
   const renderDetailButton = (item: WorkspaceDirectoryItem) => (
-    <button
+    <DetailAction
       ref={(el) => {
         if (el) {
-          rowTriggerRefs.current.set(item.id, el);
+          rowTriggerRefs.current.set(item.id, el as HTMLButtonElement);
         } else {
           rowTriggerRefs.current.delete(item.id);
         }
       }}
-      type="button"
       className={styles.workspaceNameTrigger}
-      aria-label={detailCopy.openAria.replace(
+      ariaLabel={detailCopy.openAria.replace(
         "{name}",
         item.enterpriseName,
       )}
-      aria-haspopup="dialog"
-      onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
-    >
-      {renderDetailCue()}
-    </button>
+      ariaHasPopup="dialog"
+      onClick={(e) => handleOpenDetail(item, e?.currentTarget as HTMLButtonElement | undefined)}
+    />
   );
 
   const renderContactCell = (item: WorkspaceDirectoryItem) => {
@@ -9294,6 +9290,8 @@ export function PlatformWorkspaceListView({
     const isPersonnel = modalMode === "personnel";
     const isSpecification = modalMode === "specification";
     const isSpecificationHistory = modalMode === "specification_history";
+    const isDocuments = modalMode === "documents";
+    const isConfiguration = modalMode === "configuration";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -9421,6 +9419,32 @@ export function PlatformWorkspaceListView({
                   <FileText size={14} aria-hidden="true" />
                   <span>{specificationCopy.openBtn}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isDocuments ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isDocuments ? "page" : undefined}
+                  onClick={() => setModalMode("documents")}
+                >
+                  <Paperclip size={14} aria-hidden="true" />
+                  <span>{language === "vi" ? "Tài liệu đính kèm" : "Attachments"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isConfiguration ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isConfiguration ? "page" : undefined}
+                  onClick={() => setModalMode("configuration")}
+                >
+                  <Sliders size={14} aria-hidden="true" />
+                  <span>
+                    {language === "vi"
+                      ? "Cấu hình dữ liệu & quy tắc"
+                      : "Data & rule configuration"}
+                  </span>
+                </button>
                 {!isAdminViewer && (
                   <button
                     type="button"
@@ -9473,6 +9497,27 @@ export function PlatformWorkspaceListView({
             renderSpecificationHistoryMode()
           ) : isSpecification ? (
             renderSpecificationMode()
+          ) : isDocuments && detailState.detail ? (
+            <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
+              <WorkspaceDocumentsPanel
+                workspaceId={detailState.detail.id}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
+                embedded
+              />
+            </div>
+          ) : isConfiguration && detailState.detail ? (
+            <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
+              <WorkspaceConfigurationDraftPanel
+                workspaceId={detailState.detail.id}
+                canEdit={!isAdminViewer}
+                loadSpecification={loadSpecification}
+                onOpenSpecification={handleOpenSpecification}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
+                embedded
+              />
+            </div>
           ) : isEditing &&
             detailState.status === "ready" &&
             detailState.detail ? (

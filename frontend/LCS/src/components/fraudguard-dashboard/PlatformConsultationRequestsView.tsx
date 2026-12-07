@@ -25,6 +25,7 @@ import {
 } from "@/services/consultations";
 import { DEFAULT_WORKSPACE_PAGE_SIZE } from "@/services/workspaces";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
+import { DetailAction } from "./DetailAction";
 import {
   buildPaginationTokens,
   formatWorkspaceTimestamp,
@@ -666,13 +667,14 @@ export function PlatformConsultationRequestsView({
                           <td>{renderStatusBadge(item.status)}</td>
                           <td className={styles.workspaceWrapCell}>
                             <div className={styles.consultationRowActions}>
-                              <button
-                                type="button"
-                                className={styles.btnSecondary}
+                              <DetailAction
+                                ariaHasPopup="dialog"
+                                ariaLabel={copy.actions.openDetailAria.replace(
+                                  "{enterprise}",
+                                  item.enterpriseName,
+                                )}
                                 onClick={() => handleOpenDetail(item)}
-                              >
-                                {copy.actions.viewDetailBtn}
-                              </button>
+                              />
                               {item.status === "PENDING" && (
                                 <button
                                   type="button"

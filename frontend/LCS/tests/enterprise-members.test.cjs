@@ -147,7 +147,17 @@ function loadEnterpriseMembersView(reactMock, language = 'vi') {
     if (spec === '@/context/LanguageContext') return { useLanguage: () => ({ language }) };
     if (spec === '@/hooks/useDialogFocus') return { useDialogFocus: () => ({ current: null }) };
     if (spec === '@/services/members') return memberModule;
-    if (spec === '@/services/workspaces') return { WorkspaceServiceError };
+    if (spec === '@/services/workspaces') return { WorkspaceServiceError, MAX_CONFIRMATION_REFERENCE_LENGTH: 2000 };
+    if (spec === './DetailAction') {
+      return {
+        DetailAction: ({ ariaLabel, ariaHasPopup, onClick }) =>
+          React.createElement(
+            'button',
+            { type: 'button', 'aria-label': ariaLabel, 'aria-haspopup': ariaHasPopup, onClick },
+            language === 'vi' ? 'Chi tiết' : 'Details',
+          ),
+      };
+    }
     throw new Error('Unexpected import in test: ' + spec);
   };
   vm.runInNewContext(transpiled, {
@@ -314,7 +324,12 @@ test('EnterpriseMembersView detail modal shows loginName, distinguishes enabled 
   tree = harness.render(() => EnterpriseMembersView(props));
 
   // 1) Stale A -> close -> open B -> resolve B -> resolve stale A late -> modal MUST still show B
-  const viewBtns = collectNodes(tree, (n) => n.type === 'button' && textOf(n).includes('Xem chi tiết'));
+  const viewBtns = collectNodes(
+    tree,
+    (n) =>
+      (n.type === 'button' && textOf(n).includes('Chi tiết')) ||
+      (typeof n.type === 'function' && n.type.name === 'DetailAction'),
+  );
   assert.equal(viewBtns.length, 2);
   void viewBtns[0].props.onClick(); // open A
   tree = harness.render(() => EnterpriseMembersView(props));
