@@ -249,6 +249,26 @@ export interface WorkspacePersonnelItem {
   readonly deliveryStatus: string;
   readonly setupExpiresAt: string | null;
   readonly version: number;
+  readonly deletedAt?: string | null;
+}
+
+export interface WorkspaceReplaceAdministratorPayload {
+  readonly previousAdminId: string;
+  readonly version: number;
+  readonly username: string;
+  readonly displayName: string;
+  readonly deliveryEmail: string;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspacePersonnelLifecyclePayload {
+  readonly version: number;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspaceFieldPermissionsPayload {
+  readonly version: number;
+  readonly fields: readonly string[];
 }
 
 export interface WorkspacePersonnelListResponse {
