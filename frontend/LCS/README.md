@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 10C verification status
+
+Post-activation configuration applications passed the four focused application/draft tests locally. The implementation handoff reports lint, typecheck, all 308 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of Staff submission, Platform Admin return/approval, SME Admin change request/acceptance and verification that new ingestion uses the newly applied release. Production configuration changes only after successful acceptance through the application API.
+
 ### Step 10B verification status
 
 Rule library CRUD and copying rules into the configuration draft passed the five focused library/draft tests locally. The implementation handoff reports lint, typecheck, all 306 tests with `--test-concurrency=2`, and production build passing. Authenticated QA with the backend remains pending user testing, including library create/update/delete, concurrent version conflicts and copying a rule through draft save, sample tests and release/readiness. Library changes do not automatically change accepted production configuration.
