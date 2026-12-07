@@ -769,3 +769,32 @@ export interface WorkspaceEmailDelivery {
 export interface WorkspaceEmailRetryPayload {
   readonly version: number;
 }
+
+export type WorkspaceReportCategory = "DETECTION" | "INVESTIGATION" | "ALL";
+
+export interface WorkspaceReportingOverview {
+  readonly workspaceId: string;
+  readonly asOf: string;
+  readonly planType: WorkspacePlanType;
+  readonly transactions: number;
+  readonly detection: Readonly<Record<string, number>>;
+  readonly cases: Readonly<Record<string, number>>;
+}
+
+export interface WorkspaceEnterpriseReport {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly generatedBy: string;
+  readonly generatedAt: string;
+  readonly from: string;
+  readonly to: string;
+  readonly category: WorkspaceReportCategory;
+  readonly status: string;
+  readonly counts: Readonly<Record<string, number>>;
+}
+
+export interface WorkspaceGenerateReportPayload {
+  readonly from: string;
+  readonly to: string;
+  readonly category: WorkspaceReportCategory;
+}
