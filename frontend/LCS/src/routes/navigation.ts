@@ -7,7 +7,7 @@ export function getOperatorAlertSources(plan?: string): ScoringSource[] {
 }
 import type { TranslationKey } from "@/config/translations";
 import type { LucideIcon } from "lucide-react";
-import { Building2, Activity, AlertTriangle, Briefcase, Sliders, FolderKanban, Users, FileText, History, Server, TestTube2, CreditCard, MessageSquare, Upload } from "lucide-react";
+import { Building2, Activity, AlertTriangle, Briefcase, Sliders, FolderKanban, Users, FileText, History, Server, TestTube2, CreditCard, MessageSquare, Upload, FileSpreadsheet } from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -53,6 +53,7 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
           { id: "recent-alerts", label: nav?.items.recentAlerts || "Alert Queue", icon: AlertTriangle },
           { id: "active-cases", label: nav?.items.activeCases || "Case Queue", icon: Briefcase },
           { id: "data-import", label: t?.brandName === "FraudGuard" && nav?.items.projects?.includes("Dự án") ? "Nhập dữ liệu" : "Data import", icon: Upload },
+          { id: "transactions", label: t?.brandName === "FraudGuard" && nav?.items.projects?.includes("Dự án") ? "Giao dịch" : "Transactions", icon: FileSpreadsheet },
         ],
       },
       {

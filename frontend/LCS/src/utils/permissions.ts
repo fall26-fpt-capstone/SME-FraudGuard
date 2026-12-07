@@ -24,7 +24,7 @@ export function canAccessView(role: UserRole, view: SecondaryView): boolean {
     'Platform Admin': ['onboarding', 'consultation-requests', 'platform-health', 'plan-offers', 'rule-sets', 'audit-trail'],
     'Implementation Staff': ['onboarding', 'rule-sets', 'rule-templates', 'rule-testing', 'projects', 'audit-trail'],
     'SME Admin': ['risk-overview', 'recent-alerts', 'active-cases', 'reports', 'members', 'projects', 'rule-sets', 'plan-offers', 'audit-trail'],
-    'Operator': ['risk-overview', 'recent-alerts', 'active-cases', 'data-import', 'reports', 'audit-trail'],
+    'Operator': ['risk-overview', 'recent-alerts', 'active-cases', 'data-import', 'transactions', 'reports', 'audit-trail'],
     'Investigator': ['active-cases', 'my-cases', 'reports'],
   };
   return views[role]?.includes(view) ?? false;

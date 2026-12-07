@@ -1704,6 +1704,7 @@ function FraudGuardDashboardContent({
       "audit-trail": t.nav.items.auditTrail,
       "platform-health": t.nav.items.platformHealth,
       "data-import": language === "vi" ? "Nhập dữ liệu" : "Data import",
+      transactions: language === "vi" ? "Giao dịch" : "Transactions",
     };
     return navTitleMap[activeNavItem] || t.nav.items.riskOverview;
   }, [currentUser.role, activeNavItem, t, language, operatorAlertSource]);
