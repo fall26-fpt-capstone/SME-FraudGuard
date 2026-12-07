@@ -1,6 +1,7 @@
 "use client";
 
-import { PlatformHealthOverview } from "../fraudguard-dashboard/PlatformHealthOverview";
+import { PlatformOperationsView } from "../fraudguard-dashboard/PlatformOperationsView";
+import { EnterpriseAuditEventsView } from "../fraudguard-dashboard/EnterpriseAuditEventsView";
 import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorkspaceListView";
 import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/PlatformConsultationRequestsView";
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
@@ -1099,7 +1100,17 @@ export function AuthenticatedWorkspaceContent({
         <main className={styles.main}>
           {showDemoLink && <a className={styles.button} href="/demo">{language === "vi" ? "Thử dashboard theo vai trò" : "Preview role dashboards"}</a>}
           {session.account.role === "PLATFORM_ADMIN" && activeNavItem === "platform-health" ? (
-            <PlatformHealthOverview />
+            <PlatformOperationsView
+              accountId={session.account.accountId}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : session.account.role === "SME_ADMIN" && activeNavItem === "audit-trail" ? (
+            <EnterpriseAuditEventsView
+              accountId={session.account.accountId}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
               enterpriseDomain={enterpriseDomain}

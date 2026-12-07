@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 9C verification status
+
+Platform operations, AI connection controls and enterprise audit integration passed automated verification. After removing test-only loader guards and fixing shell mocks, the nine affected tests passed locally. The implementation handoff reports lint, typecheck and production build passing. Authenticated browser testing against the backend, including AI toggle confirmation and enterprise audit refresh, is deferred to the user. Restore the original global AI setting after any QA toggle test.
+
 ### Step 8A verification status
 
 Operator CSV/Excel import integration is implemented. Live testing with an authenticated QA Operator and the active enterprise mapping remains pending at the user's request. CSV import, Excel import, retained history/detail after reload, and mixed accepted/duplicate/conflict/invalid outcomes still require backend-connected browser verification before this workflow is considered fully verified.
