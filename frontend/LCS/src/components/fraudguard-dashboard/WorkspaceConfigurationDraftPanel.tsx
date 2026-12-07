@@ -26,6 +26,7 @@ import type {
   WorkspaceRuleConfiguration,
   WorkspaceSpecificationItem,
 } from "@/types/workspace";
+import { WorkspaceConfigurationSampleTestSection } from "./WorkspaceConfigurationSampleTestSection";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
 
 export interface WorkspaceConfigurationDraftPanelProps {
@@ -1994,6 +1995,20 @@ export function WorkspaceConfigurationDraftPanel({
           </div>
         </>
       )}
+
+      {workspaceId &&
+        (status === "ready" || status === "empty") &&
+        specGate !== "denied" && (
+          <WorkspaceConfigurationSampleTestSection
+            workspaceId={workspaceId}
+            draftVersion={draft?.version ?? null}
+            isEditingDraft={Boolean(editor)}
+            canRunTests={canEdit}
+            onReloadDraft={() => setReloadNonce((prev) => prev + 1)}
+            onSessionExpired={onSessionExpired}
+            onUnauthenticated={onUnauthenticated}
+          />
+        )}
     </section>
   );
 }

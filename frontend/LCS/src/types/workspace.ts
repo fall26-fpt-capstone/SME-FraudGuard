@@ -374,3 +374,77 @@ export interface WorkspaceConfigurationDraftSavePayload {
   readonly version: number | null;
   readonly definition: WorkspaceRuleConfiguration;
 }
+
+export type WorkspaceConfigurationChannel = "JSON" | "CSV";
+
+export type WorkspaceConfigurationExpectedOutcome = "NORMAL" | "ABNORMAL";
+
+export type WorkspaceConfigurationRowOutcome =
+  | "VALID"
+  | "INVALID"
+  | "ABNORMAL"
+  | "NORMAL";
+
+export interface WorkspaceConfigurationConditionResult {
+  readonly field: string;
+  readonly operator: string;
+  readonly matched: boolean;
+}
+
+export interface WorkspaceConfigurationRuleResult {
+  readonly ruleId: string;
+  readonly name: string;
+  readonly matched: boolean;
+  readonly conditions: readonly WorkspaceConfigurationConditionResult[];
+}
+
+export interface WorkspaceConfigurationEvalRow {
+  readonly row: number;
+  readonly outcome: WorkspaceConfigurationRowOutcome;
+  readonly normalized: Record<string, unknown>;
+  readonly rules: readonly WorkspaceConfigurationRuleResult[];
+  readonly error: string | null;
+}
+
+export interface WorkspaceConfigurationPreviewResponse {
+  readonly channel: WorkspaceConfigurationChannel;
+  readonly rows: readonly WorkspaceConfigurationEvalRow[];
+}
+
+export interface WorkspaceConfigurationTestReceipt {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly draftVersion: number;
+  readonly specificationVersion: number;
+  readonly channel: WorkspaceConfigurationChannel;
+  readonly evaluatorVersion: string;
+  readonly total: number;
+  readonly errors: number;
+  readonly abnormal: number;
+  readonly labeled: number;
+  readonly mismatches: number;
+  readonly passed: boolean;
+  readonly executedBy: string;
+  readonly createdAt: string;
+}
+
+export interface WorkspaceConfigurationTestResponse {
+  readonly receipt: WorkspaceConfigurationTestReceipt;
+  readonly rows: readonly WorkspaceConfigurationEvalRow[];
+}
+
+export interface WorkspaceConfigurationReceiptPageResponse {
+  readonly items: readonly WorkspaceConfigurationTestReceipt[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationSamplesPayload {
+  readonly version: number;
+  readonly channel: WorkspaceConfigurationChannel;
+  readonly rowsJson?: string;
+  readonly csv?: string;
+  readonly expected?: readonly WorkspaceConfigurationExpectedOutcome[];
+}

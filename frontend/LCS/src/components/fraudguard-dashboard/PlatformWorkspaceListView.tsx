@@ -1461,6 +1461,7 @@ export function PlatformWorkspaceListView({
     detailState.open,
     handleRequestCloseDetail,
   );
+  const restoringConfigurationUrlRef = useRef(false);
 
   const commitCompleteWorkspaceDetail = useCallback(
     (
@@ -2344,6 +2345,58 @@ export function PlatformWorkspaceListView({
     },
     [executeDetailLoad],
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const urlWsId = params.get("workspaceId")?.trim();
+    const urlTab = params.get("tab")?.trim();
+    if (
+      urlTab === "configuration" &&
+      urlWsId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(urlWsId)
+    ) {
+      restoringConfigurationUrlRef.current = true;
+      void executeDetailLoad(urlWsId, "");
+      modalModeRef.current = "configuration";
+      setModalMode("configuration");
+    }
+  }, [executeDetailLoad]);
+
+  const openDetailWorkspaceId = detailState.open ? detailState.detail?.id : undefined;
+  const isDetailStateLoading = detailState.open && detailState.status === "loading";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (restoringConfigurationUrlRef.current && isDetailStateLoading) {
+      return;
+    }
+    restoringConfigurationUrlRef.current = false;
+    try {
+      const url = new URL(window.location.href);
+      if (detailState.open && openDetailWorkspaceId && modalMode === "configuration") {
+        if (
+          url.searchParams.get("workspaceId") !== openDetailWorkspaceId ||
+          url.searchParams.get("tab") !== "configuration"
+        ) {
+          url.searchParams.set("workspaceId", openDetailWorkspaceId);
+          url.searchParams.set("tab", "configuration");
+          window.history.replaceState(window.history.state, "", url.toString());
+        }
+      } else if (
+        url.searchParams.has("workspaceId") ||
+        url.searchParams.has("tab") ||
+        url.searchParams.has("testId")
+      ) {
+        url.searchParams.delete("workspaceId");
+        url.searchParams.delete("tab");
+        url.searchParams.delete("testId");
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
+    } catch {
+      // Ignore history errors in restricted environments.
+    }
+  }, [detailState.open, isDetailStateLoading, openDetailWorkspaceId, modalMode]);
 
   const handleRetryDetail = useCallback(() => {
     if (!detailState.open) {
