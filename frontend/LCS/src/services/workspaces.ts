@@ -39,10 +39,17 @@ import type {
   WorkspaceDocumentItem,
   WorkspaceDocumentsQuery,
   WorkspaceEligibleStaffItem,
+  WorkspaceActivationPayload,
+  WorkspaceActivationState,
+  WorkspaceBillingPeriod,
   WorkspaceHandoverChangePayload,
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
   WorkspaceHandoverStatus,
+  WorkspaceInitialPlanAllocatePayload,
+  WorkspaceInitialPlanAllocation,
+  WorkspacePlanType,
+  WorkspaceSubscriptionCurrent,
   WorkspaceEligibleStaffPageResponse,
   WorkspaceEligibleStaffQuery,
   WorkspaceErrorCode,
@@ -7804,6 +7811,407 @@ export async function requestWorkspaceHandoverChanges(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace handover change payload.",
+    );
+  }
+  return parsed;
+}
+
+const uuidRegex = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+function isPlanType(value: unknown): value is WorkspacePlanType {
+  return value === "FREE" || value === "SUBSCRIPTION";
+}
+
+function isBillingPeriod(value: unknown): value is WorkspaceBillingPeriod {
+  return value === "MONTH" || value === "YEAR";
+}
+
+function isActivationState(value: unknown): value is WorkspaceActivationState {
+  return value === "ACTIVE" || value === "AWAITING_ACTIVATION";
+}
+
+function parseWorkspaceInitialPlanAllocation(
+  value: unknown,
+): WorkspaceInitialPlanAllocation | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.workspaceId !== "string" ||
+    !uuidRegex.test(r.workspaceId) ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.offerId !== "string" ||
+    !uuidRegex.test(r.offerId) ||
+    typeof r.offerName !== "string" ||
+    !r.offerName.trim() ||
+    !isPlanType(r.planType) ||
+    (r.period !== null && !isBillingPeriod(r.period)) ||
+    typeof r.allocatedBy !== "string" ||
+    !uuidRegex.test(r.allocatedBy) ||
+    typeof r.allocatedAt !== "string"
+  ) {
+    return null;
+  }
+  return {
+    workspaceId: r.workspaceId,
+    version: r.version,
+    offerId: r.offerId,
+    offerName: r.offerName,
+    planType: r.planType,
+    period: r.period,
+    allocatedBy: r.allocatedBy,
+    allocatedAt: r.allocatedAt,
+  };
+}
+
+function parseWorkspaceInitialPlanAllocatePayload(
+  value: unknown,
+): WorkspaceInitialPlanAllocatePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.offerId !== "string" ||
+    !uuidRegex.test(r.offerId) ||
+    typeof r.offerVersion !== "number" ||
+    !Number.isSafeInteger(r.offerVersion) ||
+    r.offerVersion < 0 ||
+    (r.period !== null && !isBillingPeriod(r.period))
+  ) {
+    return null;
+  }
+  if (r.version !== undefined) {
+    if (
+      typeof r.version !== "number" ||
+      !Number.isSafeInteger(r.version) ||
+      r.version < 0
+    ) {
+      return null;
+    }
+    return {
+      version: r.version,
+      offerId: r.offerId,
+      offerVersion: r.offerVersion,
+      period: r.period,
+    };
+  }
+  return {
+    offerId: r.offerId,
+    offerVersion: r.offerVersion,
+    period: r.period,
+  };
+}
+
+function parseWorkspaceActivationPayload(
+  value: unknown,
+): WorkspaceActivationPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.releaseId !== "string" ||
+    !uuidRegex.test(r.releaseId) ||
+    r.accepted !== true
+  ) {
+    return null;
+  }
+  return {
+    version: r.version,
+    releaseId: r.releaseId,
+    accepted: true,
+  };
+}
+
+function parseWorkspaceSubscriptionCurrent(
+  value: unknown,
+): WorkspaceSubscriptionCurrent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.workspaceId !== "string" ||
+    !uuidRegex.test(r.workspaceId) ||
+    !isActivationState(r.activationState) ||
+    !isPlanType(r.planType) ||
+    (r.activatedAt !== null && typeof r.activatedAt !== "string") ||
+    (r.validFrom !== null && typeof r.validFrom !== "string") ||
+    (r.validUntil !== null && typeof r.validUntil !== "string") ||
+    typeof r.canUseAi !== "boolean" ||
+    typeof r.canCreateCases !== "boolean" ||
+    typeof r.canPurchase !== "boolean" ||
+    typeof r.gatewayAvailable !== "boolean"
+  ) {
+    return null;
+  }
+  let initialAllocation: WorkspaceInitialPlanAllocation | null = null;
+  if (r.initialAllocation !== null && r.initialAllocation !== undefined) {
+    initialAllocation = parseWorkspaceInitialPlanAllocation(r.initialAllocation);
+    if (!initialAllocation) return null;
+  }
+  return {
+    workspaceId: r.workspaceId,
+    activationState: r.activationState,
+    planType: r.planType,
+    activatedAt: r.activatedAt,
+    validFrom: r.validFrom,
+    validUntil: r.validUntil,
+    canUseAi: r.canUseAi,
+    canCreateCases: r.canCreateCases,
+    canPurchase: r.canPurchase,
+    gatewayAvailable: r.gatewayAvailable,
+    initialAllocation,
+  };
+}
+
+export function classifyWorkspaceInitialPlanNotFound(
+  cause: unknown,
+): "allocation_missing" | "unknown" {
+  if (!isWorkspaceServiceError(cause) || cause.status !== 404) {
+    return "unknown";
+  }
+  const normalized = cause.message.toLowerCase();
+  if (normalized.includes("initial allocation not found")) {
+    return "allocation_missing";
+  }
+  return "unknown";
+}
+
+export async function handleWorkspaceInitialPlanGetBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/initial-plan`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInitialPlanAllocation(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace initial plan response format.",
+  );
+}
+
+export async function handleWorkspaceInitialPlanAllocateBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/initial-plan`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInitialPlanAllocation(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace initial plan allocation response format.",
+    {
+      method: "PUT",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceInitialPlanAllocatePayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_INITIAL_PLAN_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceActivationBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/activation`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceHandoverStatus(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace activation response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceActivationPayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_ACTIVATION_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleSubscriptionCurrentBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({
+      ok: true,
+      path: "/api/v1/subscription/current",
+    }),
+    (json) => {
+      const parsed = parseWorkspaceSubscriptionCurrent(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription current response format.",
+  );
+}
+
+export async function fetchWorkspaceInitialPlan(
+  workspaceId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceInitialPlanAllocation> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/initial-plan`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceInitialPlanAllocation(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace initial plan payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function allocateWorkspaceInitialPlan(
+  workspaceId: string,
+  payload: WorkspaceInitialPlanAllocatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceInitialPlanAllocation> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = parseWorkspaceInitialPlanAllocatePayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Invalid initial plan allocation payload.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/initial-plan`,
+    {
+      method: "PUT",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceInitialPlanAllocation(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace initial plan allocation payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function activateWorkspace(
+  workspaceId: string,
+  payload: WorkspaceActivationPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceHandoverStatus> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = parseWorkspaceActivationPayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Invalid workspace activation payload.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/activation`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceHandoverStatus(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace activation response payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchSubscriptionCurrent(options?: {
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+}): Promise<WorkspaceSubscriptionCurrent> {
+  const data = await fetchWorkspaceBridgeJson("/api/subscription/current", {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceSubscriptionCurrent(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription current payload.",
     );
   }
   return parsed;

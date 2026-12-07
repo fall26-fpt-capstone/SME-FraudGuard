@@ -524,3 +524,45 @@ export interface WorkspaceHandoverChangePayload {
   readonly version: number;
   readonly comment: string;
 }
+
+export type WorkspacePlanType = "FREE" | "SUBSCRIPTION";
+export type WorkspaceBillingPeriod = "MONTH" | "YEAR";
+export type WorkspaceActivationState = "ACTIVE" | "AWAITING_ACTIVATION";
+
+export interface WorkspaceInitialPlanAllocation {
+  readonly workspaceId: string;
+  readonly version: number;
+  readonly offerId: string;
+  readonly offerName: string;
+  readonly planType: WorkspacePlanType;
+  readonly period: WorkspaceBillingPeriod | null;
+  readonly allocatedBy: string;
+  readonly allocatedAt: string;
+}
+
+export interface WorkspaceInitialPlanAllocatePayload {
+  readonly version?: number;
+  readonly offerId: string;
+  readonly offerVersion: number;
+  readonly period: WorkspaceBillingPeriod | null;
+}
+
+export interface WorkspaceActivationPayload {
+  readonly version: number;
+  readonly releaseId: string;
+  readonly accepted: true;
+}
+
+export interface WorkspaceSubscriptionCurrent {
+  readonly workspaceId: string;
+  readonly activationState: WorkspaceActivationState;
+  readonly planType: WorkspacePlanType;
+  readonly activatedAt: string | null;
+  readonly validFrom: string | null;
+  readonly validUntil: string | null;
+  readonly canUseAi: boolean;
+  readonly canCreateCases: boolean;
+  readonly canPurchase: boolean;
+  readonly gatewayAvailable: boolean;
+  readonly initialAllocation: WorkspaceInitialPlanAllocation | null;
+}
