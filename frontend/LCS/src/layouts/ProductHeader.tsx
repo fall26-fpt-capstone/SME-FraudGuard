@@ -1,7 +1,7 @@
 "use client";
 
 import { Sun, Moon, Globe, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { type Enterprise } from "@/types/enterprise";
 import { getSectionsForRole } from "@/routes/navigation";
 import { AlertNavigationGroup, type AlertNavigationProps } from "./AlertNavigationGroup";
@@ -34,6 +34,7 @@ interface ProductHeaderProps extends AlertNavigationProps {
   isRefreshingSession?: boolean;
   onLogout?: () => void;
   isLoggingOut?: boolean;
+  notificationTrigger?: ReactNode;
 }
 
 export function ProductHeader({
@@ -56,6 +57,7 @@ export function ProductHeader({
   isRefreshingSession = false,
   onLogout,
   isLoggingOut = false,
+  notificationTrigger,
   alertPlan,
   activeAlertSource,
   onAlertSourceChange,
@@ -88,7 +90,9 @@ export function ProductHeader({
         </div>
 
         <div className={styles.headerRight}>
-          {currentUser &&
+          {notificationTrigger}
+          {!notificationTrigger &&
+            currentUser &&
             onOpenNotification &&
             ["SME Admin", "Operator", "Investigator"].includes(currentUser.role) && (
               <NotificationCenter

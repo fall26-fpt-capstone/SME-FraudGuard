@@ -52,6 +52,10 @@ import type {
   WorkspaceDetectionAlertPageResponse,
   WorkspaceDetectionAttempt,
   WorkspaceTransactionDetail,
+  WorkspaceNotification,
+  WorkspaceNotificationPageResponse,
+  WorkspaceEmailDelivery,
+  WorkspaceEmailRetryPayload,
   WorkspaceHandoverChangePayload,
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
@@ -9855,6 +9859,316 @@ export async function fetchWorkspaceTransactionDetail(
   const parsed = parseWorkspaceTransactionDetail(data);
   if (!parsed) {
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid transaction detail payload.");
+  }
+  return parsed;
+}
+
+function parseWorkspaceNotification(value: unknown): WorkspaceNotification | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const id = typeof r.id === "string" && validateWorkspaceId(r.id) ? r.id : null;
+  const kind = typeof r.kind === "string" && r.kind.trim().length > 0 ? r.kind.trim() : null;
+  const referenceId =
+    typeof r.referenceId === "string" && validateWorkspaceId(r.referenceId) ? r.referenceId : null;
+  const createdAt = typeof r.createdAt === "string" && r.createdAt.trim() ? r.createdAt.trim() : null;
+  const readAt =
+    r.readAt === null || r.readAt === undefined
+      ? null
+      : typeof r.readAt === "string" && r.readAt.trim()
+        ? r.readAt.trim()
+        : undefined;
+  if (!id || !kind || !referenceId || !createdAt || readAt === undefined) return null;
+  return {
+    id,
+    kind,
+    referenceId,
+    createdAt,
+    readAt,
+  };
+}
+
+function parseWorkspaceNotificationPage(
+  value: unknown,
+): WorkspaceNotificationPageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (!Array.isArray(r.items)) return null;
+  const items: WorkspaceNotification[] = [];
+  for (const item of r.items) {
+    const parsed = parseWorkspaceNotification(item);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  if (
+    typeof r.page !== "number" ||
+    typeof r.size !== "number" ||
+    typeof r.totalElements !== "number" ||
+    typeof r.totalPages !== "number"
+  ) {
+    return null;
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+function parseWorkspaceEmailDelivery(value: unknown): WorkspaceEmailDelivery | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const notificationId =
+    typeof r.notificationId === "string" && validateWorkspaceId(r.notificationId)
+      ? r.notificationId
+      : null;
+  const version =
+    typeof r.version === "number" && Number.isInteger(r.version) && r.version >= 0
+      ? r.version
+      : null;
+  const status =
+    typeof r.status === "string" && r.status.trim().length > 0 ? r.status.trim() : null;
+  const attempts =
+    typeof r.attempts === "number" && Number.isInteger(r.attempts) && r.attempts >= 0
+      ? r.attempts
+      : null;
+  const nextAttemptAt =
+    r.nextAttemptAt === null || r.nextAttemptAt === undefined
+      ? null
+      : typeof r.nextAttemptAt === "string" && r.nextAttemptAt.trim()
+        ? r.nextAttemptAt.trim()
+        : undefined;
+  const submittedAt =
+    r.submittedAt === null || r.submittedAt === undefined
+      ? null
+      : typeof r.submittedAt === "string" && r.submittedAt.trim()
+        ? r.submittedAt.trim()
+        : undefined;
+  const failureCode =
+    r.failureCode === null || r.failureCode === undefined
+      ? null
+      : typeof r.failureCode === "string" && r.failureCode.trim()
+        ? r.failureCode.trim()
+        : undefined;
+  if (
+    !notificationId ||
+    version === null ||
+    !status ||
+    attempts === null ||
+    nextAttemptAt === undefined ||
+    submittedAt === undefined ||
+    failureCode === undefined
+  ) {
+    return null;
+  }
+  return {
+    notificationId,
+    version,
+    status,
+    attempts,
+    nextAttemptAt,
+    submittedAt,
+    failureCode,
+  };
+}
+
+function parseWorkspaceEmailRetryPayload(value: unknown): WorkspaceEmailRetryPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const keys = Object.keys(r);
+  if (keys.length !== 1 || keys[0] !== "version") return null;
+  if (typeof r.version !== "number" || !Number.isInteger(r.version) || r.version < 0) {
+    return null;
+  }
+  return { version: r.version };
+}
+
+export async function handleWorkspaceNotificationsListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/notifications"),
+    (json) => {
+      const parsed = parseWorkspaceNotificationPage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid notifications list response format.",
+  );
+}
+
+export async function handleWorkspaceNotificationReadBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly notificationId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.notificationId);
+      if (!validId) return { ok: false, detail: "INVALID_NOTIFICATION_ID" };
+      return { ok: true, path: `/api/v1/notifications/${validId}/read` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceNotification(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid notification read response format.",
+    { method: "POST", readBodyText: async () => "{}" },
+  );
+}
+
+export async function handleWorkspaceNotificationEmailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly notificationId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.notificationId);
+      if (!validId) return { ok: false, detail: "INVALID_NOTIFICATION_ID" };
+      return { ok: true, path: `/api/v1/notifications/${validId}/email` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceEmailDelivery(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid notification email delivery response format.",
+  );
+}
+
+export async function handleWorkspaceNotificationEmailRetryBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly notificationId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.notificationId);
+      if (!validId) return { ok: false, detail: "INVALID_NOTIFICATION_ID" };
+      return { ok: true, path: `/api/v1/notifications/${validId}/email/retry` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceEmailDelivery(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid notification email retry response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceEmailRetryPayload(parsedJson);
+        if (!payload) throw new Error("INVALID_EMAIL_RETRY_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function fetchWorkspaceNotifications(
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceNotificationPageResponse> {
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/notifications?page=${encodeURIComponent(String(page))}&size=${encodeURIComponent(String(size))}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceNotificationPage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid notifications payload.");
+  }
+  return parsed;
+}
+
+export async function markWorkspaceNotificationRead(
+  notificationId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceNotification> {
+  const validId = validateWorkspaceId(notificationId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_NOTIFICATION_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/notifications/${encodeURIComponent(validId)}/read`,
+    {
+      method: "POST",
+      csrf: true,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceNotification(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid notification read payload.");
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceNotificationEmail(
+  notificationId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceEmailDelivery> {
+  const validId = validateWorkspaceId(notificationId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_NOTIFICATION_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/notifications/${encodeURIComponent(validId)}/email`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceEmailDelivery(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid email delivery payload.");
+  }
+  return parsed;
+}
+
+export async function retryWorkspaceNotificationEmail(
+  notificationId: string,
+  payload: WorkspaceEmailRetryPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceEmailDelivery> {
+  const validId = validateWorkspaceId(notificationId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_NOTIFICATION_ID");
+  }
+  const validPayload = parseWorkspaceEmailRetryPayload(payload);
+  if (!validPayload) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_EMAIL_RETRY_PAYLOAD");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/notifications/${encodeURIComponent(validId)}/email/retry`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validPayload),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceEmailDelivery(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid email retry payload.");
   }
   return parsed;
 }

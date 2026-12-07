@@ -720,3 +720,52 @@ export interface WorkspaceTransactionDetail {
   readonly values: Readonly<Record<string, unknown>>;
   readonly attempts: readonly WorkspaceDetectionAttempt[];
 }
+
+export type WorkspaceNotificationKind =
+  | "ALERT_CREATED"
+  | "CASE_OPENED"
+  | "INVESTIGATOR_ASSIGNED"
+  | "SELF_INVESTIGATION_STARTED"
+  | "FINDINGS_SAVED"
+  | "REPORT_SUBMITTED"
+  | "CASE_CLOSED"
+  | "ADDITIONAL_WORK_REQUESTED"
+  | (string & {});
+
+export interface WorkspaceNotification {
+  readonly id: string;
+  readonly kind: WorkspaceNotificationKind;
+  readonly referenceId: string;
+  readonly createdAt: string;
+  readonly readAt: string | null;
+}
+
+export interface WorkspaceNotificationPageResponse {
+  readonly items: readonly WorkspaceNotification[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export type WorkspaceEmailDeliveryStatus =
+  | "PENDING"
+  | "RETRY"
+  | "SUBMITTED"
+  | "FAILED"
+  | "CANCELLED"
+  | (string & {});
+
+export interface WorkspaceEmailDelivery {
+  readonly notificationId: string;
+  readonly version: number;
+  readonly status: WorkspaceEmailDeliveryStatus;
+  readonly attempts: number;
+  readonly nextAttemptAt: string | null;
+  readonly submittedAt: string | null;
+  readonly failureCode: string | null;
+}
+
+export interface WorkspaceEmailRetryPayload {
+  readonly version: number;
+}
