@@ -5,6 +5,7 @@ import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorks
 import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/PlatformConsultationRequestsView";
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
+import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1104,6 +1105,19 @@ export function AuthenticatedWorkspaceContent({
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
+          ) : session.account.role === "SME_ADMIN" && activeNavItem === "rule-sets" ? (
+            <div className={styles.authWorkspaceStack}>
+              <div className={styles.pageHeading}>
+                <div>
+                  <h1>{activeSectionLabel}</h1>
+                </div>
+              </div>
+              <WorkspaceConfigurationDraftPanel
+                workspaceId={session.account.workspaceId ?? null}
+                onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+                onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+              />
+            </div>
           ) : session.account.role === "SME_ADMIN" && activeNavItem === "projects" ? (
             <div className={styles.authWorkspaceStack}>
               <div className={styles.pageHeading}>

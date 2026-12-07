@@ -22,6 +22,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sliders,
   User,
   UserMinus,
   UserPlus,
@@ -35,6 +36,7 @@ import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
 import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
+import { WorkspaceConfigurationDraftPanel } from "./WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "./WorkspaceDocumentsPanel";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
 import type {
@@ -235,7 +237,8 @@ type ModalPanelMode =
   | "personnel"
   | "specification"
   | "specification_history"
-  | "documents";
+  | "documents"
+  | "configuration";
 
 type SpecificationPanelStatus =
   | "loading"
@@ -9288,6 +9291,7 @@ export function PlatformWorkspaceListView({
     const isSpecification = modalMode === "specification";
     const isSpecificationHistory = modalMode === "specification_history";
     const isDocuments = modalMode === "documents";
+    const isConfiguration = modalMode === "configuration";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -9426,6 +9430,21 @@ export function PlatformWorkspaceListView({
                   <Paperclip size={14} aria-hidden="true" />
                   <span>{language === "vi" ? "Tài liệu đính kèm" : "Attachments"}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
+                    isConfiguration ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isConfiguration ? "page" : undefined}
+                  onClick={() => setModalMode("configuration")}
+                >
+                  <Sliders size={14} aria-hidden="true" />
+                  <span>
+                    {language === "vi"
+                      ? "Cấu hình dữ liệu & quy tắc"
+                      : "Data & rule configuration"}
+                  </span>
+                </button>
                 {!isAdminViewer && (
                   <button
                     type="button"
@@ -9481,6 +9500,15 @@ export function PlatformWorkspaceListView({
           ) : isDocuments && detailState.detail ? (
             <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
               <WorkspaceDocumentsPanel
+                workspaceId={detailState.detail.id}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
+                embedded
+              />
+            </div>
+          ) : isConfiguration && detailState.detail ? (
+            <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
+              <WorkspaceConfigurationDraftPanel
                 workspaceId={detailState.detail.id}
                 onSessionExpired={onSessionExpired}
                 onUnauthenticated={onUnauthenticated}

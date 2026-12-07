@@ -290,3 +290,82 @@ export interface WorkspaceDocumentsQuery {
   readonly page?: number;
   readonly size?: number;
 }
+
+export type WorkspaceConfigurationDraftNotFoundReason =
+  | "DRAFT_NOT_FOUND"
+  | "WORKSPACE_NOT_FOUND"
+  | "AMBIGUOUS";
+
+export type WorkspaceConfigurationFieldType =
+  | "STRING"
+  | "NUMBER"
+  | "BOOLEAN"
+  | "INSTANT";
+
+export type WorkspaceConfigurationTransform =
+  | "IDENTITY"
+  | "TRIM"
+  | "UPPERCASE"
+  | "DECIMAL"
+  | "BOOLEAN"
+  | "ISO_INSTANT"
+  | "DIFFERENT_TEXT";
+
+export type WorkspaceConfigurationLogic = "AND" | "OR";
+
+export type WorkspaceConfigurationOperator =
+  | "EQ"
+  | "NE"
+  | "GT"
+  | "GTE"
+  | "LT"
+  | "LTE"
+  | "IN"
+  | "NOT_IN"
+  | "HAS_VALUE"
+  | "HAS_NO_VALUE";
+
+export interface WorkspaceConfigurationField {
+  readonly name: string;
+  readonly type: WorkspaceConfigurationFieldType;
+  readonly required: boolean;
+  readonly sensitive: boolean;
+  readonly description: string | null;
+}
+
+export interface WorkspaceConfigurationBinding {
+  readonly target: string;
+  readonly source: string;
+  readonly transform: WorkspaceConfigurationTransform | null;
+  readonly otherSource: string | null;
+}
+
+export interface WorkspaceConfigurationCondition {
+  readonly field: string;
+  readonly operator: WorkspaceConfigurationOperator;
+  readonly value: unknown;
+}
+
+export interface WorkspaceConfigurationRule {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly enabled: boolean;
+  readonly logic: WorkspaceConfigurationLogic;
+  readonly conditions: readonly WorkspaceConfigurationCondition[];
+}
+
+export interface WorkspaceRuleConfiguration {
+  readonly fields: readonly WorkspaceConfigurationField[];
+  readonly jsonMapping: readonly WorkspaceConfigurationBinding[];
+  readonly csvMapping: readonly WorkspaceConfigurationBinding[];
+  readonly rules: readonly WorkspaceConfigurationRule[];
+}
+
+export interface WorkspaceConfigurationDraft {
+  readonly workspaceId: string;
+  readonly version: number;
+  readonly specificationVersion: number;
+  readonly definition: WorkspaceRuleConfiguration;
+  readonly updatedAt: string;
+}
