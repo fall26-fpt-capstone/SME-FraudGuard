@@ -60,6 +60,12 @@ import type {
   WorkspaceReportingOverview,
   WorkspaceEnterpriseReport,
   WorkspaceGenerateReportPayload,
+  WorkspaceOperationalFailure,
+  PlatformOperationsSnapshot,
+  PlatformAiConnection,
+  PlatformAiConnectionUpdatePayload,
+  EnterpriseAuditEvent,
+  EnterpriseAuditEventPageResponse,
   WorkspaceHandoverChangePayload,
   WorkspaceHandoverReviewPayload,
   WorkspaceHandoverStage,
@@ -10583,4 +10589,402 @@ export async function downloadWorkspaceReportCsv(
 
   const blob = await response.blob();
   return { blob, filename: `report-${validId}.csv` };
+}
+
+const MAX_OPERATIONS_RANGE_MS = 31 * 24 * 60 * 60 * 1000;
+
+function parsePlatformOperationsSnapshot(
+  value: unknown,
+): PlatformOperationsSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const observedAt =
+    typeof r.observedAt === "string" && r.observedAt.trim() ? r.observedAt.trim() : null;
+  const from = typeof r.from === "string" && r.from.trim() ? r.from.trim() : null;
+  const to = typeof r.to === "string" && r.to.trim() ? r.to.trim() : null;
+  const database =
+    typeof r.database === "string" && r.database.trim() ? r.database.trim() : null;
+  const ai = typeof r.ai === "string" && r.ai.trim() ? r.ai.trim() : null;
+  const emailDispatcher =
+    typeof r.emailDispatcher === "string" && r.emailDispatcher.trim()
+      ? r.emailDispatcher.trim()
+      : null;
+  const telemetryStartedAt =
+    typeof r.telemetryStartedAt === "string" && r.telemetryStartedAt.trim()
+      ? r.telemetryStartedAt.trim()
+      : null;
+  const counts = parseCountsMap(r.counts);
+  if (!r.coverage || typeof r.coverage !== "object" || Array.isArray(r.coverage)) {
+    return null;
+  }
+  const coverage: Record<string, string> = {};
+  for (const [k, v] of Object.entries(r.coverage as Record<string, unknown>)) {
+    if (typeof v !== "string") return null;
+    coverage[k] = v;
+  }
+  if (!Array.isArray(r.recentFailures)) return null;
+  const recentFailures: WorkspaceOperationalFailure[] = [];
+  for (const item of r.recentFailures) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const f = item as Record<string, unknown>;
+    const reference =
+      f.reference === null || f.reference === undefined
+        ? null
+        : typeof f.reference === "string" && f.reference.trim()
+          ? f.reference.trim()
+          : undefined;
+    const occurredAt =
+      typeof f.occurredAt === "string" && f.occurredAt.trim() ? f.occurredAt.trim() : null;
+    const category =
+      typeof f.category === "string" && f.category.trim() ? f.category.trim() : null;
+    const status =
+      typeof f.status === "number" && Number.isInteger(f.status) ? f.status : null;
+    if (reference === undefined || !occurredAt || !category || status === null) return null;
+    recentFailures.push({ reference, occurredAt, category, status });
+  }
+  if (
+    !observedAt ||
+    !from ||
+    !to ||
+    !database ||
+    !ai ||
+    !emailDispatcher ||
+    !telemetryStartedAt ||
+    !counts
+  ) {
+    return null;
+  }
+  return {
+    observedAt,
+    from,
+    to,
+    database,
+    ai,
+    emailDispatcher,
+    counts,
+    coverage,
+    recentFailures,
+    telemetryStartedAt,
+  };
+}
+
+function parsePlatformAiConnection(value: unknown): PlatformAiConnection | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.enabled !== "boolean" ||
+    typeof r.configured !== "boolean" ||
+    typeof r.available !== "boolean" ||
+    typeof r.state !== "string" ||
+    !r.state.trim() ||
+    typeof r.version !== "number" ||
+    !Number.isInteger(r.version) ||
+    r.version < 0
+  ) {
+    return null;
+  }
+  const modelVersion =
+    r.modelVersion === null || r.modelVersion === undefined
+      ? null
+      : typeof r.modelVersion === "string"
+        ? r.modelVersion
+        : undefined;
+  const updatedAt =
+    r.updatedAt === null || r.updatedAt === undefined
+      ? null
+      : typeof r.updatedAt === "string"
+        ? r.updatedAt
+        : undefined;
+  const updatedBy =
+    r.updatedBy === null || r.updatedBy === undefined
+      ? null
+      : typeof r.updatedBy === "string"
+        ? r.updatedBy
+        : undefined;
+  if (
+    modelVersion === undefined ||
+    updatedAt === undefined ||
+    updatedBy === undefined
+  ) {
+    return null;
+  }
+  return {
+    enabled: r.enabled,
+    configured: r.configured,
+    available: r.available,
+    state: r.state.trim(),
+    modelVersion,
+    version: r.version,
+    updatedAt,
+    updatedBy,
+  };
+}
+
+function parsePlatformAiConnectionUpdatePayload(
+  value: unknown,
+): PlatformAiConnectionUpdatePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const keys = Object.keys(r);
+  if (keys.length !== 2 || !keys.includes("enabled") || !keys.includes("version")) {
+    return null;
+  }
+  if (
+    typeof r.enabled !== "boolean" ||
+    typeof r.version !== "number" ||
+    !Number.isInteger(r.version) ||
+    r.version < 0
+  ) {
+    return null;
+  }
+  return { enabled: r.enabled, version: r.version };
+}
+
+function parseEnterpriseAuditEvent(value: unknown): EnterpriseAuditEvent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const id = typeof r.id === "string" && validateWorkspaceId(r.id) ? r.id : null;
+  const actorId =
+    r.actorId === null || r.actorId === undefined
+      ? null
+      : typeof r.actorId === "string" && validateWorkspaceId(r.actorId)
+        ? r.actorId
+        : undefined;
+  const action =
+    typeof r.action === "string" && r.action.trim() ? r.action.trim() : null;
+  const objectId =
+    r.objectId === null || r.objectId === undefined
+      ? null
+      : typeof r.objectId === "string" && validateWorkspaceId(r.objectId)
+        ? r.objectId
+        : undefined;
+  const occurredAt =
+    typeof r.occurredAt === "string" && r.occurredAt.trim() ? r.occurredAt.trim() : null;
+  if (!id || actorId === undefined || !action || objectId === undefined || !occurredAt) {
+    return null;
+  }
+  return { id, actorId, action, objectId, occurredAt };
+}
+
+function parseEnterpriseAuditEventPage(
+  value: unknown,
+): EnterpriseAuditEventPageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (!Array.isArray(r.items)) return null;
+  const items: EnterpriseAuditEvent[] = [];
+  for (const item of r.items) {
+    const parsed = parseEnterpriseAuditEvent(item);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  if (
+    typeof r.page !== "number" ||
+    typeof r.size !== "number" ||
+    typeof r.totalElements !== "number" ||
+    typeof r.totalPages !== "number"
+  ) {
+    return null;
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+export async function handlePlatformOperationsBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => {
+      const fromRaw = url.searchParams.get("from")?.trim() ?? "";
+      const toRaw = url.searchParams.get("to")?.trim() ?? "";
+      const fromMs = Date.parse(fromRaw);
+      const toMs = Date.parse(toRaw);
+      if (
+        !fromRaw ||
+        !toRaw ||
+        !Number.isFinite(fromMs) ||
+        !Number.isFinite(toMs) ||
+        fromMs < MIN_BE_INSTANT_MS ||
+        toMs > MAX_BE_INSTANT_MS ||
+        fromMs >= toMs ||
+        toMs - fromMs > MAX_OPERATIONS_RANGE_MS
+      ) {
+        return {
+          ok: false,
+          detail: "Use a non-empty monitoring period of at most 31 days.",
+        };
+      }
+      const fromIso = new Date(fromMs).toISOString();
+      const toIso = new Date(toMs).toISOString();
+      return {
+        ok: true,
+        path: `/api/v1/platform/operations?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+      };
+    },
+    (json) => {
+      const parsed = parsePlatformOperationsSnapshot(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid platform operations response format.",
+  );
+}
+
+export async function handlePlatformAiConnectionGetBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/platform/ai-connection" }),
+    (json) => {
+      const parsed = parsePlatformAiConnection(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid AI connection response format.",
+  );
+}
+
+export async function handlePlatformAiConnectionUpdateBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly readBodyText: () => Promise<string> },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/platform/ai-connection" }),
+    (json) => {
+      const parsed = parsePlatformAiConnection(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid AI connection update response format.",
+    {
+      method: "PUT",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parsePlatformAiConnectionUpdatePayload(parsedJson);
+        if (!payload) throw new Error("INVALID_AI_CONNECTION_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleEnterpriseAuditEventsBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/audit-events"),
+    (json) => {
+      const parsed = parseEnterpriseAuditEventPage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid audit events response format.",
+  );
+}
+
+export async function fetchPlatformOperations(
+  from: string,
+  to: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<PlatformOperationsSnapshot> {
+  const fromMs = Date.parse(from);
+  const toMs = Date.parse(to);
+  if (
+    !Number.isFinite(fromMs) ||
+    !Number.isFinite(toMs) ||
+    fromMs >= toMs ||
+    toMs - fromMs > MAX_OPERATIONS_RANGE_MS
+  ) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Use a non-empty monitoring period of at most 31 days.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/platform/operations?from=${encodeURIComponent(new Date(fromMs).toISOString())}&to=${encodeURIComponent(new Date(toMs).toISOString())}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parsePlatformOperationsSnapshot(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid platform operations payload.");
+  }
+  return parsed;
+}
+
+export async function fetchPlatformAiConnection(options?: {
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+}): Promise<PlatformAiConnection> {
+  const data = await fetchWorkspaceBridgeJson("/api/platform/ai-connection", {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parsePlatformAiConnection(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid AI connection payload.");
+  }
+  return parsed;
+}
+
+export async function updatePlatformAiConnection(
+  payload: PlatformAiConnectionUpdatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<PlatformAiConnection> {
+  const validPayload = parsePlatformAiConnectionUpdatePayload(payload);
+  if (!validPayload) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "INVALID_AI_CONNECTION_PAYLOAD",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson("/api/platform/ai-connection", {
+    method: "PUT",
+    csrf: true,
+    body: JSON.stringify(validPayload),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parsePlatformAiConnection(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid AI connection update payload.");
+  }
+  return parsed;
+}
+
+export async function fetchEnterpriseAuditEvents(
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<EnterpriseAuditEventPageResponse> {
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/audit-events?page=${encodeURIComponent(String(page))}&size=${encodeURIComponent(String(size))}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseEnterpriseAuditEventPage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid audit events payload.");
+  }
+  return parsed;
 }

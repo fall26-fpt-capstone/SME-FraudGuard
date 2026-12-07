@@ -1019,6 +1019,28 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
       '@/services/workspaces': {
         DEFAULT_WORKSPACE_PAGE_SIZE: 20,
         MAX_WORKSPACE_SEARCH_LENGTH: 100,
+        fetchPlatformOperations: async () => ({
+          observedAt: '2026-12-08T00:00:00Z',
+          from: '2026-12-01T00:00:00Z',
+          to: '2026-12-08T00:00:00Z',
+          database: 'AVAILABLE',
+          ai: 'UNKNOWN',
+          emailDispatcher: 'CONFIGURED',
+          counts: {},
+          coverage: {},
+          recentFailures: [],
+          telemetryStartedAt: '2026-12-08T00:00:00Z',
+        }),
+        fetchPlatformAiConnection: async () => ({
+          enabled: false,
+          configured: false,
+          available: false,
+          state: 'DISABLED',
+          modelVersion: null,
+          version: 0,
+          updatedAt: null,
+          updatedBy: null,
+        }),
         WorkspaceServiceError,
         fetchWorkspacePage: async (q) => {
           workspaceCalls.push(q);
@@ -1133,6 +1155,28 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
       '@/services/workspaces': {
         DEFAULT_WORKSPACE_PAGE_SIZE: 20,
         MAX_WORKSPACE_SEARCH_LENGTH: 100,
+        fetchPlatformOperations: async () => ({
+          observedAt: '2026-12-08T00:00:00Z',
+          from: '2026-12-01T00:00:00Z',
+          to: '2026-12-08T00:00:00Z',
+          database: 'AVAILABLE',
+          ai: 'UNKNOWN',
+          emailDispatcher: 'CONFIGURED',
+          counts: {},
+          coverage: {},
+          recentFailures: [],
+          telemetryStartedAt: '2026-12-08T00:00:00Z',
+        }),
+        fetchPlatformAiConnection: async () => ({
+          enabled: false,
+          configured: false,
+          available: false,
+          state: 'DISABLED',
+          modelVersion: null,
+          version: 0,
+          updatedAt: null,
+          updatedBy: null,
+        }),
         WorkspaceServiceError,
         fetchWorkspacePage: async () => {
           throw new Error('Staff workspace list must not be wired in this phase');

@@ -798,3 +798,62 @@ export interface WorkspaceGenerateReportPayload {
   readonly to: string;
   readonly category: WorkspaceReportCategory;
 }
+
+export interface WorkspaceOperationalFailure {
+  readonly reference: string | null;
+  readonly occurredAt: string;
+  readonly category: string;
+  readonly status: number;
+}
+
+export interface PlatformOperationsSnapshot {
+  readonly observedAt: string;
+  readonly from: string;
+  readonly to: string;
+  readonly database: string;
+  readonly ai: string;
+  readonly emailDispatcher: string;
+  readonly counts: Readonly<Record<string, number>>;
+  readonly coverage: Readonly<Record<string, string>>;
+  readonly recentFailures: readonly WorkspaceOperationalFailure[];
+  readonly telemetryStartedAt: string;
+}
+
+export type PlatformAiConnectionState =
+  | "DISABLED"
+  | "NOT_CONFIGURED"
+  | "READY"
+  | "UNAVAILABLE"
+  | (string & {});
+
+export interface PlatformAiConnection {
+  readonly enabled: boolean;
+  readonly configured: boolean;
+  readonly available: boolean;
+  readonly state: PlatformAiConnectionState;
+  readonly modelVersion: string | null;
+  readonly version: number;
+  readonly updatedAt: string | null;
+  readonly updatedBy: string | null;
+}
+
+export interface PlatformAiConnectionUpdatePayload {
+  readonly enabled: boolean;
+  readonly version: number;
+}
+
+export interface EnterpriseAuditEvent {
+  readonly id: string;
+  readonly actorId: string | null;
+  readonly action: string;
+  readonly objectId: string | null;
+  readonly occurredAt: string;
+}
+
+export interface EnterpriseAuditEventPageResponse {
+  readonly items: readonly EnterpriseAuditEvent[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
