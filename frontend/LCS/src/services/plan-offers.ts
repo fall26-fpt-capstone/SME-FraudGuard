@@ -1,8 +1,19 @@
-import type { BridgeResult } from "@/services/auth";
+import {
+  AuthServiceError,
+  type BridgeResult,
+  callUpstream,
+  extractAuthTokenFromCookieHeader,
+  parseUpstreamJsonOrText,
+  resolveBackendBaseUrl,
+  resolveExpectedOrigin,
+  verifySameOriginMutation,
+} from "@/services/auth";
 import {
   executeAuthenticatedWorkspaceUpstreamGet,
   fetchWorkspaceBridgeJson,
+  mapUpstreamWorkspaceError,
   WorkspaceServiceError,
+  workspaceErrorResult,
   type HandleWorkspaceBridgeOptions,
   validateWorkspaceId,
 } from "@/services/workspaces";
@@ -246,4 +257,109 @@ export async function fetchPlanOfferHistory(id: string, page = 0): Promise<PlanO
   const result = parseHistoryPage(await fetchWorkspaceBridgeJson(`/api/plan-offers/${validId}/history?page=${page}`));
   if (!result) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502);
   return result;
+}
+
+export async function handlePlanOfferDeleteBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly offerId: string },
+): Promise<BridgeResult> {
+  const { method, offerId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "DELETE") {
+    return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+  }
+
+  const { origin: expectedOrigin, secure } = resolveExpectedOrigin(
+    headers,
+    requestUrl,
+  );
+  const csrfCheck = verifySameOriginMutation(headers, expectedOrigin);
+  if (!csrfCheck.ok) {
+    return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+  }
+
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return workspaceErrorResult(401, "UNAUTHENTICATED");
+  }
+
+  const validId = validateWorkspaceId(offerId);
+  if (!validId) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid plan offer ID.");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(requestUrl);
+  } catch {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid request URL.");
+  }
+
+  const versionRaw = parsedUrl.searchParams.get("version");
+  if (!versionRaw || !/^(0|[1-9]\d*)$/.test(versionRaw)) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid version.");
+  }
+  const version = Number(versionRaw);
+  if (!Number.isSafeInteger(version) || version < 0) {
+    return workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid version.");
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+    }
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `/api/v1/plan-offers/${encodeURIComponent(validId)}?version=${encodeURIComponent(String(version))}`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return mapUpstreamWorkspaceError(
+      upstreamRes.status,
+      parsedUpstream.detail,
+      secure,
+    );
+  }
+
+  return { status: 204, body: {} };
+}
+
+export async function deletePlanOffer(
+  id: string,
+  version: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  const validId = validateWorkspaceId(id);
+  if (!validId || !Number.isSafeInteger(version) || version < 0) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400);
+  }
+  await fetchWorkspaceBridgeJson(
+    `/api/plan-offers/${encodeURIComponent(validId)}?version=${encodeURIComponent(String(version))}`,
+    {
+      method: "DELETE",
+      csrf: true,
+      signal,
+    },
+  );
 }

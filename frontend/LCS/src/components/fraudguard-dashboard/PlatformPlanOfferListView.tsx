@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Pencil } from "lucide-react";
+import { AlertCircle, Pencil, Trash2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
-import { createPlanOffer, fetchPlanOfferDetail, fetchPlanOfferHistory, fetchPlanOfferPage, retirePlanOffer, updatePlanOffer, type PlanOfferInput, type PlanOfferHistoryPage, type PlanOffer, type PlanOfferQuery, type PlanOfferPage } from "@/services/plan-offers";
+import { createPlanOffer, deletePlanOffer, fetchPlanOfferDetail, fetchPlanOfferHistory, fetchPlanOfferPage, retirePlanOffer, updatePlanOffer, type PlanOfferInput, type PlanOfferHistoryPage, type PlanOffer, type PlanOfferQuery, type PlanOfferPage } from "@/services/plan-offers";
 import { WorkspaceServiceError } from "@/services/workspaces";
 import { ActionConfirmDialog, type ConfirmChangeItem } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
@@ -54,6 +54,9 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     readonly changes: readonly ConfirmChangeItem[];
   } | null>(null);
   const [pendingRetireOffer, setPendingRetireOffer] = useState<PlanOffer | null>(null);
+  const [pendingDeleteOffer, setPendingDeleteOffer] = useState<PlanOffer | null>(null);
+  const [deleteConflictReload, setDeleteConflictReload] = useState(false);
+  const [listNotice, setListNotice] = useState("");
   const detailRequest = useRef<AbortController | null>(null);
   const savingGuardRef = useRef(false);
 
@@ -65,12 +68,17 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     setDetailId("");
     setDetailLoading(false);
     setDetailError("");
+    setDeleteConflictReload(false);
     setHistory(null);
     setPendingEditConfirm(null);
     setPendingRetireOffer(null);
+    setPendingDeleteOffer(null);
     setMode("detail");
   };
-  const detailDialogRef = useDialogFocus(detailOpen, closeDetail);
+  const detailDialogRef = useDialogFocus(
+    detailOpen && !pendingEditConfirm && !pendingRetireOffer && !pendingDeleteOffer,
+    closeDetail,
+  );
 
   useEffect(() => () => detailRequest.current?.abort(), []);
 
@@ -81,6 +89,7 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     setDetailId(id);
     setDetail(null);
     setDetailError("");
+    setDeleteConflictReload(false);
     setDetailLoading(true);
     setDetailOpen(true);
     try {
@@ -332,6 +341,104 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
     }
   };
 
+  const requestDeleteOffer = () => {
+    if (!detail || savingGuardRef.current || saving) return;
+    setDetailError("");
+    setDeleteConflictReload(false);
+    setPendingDeleteOffer(detail);
+  };
+
+  const confirmDeleteOffer = async () => {
+    const target = pendingDeleteOffer;
+    if (!target || savingGuardRef.current || saving) return;
+    savingGuardRef.current = true;
+    setSaving(true);
+    setDetailError("");
+    setDeleteConflictReload(false);
+    try {
+      await deletePlanOffer(target.id, target.version);
+      setPendingDeleteOffer(null);
+      detailRequest.current?.abort();
+      setDetailOpen(false);
+      setDetail(null);
+      setDetailId("");
+      setDetailLoading(false);
+      setHistory(null);
+      setMode("detail");
+      setListNotice(
+        vi
+          ? `Đã xóa gói "${target.name}". Lịch sử quản trị của gói vẫn được lưu giữ.`
+          : `Deleted unused offer "${target.name}". Administrative history remains retained.`,
+      );
+      if (result && result.items.length === 1 && query.page > 0) {
+        setQuery((prev) => ({ ...prev, page: Math.max(0, prev.page - 1) }));
+      } else {
+        setRetry((value) => value + 1);
+      }
+    } catch (cause) {
+      setPendingDeleteOffer(null);
+      if (cause instanceof WorkspaceServiceError && cause.status === 401) {
+        closeDetail();
+        (cause.code === "UNAUTHENTICATED" ? onUnauthenticated : onSessionExpired)();
+        return;
+      }
+      if (cause instanceof WorkspaceServiceError && cause.status === 409) {
+        const rawDetail = `${cause.detail ?? ""} ${cause.message ?? ""}`.toLowerCase();
+        const isUsedConflict = /used|retire|usage|allocation|payment/.test(rawDetail);
+        const isVersionConflict = /version|changed|reload/.test(rawDetail);
+        if (isUsedConflict && !isVersionConflict) {
+          setDetailError(
+            vi
+              ? 'Gói dịch vụ này đã được sử dụng (gắn doanh nghiệp hoặc giao dịch mua) nên không thể xóa. Vui lòng dùng thao tác "Ngừng cung cấp".'
+              : 'This plan offer has already been used and cannot be deleted. Use "Stop offering" instead.',
+          );
+        } else if (isVersionConflict && !isUsedConflict) {
+          setDeleteConflictReload(true);
+          setDetailError(
+            vi
+              ? "Phiên bản gói đã thay đổi trên hệ thống (409). Hãy tải lại chi tiết mới nhất trước khi xác nhận lại."
+              : "Offer version changed on the server (409). Reload latest details before confirming again.",
+          );
+        } else {
+          setDeleteConflictReload(true);
+          setDetailError(
+            vi
+              ? 'Không thể xóa gói (409): gói có thể đã được sử dụng (cần dùng "Ngừng cung cấp") hoặc phiên bản vừa thay đổi. Hãy tải lại chi tiết để kiểm tra.'
+              : 'Could not delete offer (409): the offer may already be in use (use "Stop offering") or its version changed. Reload details to verify.',
+          );
+        }
+        return;
+      }
+      if (cause instanceof WorkspaceServiceError && cause.status === 404) {
+        setDetailError(
+          vi
+            ? "Gói dịch vụ không còn tồn tại hoặc đã bị xóa trước đó. Hãy tải lại danh sách."
+            : "Plan offer was not found or was already deleted. Reload the list.",
+        );
+        return;
+      }
+      if (
+        cause instanceof WorkspaceServiceError &&
+        cause.code === "BACKEND_UNAVAILABLE"
+      ) {
+        setDetailError(
+          vi
+            ? "Mất kết nối khi xóa gói và chưa rõ kết quả trên máy chủ. Hãy tải lại danh sách để kiểm tra trước khi thử lại."
+            : "Connection lost during deletion with unknown server outcome. Reload the list before retrying.",
+        );
+        return;
+      }
+      setDetailError(
+        vi
+          ? "Không thể xóa gói dịch vụ. Vui lòng thử lại."
+          : "Could not delete plan offer. Please try again.",
+      );
+    } finally {
+      savingGuardRef.current = false;
+      setSaving(false);
+    }
+  };
+
   const openHistory = async (page = 0) => {
     if (!detail) return;
     setHistoryPage(page);
@@ -381,6 +488,7 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
         <label>{vi ? "Tình trạng cung cấp" : "Availability"}<select className={styles.control} value={available} onChange={(event) => setAvailable(event.target.value as PlanOfferQuery["available"])}><option value="">{vi ? "Tất cả" : "All"}</option><option value="true">{vi ? "Đang cung cấp" : "Available"}</option><option value="false">{vi ? "Ngừng cung cấp" : "Unavailable"}</option></select></label>
         <button type="submit" className={styles.btnPrimary}>{vi ? "Lọc" : "Apply"}</button>
       </form>
+      {listNotice && <p role="status">{listNotice}</p>}
       {loading && <p role="status">{vi ? "Đang tải gói dịch vụ…" : "Loading plan offers…"}</p>}
       {error && <p role="alert" className={styles.workflowError}>{error} <button type="button" onClick={() => setRetry((value) => value + 1)}>{vi ? "Thử lại" : "Retry"}</button></p>}
       {!loading && !error && result && <>
@@ -396,7 +504,7 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
         </div>
         <div className={modalStyles.body}>
           {detailLoading && <p role="status">{vi ? "Đang tải chi tiết…" : "Loading details…"}</p>}
-          {detailError && <p role="alert" className={styles.workflowError}>{detailError} {(mode === "history" || (mode === "detail" && !detail)) && <button type="button" onClick={() => void (mode === "history" ? openHistory(historyPage) : openDetail(detailId))}>{vi ? "Thử lại" : "Retry"}</button>}</p>}
+          {detailError && <p role="alert" className={styles.workflowError}>{detailError} {(mode === "history" || (mode === "detail" && (!detail || deleteConflictReload))) && <button type="button" onClick={() => void (mode === "history" ? openHistory(historyPage) : openDetail(detailId))}>{vi ? "Tải lại" : "Reload"}</button>}</p>}
           {(mode === "create" || mode === "edit") && <form id="plan-offer-editor-form" className={modalStyles.form} noValidate onSubmit={(event) => void saveOffer(event)}>
             <div className={modalStyles.field}>
               <label className={modalStyles.label} htmlFor="plan-offer-name">{vi ? "Tên gói" : "Offer name"}</label>
@@ -478,6 +586,7 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
           <div className={modalStyles.footer}>
             <button type="button" className={styles.btnSecondary} onClick={openEdit}>{vi ? "Chỉnh sửa" : "Edit"}</button>
             {detail.available && <button type="button" className={styles.btnSecondary} disabled={saving} onClick={requestRetireOffer}>{vi ? "Ngừng cung cấp" : "Stop offering"}</button>}
+            <button type="button" className={styles.onboardingBtnDanger} disabled={saving} onClick={requestDeleteOffer}><Trash2 size={14} aria-hidden="true" /> <span>{vi ? "Xóa gói" : "Delete"}</span></button>
             <button type="button" className={styles.btnSecondary} onClick={() => void openHistory()}>{vi ? "Lịch sử" : "History"}</button>
           </div>
         )}
@@ -525,6 +634,35 @@ export function PlatformPlanOfferListView({ onSessionExpired, onUnauthenticated 
           if (!savingGuardRef.current) setPendingRetireOffer(null);
         }}
         onConfirm={() => void confirmRetireOffer()}
+      />
+    )}
+    {pendingDeleteOffer && (
+      <ActionConfirmDialog
+        open={true}
+        titleId="plan-offer-delete-confirm-title"
+        descId="plan-offer-delete-confirm-desc"
+        title={vi ? "Xóa gói dịch vụ chưa sử dụng?" : "Delete unused plan offer?"}
+        prompt={
+          vi
+            ? `Xác nhận xóa gói "${pendingDeleteOffer.name}" (phiên bản v${pendingDeleteOffer.version})?`
+            : `Confirm deleting "${pendingDeleteOffer.name}" (version v${pendingDeleteOffer.version})?`
+        }
+        hint={
+          vi
+            ? 'Chỉ có thể xóa gói chưa phát sinh sử dụng (chưa gán doanh nghiệp hoặc giao dịch mua). Gói đã dùng cần chọn "Ngừng cung cấp". Hệ thống vẫn giữ lại lịch sử quản trị của gói đã xóa.'
+            : 'Only unused offers (no workspace allocations or purchases) can be deleted; used offers must use "Stop offering". Administrative history remains retained.'
+        }
+        cancelLabel={vi ? "Hủy" : "Cancel"}
+        confirmLabel={vi ? "Xóa gói" : "Delete offer"}
+        confirmingLabel={vi ? "Đang xóa…" : "Deleting…"}
+        isSubmitting={saving}
+        tone="danger"
+        initialFocus="cancel"
+        icon={<Trash2 size={15} aria-hidden="true" />}
+        onCancel={() => {
+          if (!savingGuardRef.current) setPendingDeleteOffer(null);
+        }}
+        onConfirm={() => void confirmDeleteOffer()}
       />
     )}
   </div>;

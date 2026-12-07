@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 11C verification status
+
+Unused plan-offer deletion passed all seven focused deletion/list tests locally. The implementation handoff reports lint, typecheck, all 315 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of unused-offer deletion and rejection of deletion for used offers. Investigation integration remains parked on `feat/investigation-case-api` pending backend support and conflict resolution; case CSV export and case-scoped sensitive-field reveal are deferred to that follow-up.
+
 ### Step 11B verification status
 
 Ingestion key management and transaction list/reveal/AI recovery integration passed the three focused tests locally. The implementation handoff reports lint, typecheck, all 313 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of one-time key issuance/revocation, sensitive-field access with and without grants, and AI recovery outcomes. Use dedicated QA keys and transactions; never persist issued secrets or revealed values in browser storage or test reports.

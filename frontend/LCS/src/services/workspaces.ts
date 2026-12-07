@@ -1333,7 +1333,7 @@ export function parseWorkspaceSpecificationPayload(
   };
 }
 
-function workspaceErrorResult(
+export function workspaceErrorResult(
   status: number,
   errorCode: WorkspaceErrorCode,
   detail?: string,
@@ -1351,7 +1351,7 @@ function workspaceErrorResult(
   };
 }
 
-function mapUpstreamWorkspaceError(
+export function mapUpstreamWorkspaceError(
   status: number,
   detail: string | undefined,
   secure: boolean,
