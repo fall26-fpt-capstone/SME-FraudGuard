@@ -4,6 +4,7 @@ import { PlatformHealthOverview } from "../fraudguard-dashboard/PlatformHealthOv
 import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorkspaceListView";
 import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/PlatformConsultationRequestsView";
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
+import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
@@ -1119,6 +1120,12 @@ export function AuthenticatedWorkspaceContent({
                 onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
               />
             </div>
+          ) : session.account.role === "SME_ADMIN" && activeNavItem === "plan-offers" ? (
+            <SmeSubscriptionView
+              workspaceId={session.account.workspaceId ?? null}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : session.account.role === "SME_ADMIN" && activeNavItem === "projects" ? (
             <div className={styles.authWorkspaceStack}>
               <div className={styles.pageHeading}>

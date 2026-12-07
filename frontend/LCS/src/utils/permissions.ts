@@ -23,7 +23,7 @@ export function canAccessView(role: UserRole, view: SecondaryView): boolean {
   const views: Partial<Record<UserRole, SecondaryView[]>> = {
     'Platform Admin': ['onboarding', 'consultation-requests', 'platform-health', 'plan-offers', 'rule-sets', 'audit-trail'],
     'Implementation Staff': ['onboarding', 'rule-sets', 'rule-templates', 'rule-testing', 'projects', 'audit-trail'],
-    'SME Admin': ['risk-overview', 'recent-alerts', 'active-cases', 'reports', 'members', 'projects', 'rule-sets', 'audit-trail'],
+    'SME Admin': ['risk-overview', 'recent-alerts', 'active-cases', 'reports', 'members', 'projects', 'rule-sets', 'plan-offers', 'audit-trail'],
     'Operator': ['risk-overview', 'recent-alerts', 'active-cases', 'reports', 'audit-trail'],
     'Investigator': ['active-cases', 'my-cases', 'reports'],
   };

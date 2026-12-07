@@ -93,6 +93,7 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
 
         { id: "projects", label: nav?.items.projects || "Projects & Integrations", icon: FolderKanban },
         { id: "members", label: t?.brandName === "FraudGuard" && nav?.items.projects?.includes("Dự án") ? "Thành viên doanh nghiệp" : "Enterprise members", icon: Users },
+        { id: "plan-offers", label: t?.brandName === "FraudGuard" && nav?.items.projects?.includes("Dự án") ? "Gói dịch vụ" : "Subscription plans", icon: CreditCard },
       ],
     },
     {

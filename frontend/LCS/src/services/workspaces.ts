@@ -1,3 +1,4 @@
+import type { PlanOffer, PlanOfferPage } from "@/services/plan-offers";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
   NormalizedWorkspaceHistoryQuery,
@@ -48,6 +49,9 @@ import type {
   WorkspaceHandoverStatus,
   WorkspaceInitialPlanAllocatePayload,
   WorkspaceInitialPlanAllocation,
+  WorkspacePlanPurchase,
+  WorkspacePlanPurchaseCreatePayload,
+  WorkspacePlanPurchasePageResponse,
   WorkspacePlanType,
   WorkspaceSubscriptionCurrent,
   WorkspaceEligibleStaffPageResponse,
@@ -8212,6 +8216,482 @@ export async function fetchSubscriptionCurrent(options?: {
       "UPSTREAM_ERROR",
       502,
       "Invalid subscription current payload.",
+    );
+  }
+  return parsed;
+}
+
+function parseSubscriptionOffer(value: unknown): PlanOffer | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const item = value as Record<string, unknown>;
+  if (
+    typeof item.id !== "string" ||
+    !uuidRegex.test(item.id) ||
+    typeof item.name !== "string" ||
+    !item.name.trim() ||
+    (item.planType !== "FREE" && item.planType !== "SUBSCRIPTION") ||
+    typeof item.available !== "boolean" ||
+    typeof item.version !== "number" ||
+    !Number.isSafeInteger(item.version) ||
+    item.version < 0 ||
+    typeof item.createdAt !== "string" ||
+    typeof item.updatedAt !== "string" ||
+    (item.description !== null && typeof item.description !== "string") ||
+    (item.monthlyPrice !== null &&
+      (typeof item.monthlyPrice !== "number" || !Number.isFinite(item.monthlyPrice))) ||
+    (item.annualPrice !== null &&
+      (typeof item.annualPrice !== "number" || !Number.isFinite(item.annualPrice))) ||
+    (item.currency !== null && typeof item.currency !== "string") ||
+    (item.taxTreatment !== null && typeof item.taxTreatment !== "string")
+  ) {
+    return null;
+  }
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description,
+    planType: item.planType,
+    monthlyPrice: item.monthlyPrice,
+    annualPrice: item.annualPrice,
+    currency: item.currency,
+    taxTreatment: item.taxTreatment,
+    available: item.available,
+    version: item.version,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+function parseSubscriptionOfferPage(value: unknown): PlanOfferPage | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    !Array.isArray(r.items) ||
+    typeof r.page !== "number" ||
+    !Number.isSafeInteger(r.page) ||
+    r.page < 0 ||
+    typeof r.size !== "number" ||
+    !Number.isSafeInteger(r.size) ||
+    r.size < 1 ||
+    typeof r.totalElements !== "number" ||
+    !Number.isSafeInteger(r.totalElements) ||
+    r.totalElements < 0 ||
+    typeof r.totalPages !== "number" ||
+    !Number.isSafeInteger(r.totalPages) ||
+    r.totalPages < 0
+  ) {
+    return null;
+  }
+  const items: PlanOffer[] = [];
+  for (const entry of r.items) {
+    const parsed = parseSubscriptionOffer(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+function parseWorkspacePlanPurchaseCreatePayload(
+  value: unknown,
+): WorkspacePlanPurchaseCreatePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.requestId !== "string" ||
+    !uuidRegex.test(r.requestId) ||
+    typeof r.offerId !== "string" ||
+    !uuidRegex.test(r.offerId) ||
+    typeof r.offerVersion !== "number" ||
+    !Number.isSafeInteger(r.offerVersion) ||
+    r.offerVersion < 0 ||
+    !isBillingPeriod(r.period)
+  ) {
+    return null;
+  }
+  return {
+    requestId: r.requestId,
+    offerId: r.offerId,
+    offerVersion: r.offerVersion,
+    period: r.period,
+  };
+}
+
+function parseWorkspacePlanPurchase(value: unknown): WorkspacePlanPurchase | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const amount =
+    typeof r.amount === "number" && Number.isFinite(r.amount)
+      ? r.amount
+      : typeof r.amount === "string" && r.amount.trim() && Number.isFinite(Number(r.amount))
+        ? Number(r.amount)
+        : null;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.requestId !== "string" ||
+    !uuidRegex.test(r.requestId) ||
+    typeof r.offerId !== "string" ||
+    !uuidRegex.test(r.offerId) ||
+    typeof r.offerName !== "string" ||
+    !r.offerName.trim() ||
+    typeof r.offerVersion !== "number" ||
+    !Number.isSafeInteger(r.offerVersion) ||
+    r.offerVersion < 0 ||
+    !isBillingPeriod(r.period) ||
+    amount === null ||
+    typeof r.currency !== "string" ||
+    typeof r.taxTreatment !== "string" ||
+    typeof r.status !== "string" ||
+    !r.status.trim() ||
+    typeof r.createdAt !== "string" ||
+    typeof r.checkoutExpiresAt !== "string" ||
+    typeof r.checkoutUrl !== "string" ||
+    (r.providerTransactionNo !== null && typeof r.providerTransactionNo !== "string") ||
+    (r.paidAt !== null && typeof r.paidAt !== "string") ||
+    (r.appliedFrom !== null && typeof r.appliedFrom !== "string") ||
+    (r.appliedUntil !== null && typeof r.appliedUntil !== "string")
+  ) {
+    return null;
+  }
+  return {
+    id: r.id,
+    requestId: r.requestId,
+    offerId: r.offerId,
+    offerName: r.offerName,
+    offerVersion: r.offerVersion,
+    period: r.period,
+    amount,
+    currency: r.currency,
+    taxTreatment: r.taxTreatment,
+    status: r.status,
+    createdAt: r.createdAt,
+    checkoutExpiresAt: r.checkoutExpiresAt,
+    checkoutUrl: r.checkoutUrl,
+    providerTransactionNo: r.providerTransactionNo,
+    paidAt: r.paidAt,
+    appliedFrom: r.appliedFrom,
+    appliedUntil: r.appliedUntil,
+  };
+}
+
+function parseWorkspacePlanPurchasePage(
+  value: unknown,
+): WorkspacePlanPurchasePageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    !Array.isArray(r.items) ||
+    typeof r.page !== "number" ||
+    !Number.isSafeInteger(r.page) ||
+    r.page < 0 ||
+    typeof r.size !== "number" ||
+    !Number.isSafeInteger(r.size) ||
+    r.size < 1 ||
+    typeof r.totalElements !== "number" ||
+    !Number.isSafeInteger(r.totalElements) ||
+    r.totalElements < 0 ||
+    typeof r.totalPages !== "number" ||
+    !Number.isSafeInteger(r.totalPages) ||
+    r.totalPages < 0
+  ) {
+    return null;
+  }
+  const items: WorkspacePlanPurchase[] = [];
+  for (const entry of r.items) {
+    const parsed = parseWorkspacePlanPurchase(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+function resolveSubscriptionPageQuery(
+  url: URL,
+  upstreamBasePath: string,
+): { ok: true; path: string } | { ok: false; detail: string } {
+  const pageRaw = url.searchParams.get("page") ?? "0";
+  const sizeRaw = url.searchParams.get("size") ?? "20";
+  if (!/^(0|[1-9]\d*)$/.test(pageRaw) || !/^[1-9]\d*$/.test(sizeRaw)) {
+    return { ok: false, detail: "Invalid pagination query." };
+  }
+  const size = Number(sizeRaw);
+  if (size < 1 || size > 100) {
+    return { ok: false, detail: "Invalid page size." };
+  }
+  return { ok: true, path: `${upstreamBasePath}?page=${pageRaw}&size=${size}` };
+}
+
+export async function handleSubscriptionOffersBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/subscription/offers"),
+    (json) => {
+      const parsed = parseSubscriptionOfferPage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription offers response format.",
+  );
+}
+
+export async function handleSubscriptionPurchaseListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/subscription/purchases"),
+    (json) => {
+      const parsed = parseWorkspacePlanPurchasePage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription purchases response format.",
+  );
+}
+
+export async function handleSubscriptionPurchaseCreateBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({
+      ok: true,
+      path: "/api/v1/subscription/purchases",
+    }),
+    (json) => {
+      const parsed = parseWorkspacePlanPurchase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription purchase response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspacePlanPurchaseCreatePayload(parsedJson);
+        if (!payload) {
+          throw new Error("INVALID_SUBSCRIPTION_PURCHASE_PAYLOAD");
+        }
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleSubscriptionPurchaseDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly purchaseId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.purchaseId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_PURCHASE_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/subscription/purchases/${validId}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspacePlanPurchase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription purchase detail response format.",
+  );
+}
+
+export async function handleSubscriptionPurchaseReconcileBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly purchaseId: string;
+    readonly readBodyText?: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.purchaseId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_PURCHASE_ID" };
+      }
+      return {
+        ok: true,
+        path: `/api/v1/subscription/purchases/${validId}/reconcile`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspacePlanPurchase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid subscription purchase reconcile response format.",
+    {
+      method: "POST",
+      readBodyText: async () => "{}",
+    },
+  );
+}
+
+export async function fetchSubscriptionOffers(
+  page = 0,
+  size = 20,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<PlanOfferPage> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/subscription/offers?page=${page}&size=${size}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseSubscriptionOfferPage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription offers payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function createSubscriptionPurchase(
+  payload: WorkspacePlanPurchaseCreatePayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePlanPurchase> {
+  const validated = parseWorkspacePlanPurchaseCreatePayload(payload);
+  if (!validated) {
+    throw new WorkspaceServiceError(
+      "VALIDATION_ERROR",
+      400,
+      "Invalid subscription purchase payload.",
+    );
+  }
+  const data = await fetchWorkspaceBridgeJson("/api/subscription/purchases", {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspacePlanPurchase(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription purchase payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchSubscriptionPurchases(
+  page = 0,
+  size = 10,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePlanPurchasePageResponse> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/subscription/purchases?page=${page}&size=${size}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspacePlanPurchasePage(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription purchases payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchSubscriptionPurchaseDetail(
+  purchaseId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePlanPurchase> {
+  const validId = validateWorkspaceId(purchaseId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_PURCHASE_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/subscription/purchases/${encodeURIComponent(validId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspacePlanPurchase(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription purchase detail payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function reconcileSubscriptionPurchase(
+  purchaseId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspacePlanPurchase> {
+  const validId = validateWorkspaceId(purchaseId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_PURCHASE_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/subscription/purchases/${encodeURIComponent(validId)}/reconcile`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify({}),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspacePlanPurchase(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid subscription purchase reconcile payload.",
     );
   }
   return parsed;

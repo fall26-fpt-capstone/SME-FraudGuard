@@ -770,7 +770,7 @@ test('D & E. Plan Offer edit diff + retire modal (no window.confirm, safe initia
 
     findNodes(editConfirm, (n) => n.type === 'button' && flattenText(n).trim() === 'Quay lại chỉnh sửa')[0].props.onClick();
     tree = renderView();
-    assert.equal(findNodes(tree, (n) => n.type === 'input' && n.props.type === 'number')[0].props.value, 650000);
+    assert.equal(Number(findNodes(tree, (n) => n.type === 'input' && n.props.type === 'number')[0].props.value), 650000);
     assert.equal(updateCalls.length, 0);
 
     findNodes(tree, (n) => n.type === 'form')[1].props.onSubmit({ preventDefault() {} });
