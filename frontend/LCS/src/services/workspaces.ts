@@ -7,15 +7,26 @@ import type {
   WorkspaceApiErrorBody,
   WorkspaceAssignStaffPayload,
   WorkspaceConfigurationBinding,
+  WorkspaceConfigurationChannel,
   WorkspaceConfigurationCondition,
+  WorkspaceConfigurationConditionResult,
   WorkspaceConfigurationDraft,
   WorkspaceConfigurationDraftNotFoundReason,
   WorkspaceConfigurationDraftSavePayload,
+  WorkspaceConfigurationEvalRow,
+  WorkspaceConfigurationExpectedOutcome,
   WorkspaceConfigurationField,
   WorkspaceConfigurationFieldType,
   WorkspaceConfigurationLogic,
   WorkspaceConfigurationOperator,
+  WorkspaceConfigurationPreviewResponse,
+  WorkspaceConfigurationReceiptPageResponse,
+  WorkspaceConfigurationRowOutcome,
   WorkspaceConfigurationRule,
+  WorkspaceConfigurationRuleResult,
+  WorkspaceConfigurationSamplesPayload,
+  WorkspaceConfigurationTestReceipt,
+  WorkspaceConfigurationTestResponse,
   WorkspaceConfigurationTransform,
   WorkspaceConflictReason,
   WorkspaceCreateConflictReason,
@@ -6375,6 +6386,577 @@ export async function saveWorkspaceConfigurationDraft(
       "UPSTREAM_ERROR",
       502,
       "Invalid workspace configuration draft payload.",
+    );
+  }
+  return parsed;
+}
+
+export const MAX_CONFIGURATION_SAMPLES_TEXT_LENGTH = 262_144;
+export const MAX_CONFIGURATION_SAMPLE_ROWS = 200;
+
+const VALID_CHANNELS = new Set<WorkspaceConfigurationChannel>(["JSON", "CSV"]);
+const VALID_EXPECTED = new Set<WorkspaceConfigurationExpectedOutcome>([
+  "NORMAL",
+  "ABNORMAL",
+]);
+const VALID_ROW_OUTCOMES = new Set<WorkspaceConfigurationRowOutcome>([
+  "VALID",
+  "INVALID",
+  "ABNORMAL",
+  "NORMAL",
+]);
+const SAMPLES_ALLOWED_KEYS = new Set([
+  "version",
+  "channel",
+  "rows",
+  "csv",
+  "expected",
+]);
+
+function parseConfigurationConditionResult(
+  raw: unknown,
+): WorkspaceConfigurationConditionResult | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.field !== "string" ||
+    typeof obj.operator !== "string" ||
+    typeof obj.matched !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    field: obj.field,
+    operator: obj.operator,
+    matched: obj.matched,
+  };
+}
+
+function parseConfigurationRuleResult(
+  raw: unknown,
+): WorkspaceConfigurationRuleResult | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.ruleId !== "string" ||
+    typeof obj.name !== "string" ||
+    typeof obj.matched !== "boolean" ||
+    !Array.isArray(obj.conditions)
+  ) {
+    return null;
+  }
+  const conditions: WorkspaceConfigurationConditionResult[] = [];
+  for (const c of obj.conditions) {
+    const parsed = parseConfigurationConditionResult(c);
+    if (!parsed) return null;
+    conditions.push(parsed);
+  }
+  return {
+    ruleId: obj.ruleId,
+    name: obj.name,
+    matched: obj.matched,
+    conditions,
+  };
+}
+
+function parseConfigurationEvalRow(
+  raw: unknown,
+): WorkspaceConfigurationEvalRow | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.row !== "number" ||
+    !Number.isFinite(obj.row) ||
+    typeof obj.outcome !== "string" ||
+    !VALID_ROW_OUTCOMES.has(obj.outcome as WorkspaceConfigurationRowOutcome) ||
+    !obj.normalized ||
+    typeof obj.normalized !== "object" ||
+    Array.isArray(obj.normalized) ||
+    !Array.isArray(obj.rules)
+  ) {
+    return null;
+  }
+  if (obj.error !== undefined && obj.error !== null && typeof obj.error !== "string") {
+    return null;
+  }
+  const rules: WorkspaceConfigurationRuleResult[] = [];
+  for (const r of obj.rules) {
+    const parsed = parseConfigurationRuleResult(r);
+    if (!parsed) return null;
+    rules.push(parsed);
+  }
+  return {
+    row: obj.row,
+    outcome: obj.outcome as WorkspaceConfigurationRowOutcome,
+    normalized: obj.normalized as Record<string, unknown>,
+    rules,
+    error: typeof obj.error === "string" ? obj.error : null,
+  };
+}
+
+function parseConfigurationPreviewResponse(
+  raw: unknown,
+): WorkspaceConfigurationPreviewResponse | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.channel !== "string" ||
+    !VALID_CHANNELS.has(obj.channel as WorkspaceConfigurationChannel) ||
+    !Array.isArray(obj.rows)
+  ) {
+    return null;
+  }
+  const rows: WorkspaceConfigurationEvalRow[] = [];
+  for (const r of obj.rows) {
+    const parsed = parseConfigurationEvalRow(r);
+    if (!parsed) return null;
+    rows.push(parsed);
+  }
+  return {
+    channel: obj.channel as WorkspaceConfigurationChannel,
+    rows,
+  };
+}
+
+function parseConfigurationTestReceipt(
+  raw: unknown,
+): WorkspaceConfigurationTestReceipt | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    !obj.id.trim() ||
+    typeof obj.workspaceId !== "string" ||
+    !obj.workspaceId.trim() ||
+    typeof obj.draftVersion !== "number" ||
+    typeof obj.specificationVersion !== "number" ||
+    typeof obj.channel !== "string" ||
+    !VALID_CHANNELS.has(obj.channel as WorkspaceConfigurationChannel) ||
+    typeof obj.evaluatorVersion !== "string" ||
+    typeof obj.total !== "number" ||
+    typeof obj.errors !== "number" ||
+    typeof obj.abnormal !== "number" ||
+    typeof obj.labeled !== "number" ||
+    typeof obj.mismatches !== "number" ||
+    typeof obj.passed !== "boolean" ||
+    typeof obj.executedBy !== "string" ||
+    typeof obj.createdAt !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id: obj.id,
+    workspaceId: obj.workspaceId,
+    draftVersion: obj.draftVersion,
+    specificationVersion: obj.specificationVersion,
+    channel: obj.channel as WorkspaceConfigurationChannel,
+    evaluatorVersion: obj.evaluatorVersion,
+    total: obj.total,
+    errors: obj.errors,
+    abnormal: obj.abnormal,
+    labeled: obj.labeled,
+    mismatches: obj.mismatches,
+    passed: obj.passed,
+    executedBy: obj.executedBy,
+    createdAt: obj.createdAt,
+  };
+}
+
+function parseConfigurationTestResponse(
+  raw: unknown,
+): WorkspaceConfigurationTestResponse | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const receipt = parseConfigurationTestReceipt(obj.receipt);
+  if (!receipt || !Array.isArray(obj.rows)) return null;
+  const rows: WorkspaceConfigurationEvalRow[] = [];
+  for (const r of obj.rows) {
+    const parsed = parseConfigurationEvalRow(r);
+    if (!parsed) return null;
+    rows.push(parsed);
+  }
+  return { receipt, rows };
+}
+
+function parseConfigurationReceiptPageResponse(
+  raw: unknown,
+): WorkspaceConfigurationReceiptPageResponse | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    !Array.isArray(obj.items) ||
+    typeof obj.page !== "number" ||
+    typeof obj.size !== "number" ||
+    typeof obj.totalElements !== "number" ||
+    typeof obj.totalPages !== "number"
+  ) {
+    return null;
+  }
+  const items: WorkspaceConfigurationTestReceipt[] = [];
+  for (const entry of obj.items) {
+    const parsed = parseConfigurationTestReceipt(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: obj.page,
+    size: obj.size,
+    totalElements: obj.totalElements,
+    totalPages: obj.totalPages,
+  };
+}
+
+/**
+ * Serializes sample payloads while preserving raw JSON numeric literals verbatim
+ * so large integers or high-precision decimals are never altered by JS Number rounding.
+ */
+export function buildConfigurationSamplesRequestBody(
+  payload: WorkspaceConfigurationSamplesPayload,
+): { readonly ok: true; readonly body: string } | { readonly ok: false; readonly detail: string } {
+  if (
+    typeof payload.version !== "number" ||
+    !Number.isInteger(payload.version) ||
+    payload.version < 0
+  ) {
+    return { ok: false, detail: "Saved draft version must be a nonnegative integer." };
+  }
+  if (!VALID_CHANNELS.has(payload.channel)) {
+    return { ok: false, detail: "Select JSON or CSV channel." };
+  }
+
+  let expectedPart = "";
+  if (payload.expected !== undefined) {
+    if (!Array.isArray(payload.expected)) {
+      return { ok: false, detail: "Expected outcomes must be an array." };
+    }
+    for (const item of payload.expected) {
+      if (!VALID_EXPECTED.has(item)) {
+        return { ok: false, detail: "Expected outcomes may only contain NORMAL or ABNORMAL." };
+      }
+    }
+    expectedPart = `,"expected":${JSON.stringify(payload.expected)}`;
+  }
+
+  if (payload.channel === "JSON") {
+    const trimmed = (payload.rowsJson ?? "").trim();
+    if (!trimmed) {
+      return { ok: false, detail: "Provide a JSON array of 1-200 sample objects." };
+    }
+    if (trimmed.length > MAX_CONFIGURATION_SAMPLES_TEXT_LENGTH) {
+      return { ok: false, detail: "JSON sample text exceeds 262,144 characters." };
+    }
+    let parsedRows: unknown;
+    try {
+      parsedRows = JSON.parse(trimmed);
+    } catch {
+      return { ok: false, detail: "Invalid JSON syntax in sample rows." };
+    }
+    if (
+      !Array.isArray(parsedRows) ||
+      parsedRows.length === 0 ||
+      parsedRows.length > MAX_CONFIGURATION_SAMPLE_ROWS
+    ) {
+      return { ok: false, detail: "Provide 1-200 JSON sample rows." };
+    }
+    if (payload.expected !== undefined && payload.expected.length !== parsedRows.length) {
+      return { ok: false, detail: "Expected outcomes count must match JSON sample rows." };
+    }
+    return {
+      ok: true,
+      body: `{"version":${payload.version},"channel":"JSON","rows":${trimmed}${expectedPart}}`,
+    };
+  }
+
+  const csvText = payload.csv ?? "";
+  if (!csvText.trim()) {
+    return { ok: false, detail: "Provide CSV sample text with header and data rows." };
+  }
+  if (csvText.length > MAX_CONFIGURATION_SAMPLES_TEXT_LENGTH) {
+    return { ok: false, detail: "CSV sample text exceeds 262,144 characters." };
+  }
+  return {
+    ok: true,
+    body: `{"version":${payload.version},"channel":"CSV","csv":${JSON.stringify(csvText)}${expectedPart}}`,
+  };
+}
+
+export async function handleWorkspaceConfigurationSamplesBridgeRequest(
+  options: HandleWorkspaceUpdateBridgeOptions,
+  endpoint: "preview" | "tests",
+): Promise<BridgeResult> {
+  let rawValidatedBody = "";
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/${endpoint}`,
+      };
+    },
+    (json) => {
+      const parsed =
+        endpoint === "preview"
+          ? parseConfigurationPreviewResponse(json)
+          : parseConfigurationTestResponse(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    `Invalid workspace configuration ${endpoint} response format.`,
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          throw new Error("INVALID_JSON");
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("INVALID_OBJECT");
+        }
+        const obj = parsed as Record<string, unknown>;
+        for (const key of Object.keys(obj)) {
+          if (!SAMPLES_ALLOWED_KEYS.has(key)) {
+            throw new Error("UNKNOWN_KEY");
+          }
+        }
+        if (
+          typeof obj.version !== "number" ||
+          !Number.isInteger(obj.version) ||
+          obj.version < 0 ||
+          typeof obj.channel !== "string" ||
+          !VALID_CHANNELS.has(obj.channel as WorkspaceConfigurationChannel)
+        ) {
+          throw new Error("INVALID_HEADER");
+        }
+        if (obj.channel === "JSON") {
+          if (obj.csv !== undefined && obj.csv !== null) throw new Error("UNEXPECTED_CSV");
+          if (!Array.isArray(obj.rows) || obj.rows.length === 0 || obj.rows.length > MAX_CONFIGURATION_SAMPLE_ROWS) {
+            throw new Error("INVALID_ROWS");
+          }
+        } else {
+          if (obj.rows !== undefined && obj.rows !== null) throw new Error("UNEXPECTED_ROWS");
+          if (typeof obj.csv !== "string" || !obj.csv.trim() || obj.csv.length > MAX_CONFIGURATION_SAMPLES_TEXT_LENGTH) {
+            throw new Error("INVALID_CSV");
+          }
+        }
+        if (obj.expected !== undefined && obj.expected !== null) {
+          if (!Array.isArray(obj.expected) || !obj.expected.every((v) => VALID_EXPECTED.has(v as WorkspaceConfigurationExpectedOutcome))) {
+            throw new Error("INVALID_EXPECTED");
+          }
+        }
+        // Forward the exact raw JSON string to preserve high-precision decimal literals in JSON rows.
+        rawValidatedBody = rawText;
+        return rawValidatedBody;
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceConfigurationTestsListBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (parsedUrl) => {
+      const validId = validateWorkspaceId(options.workspaceId);
+      if (!validId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      }
+      const validated = validateWorkspaceHistoryQuery({
+        page: parsedUrl.searchParams.get("page"),
+        size: parsedUrl.searchParams.get("size"),
+      });
+      if (!validated.ok) {
+        return { ok: false, detail: validated.detail };
+      }
+      const params = new URLSearchParams({
+        page: String(validated.query.page),
+        size: String(validated.query.size),
+      });
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validId)}/configuration/tests?${params.toString()}`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationReceiptPageResponse(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration test receipts response format.",
+  );
+}
+
+export async function handleWorkspaceConfigurationReceiptBridgeRequest(
+  options: HandleWorkspaceDetailBridgeOptions & { readonly testId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWorkspaceId = validateWorkspaceId(options.workspaceId);
+      const validTestId = validateWorkspaceId(options.testId);
+      if (!validWorkspaceId || !validTestId) {
+        return { ok: false, detail: "INVALID_TEST_RECEIPT_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/configuration/tests/${encodeURIComponent(validTestId)}`,
+      };
+    },
+    (json) => {
+      const parsed = parseConfigurationTestReceipt(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid workspace configuration test receipt response format.",
+  );
+}
+
+export async function previewWorkspaceConfiguration(
+  workspaceId: string,
+  payload: WorkspaceConfigurationSamplesPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationPreviewResponse> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const built = buildConfigurationSamplesRequestBody(payload);
+  if (!built.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, built.detail);
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/preview`,
+    {
+      method: "POST",
+      csrf: true,
+      body: built.body,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationPreviewResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration preview payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function testWorkspaceConfiguration(
+  workspaceId: string,
+  payload: WorkspaceConfigurationSamplesPayload,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationTestResponse> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const built = buildConfigurationSamplesRequestBody(payload);
+  if (!built.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, built.detail);
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/tests`,
+    {
+      method: "POST",
+      csrf: true,
+      body: built.body,
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationTestResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration test payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceConfigurationTests(
+  workspaceId: string,
+  query: WorkspaceHistoryQuery = {},
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationReceiptPageResponse> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  }
+  const validated = validateWorkspaceHistoryQuery({
+    page: query.page,
+    size: query.size,
+  });
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.detail);
+  }
+  const params = new URLSearchParams({
+    page: String(validated.query.page),
+    size: String(validated.query.size),
+  });
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/configuration/tests?${params.toString()}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationReceiptPageResponse(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration test receipts payload.",
+    );
+  }
+  return parsed;
+}
+
+export async function fetchWorkspaceConfigurationReceipt(
+  workspaceId: string,
+  testId: string,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceConfigurationTestReceipt> {
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  const validTestId = validateWorkspaceId(testId);
+  if (!validWorkspaceId || !validTestId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_TEST_RECEIPT_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWorkspaceId)}/configuration/tests/${encodeURIComponent(validTestId)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseConfigurationTestReceipt(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid workspace configuration test receipt payload.",
     );
   }
   return parsed;
