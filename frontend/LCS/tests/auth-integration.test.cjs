@@ -1263,6 +1263,25 @@ test('Late responses from a previous session are discarded after logout and neve
     return out;
   }
 
+  function findNodeWithHandlers(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        const hit = findNodeWithHandlers(child);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    if (
+      typeof node.props?.onRefreshSession === 'function' &&
+      typeof node.props?.onLogout === 'function'
+    ) {
+      return node;
+    }
+    if (node.props?.children) return findNodeWithHandlers(node.props.children);
+    return null;
+  }
+
   let tree = renderTree();
   const initialButtons = collectButtons(tree);
   const verifyBtn = initialButtons.find((b) =>
@@ -1271,11 +1290,17 @@ test('Late responses from a previous session are discarded after logout and neve
   const logoutBtn = initialButtons.find((b) =>
     JSON.stringify(b.props.children).includes('Sign out of session')
   );
-  assert.ok(verifyBtn && logoutBtn);
+  const topbarNode = findNodeWithHandlers(tree);
+  assert.ok((verifyBtn && logoutBtn) || topbarNode);
 
   // Start slow session refresh for previous.operator, then log out before it resolves
-  verifyBtn.props.onClick();
-  await logoutBtn.props.onClick();
+  if (verifyBtn && logoutBtn) {
+    verifyBtn.props.onClick();
+    await logoutBtn.props.onClick();
+  } else {
+    topbarNode.props.onRefreshSession();
+    await topbarNode.props.onLogout();
+  }
   assert.deepEqual(replacedUrls, ['/login?reason=signed_out']);
 
   // Now resolve the stale previous-account response after logout completed

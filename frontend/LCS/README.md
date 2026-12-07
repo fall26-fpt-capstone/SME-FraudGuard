@@ -55,6 +55,15 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 8C pending backend support
+
+Branch `feat/investigation-case-api` contains the case workflow integration and is parked pending backend support. Create its pull request after the following gaps are resolved and live QA is completed:
+
+- Operators can assign an Investigator but cannot read either existing member/personnel directory. Provide a tenant-scoped directory of eligible Investigators with identifiers and display names for the assignment selector.
+- Assigned Investigators receive alert IDs from case detail but cannot read alert detail. The scoped case transaction endpoint requires a transaction ID that a new case does not expose. Provide alert-to-transaction references or a scoped case-alert endpoint for the assigned Investigator.
+
+The UUID entry fields are temporary workarounds. When the backend contract is available, update this branch, replace those workarounds, and verify assignment, evidence access on a newly assigned case, report submission/revision, closure, self-investigation and SME Admin read access. The implementation handoff reports 8/8 focused tests, lint, typecheck and build passing after the follow-up changes; backend-connected investigation QA remains pending. Keep this status current before opening the pull request.
+
 ### Step 8A verification status
 
 Operator CSV/Excel import integration is implemented. Live testing with an authenticated QA Operator and the active enterprise mapping remains pending at the user's request. CSV import, Excel import, retained history/detail after reload, and mixed accepted/duplicate/conflict/invalid outcomes still require backend-connected browser verification before this workflow is considered fully verified.

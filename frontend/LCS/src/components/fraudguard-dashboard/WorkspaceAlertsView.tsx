@@ -5,18 +5,23 @@ import { RefreshCw, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import {
+  createWorkspaceCase,
   fetchWorkspaceAlertDetail,
   fetchWorkspaceAlertReviewHistory,
   fetchWorkspaceAlerts,
   fetchWorkspaceTransactionDetail,
   isWorkspaceServiceError,
+  MAX_CASE_NOTE_LENGTH,
+  MAX_CASE_TITLE_LENGTH,
   reviewWorkspaceRuleAlert,
 } from "@/services/workspaces";
 import type {
   WorkspaceAlertReviewHistoryPageResponse,
   WorkspaceAlertReviewPayload,
+  WorkspaceCaseCreatePayload,
   WorkspaceDetectionAlert,
   WorkspaceDetectionAlertPageResponse,
+  WorkspaceInvestigationCase,
   WorkspaceTransactionDetail,
 } from "@/types/workspace";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
@@ -28,6 +33,11 @@ export interface WorkspaceAlertsViewProps {
   readonly viewerRole: "OPERATOR" | "SME_ADMIN";
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
+  readonly onCaseCreated?: (created: WorkspaceInvestigationCase) => void;
+  readonly submitCreateCase?: (
+    payload: WorkspaceCaseCreatePayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<WorkspaceInvestigationCase>;
   readonly loadAlerts?: (
     page: number,
     size: number,
@@ -97,6 +107,8 @@ export function WorkspaceAlertsView({
   viewerRole,
   onSessionExpired = () => {},
   onUnauthenticated = () => {},
+  onCaseCreated,
+  submitCreateCase = createWorkspaceCase,
   loadAlerts = fetchWorkspaceAlerts,
   loadAlertDetail = fetchWorkspaceAlertDetail,
   loadReviewHistory = fetchWorkspaceAlertReviewHistory,
@@ -137,6 +149,17 @@ export function WorkspaceAlertsView({
   const [reviewError, setReviewError] = useState("");
   const [reviewConflict, setReviewConflict] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState("");
+
+  const [selectedAiAlertIds, setSelectedAiAlertIds] = useState<readonly string[]>([]);
+  const [createCaseOpen, setCreateCaseOpen] = useState(false);
+  const [caseTitle, setCaseTitle] = useState("");
+  const [caseDescription, setCaseDescription] = useState("");
+  const [caseFormError, setCaseFormError] = useState("");
+  const [caseConfirmOpen, setCaseConfirmOpen] = useState(false);
+  const [isCreatingCase, setIsCreatingCase] = useState(false);
+  const [caseCreateError, setCaseCreateError] = useState("");
+  const [caseCreateConflict, setCaseCreateConflict] = useState(false);
+  const isCreatingCaseRef = useRef(false);
 
   const listAbortRef = useRef<AbortController | null>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
@@ -186,6 +209,70 @@ export function WorkspaceAlertsView({
     Boolean(selectedAlertId),
     closeDetailModal,
   );
+  const createCaseDialogRef = useDialogFocus(createCaseOpen, () => {
+    if (!isCreatingCaseRef.current) setCreateCaseOpen(false);
+  });
+
+  const handleConfirmCreateCase = async () => {
+    if (isCreatingCaseRef.current || selectedAiAlertIds.length === 0) return;
+    isCreatingCaseRef.current = true;
+    setIsCreatingCase(true);
+    setCaseCreateError("");
+    setCaseCreateConflict(false);
+    try {
+      const created = await submitCreateCase({
+        title: caseTitle.trim(),
+        description: caseDescription.trim(),
+        alertIds: selectedAiAlertIds,
+      });
+      if (!mountedRef.current) return;
+      setCaseConfirmOpen(false);
+      setCreateCaseOpen(false);
+      setSelectedAiAlertIds([]);
+      setCaseTitle("");
+      setCaseDescription("");
+      setListNonce((prev) => prev + 1);
+      onCaseCreated?.(created);
+    } catch (cause) {
+      if (!mountedRef.current) return;
+      if (handleAuth(cause)) {
+        setCaseConfirmOpen(false);
+        return;
+      }
+      setCaseConfirmOpen(false);
+      if (isWorkspaceServiceError(cause) && cause.status === 409) {
+        setCaseCreateConflict(true);
+        setCaseCreateError(
+          cause.message ||
+            (vi
+              ? "Một hoặc nhiều cảnh báo AI đã thuộc hồ sơ khác (409). Hãy tải lại danh sách cảnh báo để kiểm tra."
+              : "One or more AI alerts already belong to another case (409). Reload alerts to review."),
+        );
+      } else if (
+        !isWorkspaceServiceError(cause) ||
+        cause.status >= 500 ||
+        cause.code === "UPSTREAM_ERROR"
+      ) {
+        setCaseCreateError(
+          vi
+            ? "Không nhận được phản hồi rõ ràng từ máy chủ. Vui lòng kiểm tra danh sách hồ sơ trước khi thử tạo lại."
+            : "Uncertain server response after submit. Inspect the case list before retrying.",
+        );
+      } else {
+        setCaseCreateError(
+          cause.message ||
+            (vi
+              ? "Không thể tạo hồ sơ điều tra."
+              : "Could not create investigation case."),
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        isCreatingCaseRef.current = false;
+        setIsCreatingCase(false);
+      }
+    }
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -518,18 +605,37 @@ export function WorkspaceAlertsView({
           </div>
           <p className={draftStyles.subtitle}>
             {vi
-              ? "Danh sách cảnh báo thật từ máy chủ. Cảnh báo quy tắc chỉ dùng để theo dõi; chức năng tạo case chưa mở ở bước này."
-              : "Live alerts from backend detection. Rule alerts support follow-up flags only; case creation is hidden in this batch."}
+              ? "Danh sách cảnh báo thật từ máy chủ. Cảnh báo quy tắc dùng theo dõi; Operator có thể tạo hồ sơ điều tra từ cảnh báo AI."
+              : "Live alerts from backend detection. Rule alerts use follow-up flags; Operators may open investigation cases from AI alerts."}
           </p>
         </div>
-        <button
-          type="button"
-          className={draftStyles.secondaryButton}
-          onClick={() => setListNonce((prev) => prev + 1)}
-        >
-          <RefreshCw size={15} aria-hidden="true" />
-          {vi ? "Làm mới" : "Refresh"}
-        </button>
+        <div className={draftStyles.headerActions}>
+          {viewerRole === "OPERATOR" ? (
+            <button
+              type="button"
+              className={draftStyles.primaryButton}
+              disabled={selectedAiAlertIds.length === 0}
+              onClick={() => {
+                setCaseFormError("");
+                setCaseCreateError("");
+                setCaseCreateConflict(false);
+                setCreateCaseOpen(true);
+              }}
+            >
+              {vi
+                ? `Tạo hồ sơ điều tra (${selectedAiAlertIds.length})`
+                : `Create case (${selectedAiAlertIds.length})`}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={draftStyles.secondaryButton}
+            onClick={() => setListNonce((prev) => prev + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {vi ? "Làm mới" : "Refresh"}
+          </button>
+        </div>
       </div>
 
       <section className={draftStyles.sectionCard}>
@@ -634,6 +740,7 @@ export function WorkspaceAlertsView({
             <table className={draftStyles.table}>
               <thead>
                 <tr>
+                  {viewerRole === "OPERATOR" ? <th>{vi ? "Chọn AI" : "AI"}</th> : null}
                   <th>{vi ? "Thời điểm" : "Detected at"}</th>
                   <th>{vi ? "Nguồn" : "Source"}</th>
                   <th>{vi ? "Quy tắc khớp" : "Matched rules"}</th>
@@ -645,6 +752,28 @@ export function WorkspaceAlertsView({
               <tbody>
                 {visibleItems.map((alert) => (
                   <tr key={alert.id}>
+                    {viewerRole === "OPERATOR" ? (
+                      <td>
+                        {alert.source === "AI" ? (
+                          <input
+                            type="checkbox"
+                            aria-label={
+                              vi
+                                ? "Chọn cảnh báo AI để mở hồ sơ"
+                                : "Select AI alert for case"
+                            }
+                            checked={selectedAiAlertIds.includes(alert.id)}
+                            onChange={(e) => {
+                              setSelectedAiAlertIds((prev) =>
+                                e.target.checked
+                                  ? [...prev, alert.id]
+                                  : prev.filter((id) => id !== alert.id),
+                              );
+                            }}
+                          />
+                        ) : null}
+                      </td>
+                    ) : null}
                     <td>{formatDateTime(alert.createdAt, vi)}</td>
                     <td>
                       <span
@@ -858,6 +987,25 @@ export function WorkspaceAlertsView({
                       <dd className={draftStyles.mono}>{alertDetail.transactionId}</dd>
                     </div>
                   </dl>
+
+                  {viewerRole === "OPERATOR" && alertDetail.source === "AI" ? (
+                    <div className={subStyles.formActions}>
+                      <button
+                        type="button"
+                        className={draftStyles.primaryButton}
+                        onClick={() => {
+                          setSelectedAiAlertIds([alertDetail.id]);
+                          setCaseFormError("");
+                          setCaseCreateError("");
+                          setCaseCreateConflict(false);
+                          closeDetailModal();
+                          setCreateCaseOpen(true);
+                        }}
+                      >
+                        {vi ? "Tạo hồ sơ từ cảnh báo AI này" : "Create case from this AI alert"}
+                      </button>
+                    </div>
+                  ) : null}
 
                   {canToggleRuleFollowUp ? (
                     <div className={subStyles.formActions}>
@@ -1114,6 +1262,163 @@ export function WorkspaceAlertsView({
           if (!isReviewing) setReviewConfirmOpen(false);
         }}
         onConfirm={() => void handleConfirmReview()}
+      />
+
+      {createCaseOpen ? (
+        <div
+          className={draftStyles.releaseBackdrop}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isCreatingCase) {
+              setCreateCaseOpen(false);
+            }
+          }}
+        >
+          <div
+            ref={createCaseDialogRef}
+            className={draftStyles.releaseDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-case-dialog-title"
+            tabIndex={-1}
+          >
+            <div className={draftStyles.releaseDialogHeader}>
+              <h2 id="create-case-dialog-title" className={draftStyles.sectionTitle}>
+                {vi ? "Tạo hồ sơ điều tra từ cảnh báo AI" : "Create investigation case"}
+              </h2>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                disabled={isCreatingCase}
+                onClick={() => setCreateCaseOpen(false)}
+              >
+                <X size={15} aria-hidden="true" />
+                {vi ? "Đóng" : "Close"}
+              </button>
+            </div>
+            <div className={draftStyles.releaseDialogBody}>
+              <div className={draftStyles.mutedText}>
+                {vi ? "Cảnh báo AI đã chọn" : "Selected AI alerts"}:{" "}
+                <span className={draftStyles.mono}>
+                  {selectedAiAlertIds.join(", ")}
+                </span>
+              </div>
+
+              {caseCreateError ? (
+                <div className={draftStyles.bannerError} role="alert">
+                  <span>{caseCreateError}</span>
+                  {caseCreateConflict ? (
+                    <button
+                      type="button"
+                      className={draftStyles.secondaryButton}
+                      onClick={() => setListNonce((prev) => prev + 1)}
+                    >
+                      {vi ? "Tải lại cảnh báo" : "Reload alerts"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <form
+                id="create-case-form"
+                className={draftStyles.editorForm}
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!caseTitle.trim() || caseTitle.trim().length > MAX_CASE_TITLE_LENGTH) {
+                    setCaseFormError(
+                      vi
+                        ? "Vui lòng nhập tiêu đề hồ sơ (tối đa 255 ký tự)."
+                        : "Enter a case title (max 255 characters).",
+                    );
+                    return;
+                  }
+                  if (!caseDescription.trim() || caseDescription.trim().length > MAX_CASE_NOTE_LENGTH) {
+                    setCaseFormError(
+                      vi
+                        ? "Vui lòng nhập mô tả ban đầu (tối đa 2000 ký tự)."
+                        : "Enter an initial description (max 2000 characters).",
+                    );
+                    return;
+                  }
+                  setCaseFormError("");
+                  setCaseConfirmOpen(true);
+                }}
+              >
+                <div className={draftStyles.formField}>
+                  <label className={draftStyles.formLabel} htmlFor="create-case-title">
+                    {vi ? "Tiêu đề hồ sơ" : "Case title"}
+                  </label>
+                  <input
+                    id="create-case-title"
+                    className={draftStyles.input}
+                    maxLength={MAX_CASE_TITLE_LENGTH}
+                    value={caseTitle}
+                    disabled={isCreatingCase}
+                    onChange={(e) => setCaseTitle(e.target.value)}
+                  />
+                </div>
+                <div className={draftStyles.formField}>
+                  <label className={draftStyles.formLabel} htmlFor="create-case-description">
+                    {vi ? "Mô tả ban đầu" : "Description"}
+                  </label>
+                  <textarea
+                    id="create-case-description"
+                    className={draftStyles.textarea}
+                    rows={4}
+                    maxLength={MAX_CASE_NOTE_LENGTH}
+                    value={caseDescription}
+                    disabled={isCreatingCase}
+                    onChange={(e) => setCaseDescription(e.target.value)}
+                  />
+                </div>
+                {caseFormError ? (
+                  <div className={draftStyles.errorText} role="alert">
+                    {caseFormError}
+                  </div>
+                ) : null}
+                <div className={subStyles.formActions}>
+                  <button
+                    type="button"
+                    className={draftStyles.secondaryButton}
+                    disabled={isCreatingCase}
+                    onClick={() => setCreateCaseOpen(false)}
+                  >
+                    {vi ? "Hủy" : "Cancel"}
+                  </button>
+                  <button
+                    type="submit"
+                    className={draftStyles.primaryButton}
+                    disabled={isCreatingCase || selectedAiAlertIds.length === 0}
+                  >
+                    {vi ? "Tạo hồ sơ" : "Create case"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <ActionConfirmDialog
+        open={caseConfirmOpen}
+        titleId="create-case-confirm-title"
+        descId="create-case-confirm-desc"
+        title={vi ? "Xác nhận tạo hồ sơ điều tra" : "Confirm case creation"}
+        prompt={
+          vi
+            ? `Tạo hồ sơ "${caseTitle.trim()}" từ ${selectedAiAlertIds.length} cảnh báo AI đã chọn?`
+            : `Create case "${caseTitle.trim()}" from ${selectedAiAlertIds.length} selected AI alert(s)?`
+        }
+        cancelLabel={vi ? "Hủy" : "Cancel"}
+        confirmLabel={vi ? "Xác nhận tạo hồ sơ" : "Create case"}
+        confirmingLabel={vi ? "Đang tạo..." : "Creating..."}
+        isSubmitting={isCreatingCase}
+        tone="primary"
+        initialFocus="cancel"
+        onCancel={() => {
+          if (!isCreatingCase) setCaseConfirmOpen(false);
+        }}
+        onConfirm={() => void handleConfirmCreateCase()}
       />
     </div>
   );
