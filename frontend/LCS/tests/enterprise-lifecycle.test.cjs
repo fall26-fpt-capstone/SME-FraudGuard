@@ -52,8 +52,7 @@ function load(relative, imports = {}) {
 const lifecycleMod = load('src/utils/enterprise-lifecycle.ts');
 const ruleSetLifecycleMod = load('src/utils/rule-set-lifecycle.ts');
 const ingestionValidationMod = load('src/utils/ingestion-validation.ts');
-const rulesData = load('src/data/fraudguard-rules.ts').fraudGuardRules;
-const demoEnterprises = load('src/data/fraudguard-enterprises.ts').demoEnterprises;
+const { fraudGuardRules: rulesData, demoEnterprises } = require('./helpers/case-lifecycle-fixtures.cjs');
 
 const platformAdmin = {
   id: 'usr-platform-admin',

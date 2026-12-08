@@ -987,9 +987,17 @@ test('Authenticated entry points are disconnected from demo fixtures/role switch
   ];
   for (const rel of authFiles) {
     const source = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    assert.doesNotMatch(source, /src\/data|@\/data|\.\.\/data|FraudGuardDashboard|workspace-storage|RoleSwitcher/);
+    assert.doesNotMatch(source, /src\/data|@\/data|\.\.\/data|FraudGuardDashboard|workspace-storage|RoleSwitcher|showDemoLink|FRAUDGUARD_LOCAL_DEMO|\/demo/);
     assert.equal(source.includes('\u2014'), false, `Em dash found in ${rel}`);
   }
+  assert.equal(
+    fs.existsSync(path.join(ROOT, 'src/app/demo/page.tsx')),
+    false
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT, 'src/components/fraudguard-dashboard/FraudGuardDashboard.tsx')),
+    false
+  );
   assert.equal(
     fs.existsSync(path.join(ROOT, 'src/components/fraudguard-dashboard/RoleSwitcher.tsx')),
     false
