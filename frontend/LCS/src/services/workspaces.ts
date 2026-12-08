@@ -1,5 +1,13 @@
 import type { PlanOffer, PlanOfferPage } from "@/services/plan-offers";
 import type {
+  PlatformDashboardQuery,
+  PlatformDashboardSnapshot,
+} from "@/types/platform-dashboard";
+import {
+  parsePlatformDashboardSnapshot,
+  validatePlatformDashboardQueryParams,
+} from "@/services/platform-dashboard";
+import type {
   NormalizedWorkspaceEligibleStaffQuery,
   NormalizedWorkspaceHistoryQuery,
   NormalizedWorkspaceListQuery,
@@ -10891,6 +10899,20 @@ function parseEnterpriseAuditEventPage(
   };
 }
 
+export async function handlePlatformDashboardBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => validatePlatformDashboardQueryParams(url),
+    (json) => {
+      const parsed = parsePlatformDashboardSnapshot(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid platform dashboard response format.",
+  );
+}
+
 export async function handlePlatformOperationsBridgeRequest(
   options: HandleWorkspaceBridgeOptions,
 ): Promise<BridgeResult> {
@@ -10981,6 +11003,38 @@ export async function handleEnterpriseAuditEventsBridgeRequest(
     },
     "Invalid audit events response format.",
   );
+}
+
+export async function fetchPlatformDashboard(
+  query: PlatformDashboardQuery,
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<PlatformDashboardSnapshot> {
+  const queryUrl = new URL(
+    `http://localhost/api/platform/dashboard?from=${encodeURIComponent(query.from)}&to=${encodeURIComponent(query.to)}&granularity=${encodeURIComponent(query.granularity)}&currency=${encodeURIComponent(query.currency)}`,
+  );
+  const validated = validatePlatformDashboardQueryParams(queryUrl);
+  if (!validated.ok) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, validated.detail);
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/platform/dashboard?from=${encodeURIComponent(validated.query.from)}&to=${encodeURIComponent(validated.query.to)}&granularity=${encodeURIComponent(validated.query.granularity)}&currency=${encodeURIComponent(validated.query.currency)}`,
+    {
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parsePlatformDashboardSnapshot(data);
+  if (!parsed) {
+    throw new WorkspaceServiceError(
+      "UPSTREAM_ERROR",
+      502,
+      "Invalid platform dashboard payload.",
+    );
+  }
+  return parsed;
 }
 
 export async function fetchPlatformOperations(
