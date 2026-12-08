@@ -8,4 +8,6 @@ import java.util.*;
 
 public interface InvestigationReportRepository extends JpaRepository<InvestigationReport, UUID> {
     List<InvestigationReport> findByCaseIdOrderByNumberDesc(UUID caseId);
+
+    Optional<InvestigationReport> findByIdAndCaseId(UUID id, UUID caseId);
 }

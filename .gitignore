@@ -1,0 +1,2 @@
+# Machine-local Docker credentials; never commit this file's contents.
+/.env

@@ -848,6 +848,50 @@ class OperationalWorkflowIT {
     }
 
     @Test
+    void caseLookupsConnectAssignmentToTransactionWithoutOpeningDirectories() throws Exception {
+        active(true);
+        String alert = aiAlert(issue(), "lookup");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String path = "/api/v1/cases/" + c.path("id").asText();
+        var person = accounts.findById(subject(investigator)).orElseThrow();
+        person.changeDisplayName("Synthetic Investigator");
+        accounts.saveAndFlush(person);
+        mvc.perform(get(path + "/investigators").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(person.getId().toString()))
+                .andExpect(jsonPath("$[0].displayName").value("Synthetic Investigator"))
+                .andExpect(jsonPath("$[0].contactEmail").doesNotExist())
+                .andExpect(jsonPath("$[0].loginName").doesNotExist());
+        mvc.perform(get(path + "/investigators").header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(path + "/investigators").header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path + "/alerts").header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isNotFound());
+        call(post(path + "/assignment"), operator, Map.of("version", c.path("version").asLong(),
+                "investigatorId", person.getId(), "note", "Synthetic assignment"))
+                .andExpect(status().isOk());
+        var alertBody = body(mvc.perform(get(path + "/alerts")
+                        .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(alert)).andReturn());
+        mvc.perform(get(path + "/transactions/" + alertBody.get(0).path("transactionId").asText())
+                        .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk());
+        mvc.perform(get(path + "/alerts").header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/alerts/" + alert).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/members").header("Authorization", "Bearer " + operator))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path + "/alerts")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void reportsAreVersionedReviewReturnsForWorkAndOnlyOperatorCloses() throws Exception {
         active(true);
         String key = issue();
@@ -1255,6 +1299,40 @@ class OperationalWorkflowIT {
                         get("/api/v1/reporting/cases/" + id + "/export.csv")
                                 .header("Authorization", "Bearer " + other))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reportFileIsSubmittedAtomicallyAndDownloadRequiresCurrentCaseAccess() throws Exception {
+        active(true);
+        String alert = aiAlert(issue(), "report-file");
+        var c = body(caseCreate(List.of(alert)).andExpect(status().isCreated()).andReturn());
+        String path = "/api/v1/cases/" + c.path("id").asText();
+        c = body(call(post(path + "/assignment"), operator, Map.of("version", c.path("version").asLong(),
+                "investigatorId", subject(investigator), "note", "Synthetic assignment"))
+                .andExpect(status().isOk()).andReturn());
+        var reportPart = new MockMultipartFile("report", "", "application/json",
+                json.writeValueAsBytes(Map.of("version", c.path("version").asLong(),
+                        "findings", "Synthetic findings", "proposedConclusion", "FALSE_ALERT")));
+        var filePart = new MockMultipartFile("file", "evidence.txt", "text/plain",
+                "SYNTHETIC-REPORT-PRIVATE".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var report = body(mvc.perform(multipart(path + "/reports").file(reportPart).file(filePart)
+                        .header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attachment.fileName").value("evidence.txt"))
+                .andExpect(jsonPath("$.attachment.storage").doesNotExist()).andReturn());
+        String download = path + "/reports/" + report.path("id").asText() + "/attachment/content";
+        mvc.perform(get(download).header("Authorization", "Bearer " + investigator))
+                .andExpect(status().isOk()).andExpect(content().string("SYNTHETIC-REPORT-PRIVATE"))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+        mvc.perform(get(download).header("Authorization", "Bearer " + sme)).andExpect(status().isOk());
+        mvc.perform(get(download).header("Authorization", "Bearer " + other)).andExpect(status().isNotFound());
+        mvc.perform(get(download).header("Authorization", "Bearer " + token(Role.INVESTIGATOR, workspace)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(download.replace(report.path("id").asText(), UUID.randomUUID().toString()))
+                        .header("Authorization", "Bearer " + operator)).andExpect(status().isNotFound());
+        mvc.perform(multipart(path + "/reports").file(reportPart).file(filePart)
+                        .header("Authorization", "Bearer " + investigator)).andExpect(status().isConflict());
     }
 
     @Test

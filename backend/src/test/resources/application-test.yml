@@ -7,3 +7,8 @@ auth:
 email:
   business-dispatch-enabled: false
   reset-dispatch-enabled: false
+
+# Tests never use credentials from local/deployment environment for provider traffic.
+storage:
+  cloudinary:
+    enabled: false
