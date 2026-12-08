@@ -55,6 +55,26 @@
   --low-bg: #243b32;
   --low-border: #3f6858;
 
+  /* Semantic card surface tints (Dark) */
+  --card-tint-blue-bg: #16253a;
+  --card-tint-blue-border: #2a476e;
+  --card-tint-blue-accent: #82c4ff;
+  --card-tint-indigo-bg: #231f3d;
+  --card-tint-indigo-border: #433a75;
+  --card-tint-indigo-accent: #c1b3ff;
+  --card-tint-teal-bg: #142c2e;
+  --card-tint-teal-border: #255356;
+  --card-tint-teal-accent: #6cd6cf;
+  --card-tint-amber-bg: #2e2416;
+  --card-tint-amber-border: #5c4524;
+  --card-tint-amber-accent: #f3bd75;
+  --card-tint-green-bg: #152d24;
+  --card-tint-green-border: #295947;
+  --card-tint-green-accent: #78d4b0;
+  --card-tint-slate-bg: #20242e;
+  --card-tint-slate-border: #3a4152;
+  --card-tint-slate-accent: #cbd5e1;
+
   /* Elevation & Radii */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
   --shadow-floating: 0 24px 60px -12px rgba(0, 0, 0, 0.55), 0 6px 18px -2px rgba(0, 0, 0, 0.35);
@@ -113,6 +133,26 @@
   --security-green: #047857;
   --security-orange: #b45309;
   --security-red: #dc2626;
+
+  /* Semantic card surface tints (Light) */
+  --card-tint-blue-bg: #edf5ff;
+  --card-tint-blue-border: #bfd9fc;
+  --card-tint-blue-accent: #0058b0;
+  --card-tint-indigo-bg: #f1effe;
+  --card-tint-indigo-border: #cdc4fa;
+  --card-tint-indigo-accent: #4c2db8;
+  --card-tint-teal-bg: #e9f8f7;
+  --card-tint-teal-border: #b3e2df;
+  --card-tint-teal-accent: #0f6b66;
+  --card-tint-amber-bg: #fef6e7;
+  --card-tint-amber-border: #f0d29c;
+  --card-tint-amber-accent: #92400e;
+  --card-tint-green-bg: #ecfaf2;
+  --card-tint-green-border: #b4e4c9;
+  --card-tint-green-accent: #065f46;
+  --card-tint-slate-bg: #f3f5f9;
+  --card-tint-slate-border: #d2d9e4;
+  --card-tint-slate-accent: #334155;
 
   /* Elevation */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);

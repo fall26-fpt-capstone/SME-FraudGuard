@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  CreditCard,
+  RefreshCw,
+  ShieldCheck,
+  X,
+  XCircle,
+} from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import type { PlanOffer, PlanOfferPage } from "@/services/plan-offers";
@@ -708,22 +717,42 @@ export function SmeSubscriptionView({
             </div>
           ) : null}
 
-          {current ? (
+          {current ? (() => {
+            const validUntilMs = current.validUntil ? Date.parse(current.validUntil) : Number.NaN;
+            const isExpired =
+              Number.isFinite(validUntilMs) && validUntilMs < Date.now();
+            const validityCardTone = isExpired
+              ? subStyles.statCardDanger
+              : current.validFrom
+                ? subStyles.statCardTeal
+                : subStyles.statCardSlate;
+            const permissionsCardTone =
+              current.canUseAi && current.canCreateCases
+                ? subStyles.statCardGreen
+                : subStyles.statCardSlate;
+
+            return (
             <>
               <div className={subStyles.summaryGrid}>
-                <div className={subStyles.statCard}>
-                  <span className={subStyles.statLabel}>
-                    {vi ? "Loại gói hiệu lực" : "Effective plan"}
-                  </span>
+                <div className={`${subStyles.statCard} ${subStyles.statCardIndigo}`}>
+                  <div className={subStyles.statCardHeader}>
+                    <span className={subStyles.statLabel}>
+                      {vi ? "Loại gói hiệu lực" : "Effective plan"}
+                    </span>
+                    <CreditCard size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+                  </div>
                   <span className={subStyles.statValue}>
                     {current.planType}
                     {current.initialAllocation ? ` (${current.initialAllocation.offerName})` : ""}
                   </span>
                 </div>
-                <div className={subStyles.statCard}>
-                  <span className={subStyles.statLabel}>
-                    {vi ? "Thời hạn hiệu lực" : "Validity window"}
-                  </span>
+                <div className={`${subStyles.statCard} ${validityCardTone}`}>
+                  <div className={subStyles.statCardHeader}>
+                    <span className={subStyles.statLabel}>
+                      {vi ? "Thời hạn hiệu lực" : "Validity window"}
+                    </span>
+                    <CalendarClock size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+                  </div>
                   <span className={subStyles.statValue}>
                     {current.validFrom
                       ? `${formatDateTime(current.validFrom, vi)} - ${
@@ -737,16 +766,57 @@ export function SmeSubscriptionView({
                         ? "Chưa bắt đầu"
                         : "Not started"}
                   </span>
+                  {isExpired ? (
+                    <span className={subStyles.statMeta}>
+                      {vi ? "Trạng thái: Đã hết hạn" : "Status: Expired"}
+                    </span>
+                  ) : null}
                 </div>
-                <div className={subStyles.statCard}>
-                  <span className={subStyles.statLabel}>
-                    {vi ? "Quyền AI / Tạo case" : "AI / Case permissions"}
-                  </span>
-                  <span className={subStyles.statValue}>
-                    {vi
-                      ? `AI: ${current.canUseAi ? "Bật" : "Chưa bật"} | Case: ${current.canCreateCases ? "Bật" : "Chưa bật"}`
-                      : `AI: ${current.canUseAi ? "Enabled" : "Disabled"} | Cases: ${current.canCreateCases ? "Enabled" : "Disabled"}`}
-                  </span>
+                <div className={`${subStyles.statCard} ${permissionsCardTone}`}>
+                  <div className={subStyles.statCardHeader}>
+                    <span className={subStyles.statLabel}>
+                      {vi ? "Quyền AI / Tạo case" : "AI / Case permissions"}
+                    </span>
+                    <ShieldCheck size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+                  </div>
+                  <div className={subStyles.permissionRow}>
+                    <span
+                      className={
+                        current.canUseAi
+                          ? subStyles.permissionPillEnabled
+                          : subStyles.permissionPillDisabled
+                      }
+                    >
+                      {current.canUseAi ? (
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={14} aria-hidden="true" />
+                      )}
+                      <span>
+                        {vi
+                          ? `AI: ${current.canUseAi ? "Bật" : "Chưa bật"}`
+                          : `AI: ${current.canUseAi ? "Enabled" : "Disabled"}`}
+                      </span>
+                    </span>
+                    <span
+                      className={
+                        current.canCreateCases
+                          ? subStyles.permissionPillEnabled
+                          : subStyles.permissionPillDisabled
+                      }
+                    >
+                      {current.canCreateCases ? (
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                      ) : (
+                        <XCircle size={14} aria-hidden="true" />
+                      )}
+                      <span>
+                        {vi
+                          ? `Case: ${current.canCreateCases ? "Bật" : "Chưa bật"}`
+                          : `Cases: ${current.canCreateCases ? "Enabled" : "Disabled"}`}
+                      </span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -764,7 +834,8 @@ export function SmeSubscriptionView({
                 </div>
               ) : null}
             </>
-          ) : null}
+            );
+          })() : null}
         </div>
       </section>
 
@@ -808,22 +879,34 @@ export function SmeSubscriptionView({
                 const eligible =
                   offer.planType === "SUBSCRIPTION" && offer.currency === "VND";
                 const isSelected = offer.id === selectedOfferId;
+                const planToneClass =
+                  offer.planType === "SUBSCRIPTION"
+                    ? subStyles.offerCardSubscription
+                    : subStyles.offerCardFree;
                 return (
                   <div
                     key={offer.id}
-                    className={`${subStyles.offerCard} ${
+                    className={`${subStyles.offerCard} ${planToneClass} ${
                       isSelected ? subStyles.offerCardSelected : ""
                     }`}
                   >
                     <div className={subStyles.offerHeader}>
                       <h3 className={subStyles.offerTitle}>{offer.name}</h3>
-                      <span
-                        className={
-                          eligible ? draftStyles.badgeYes : draftStyles.badgeDisabled
-                        }
-                      >
-                        {offer.planType}
-                      </span>
+                      <div className={subStyles.offerBadgeRow}>
+                        <span
+                          className={
+                            eligible ? draftStyles.badgeYes : draftStyles.badgeNeutral
+                          }
+                        >
+                          {offer.planType}
+                        </span>
+                        {isSelected ? (
+                          <span className={subStyles.offerSelectedBadge}>
+                            <Check size={12} aria-hidden="true" />
+                            <span>{vi ? "Đang chọn" : "Selected"}</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                     {offer.description ? (
                       <p className={subStyles.offerDesc}>{offer.description}</p>
@@ -849,19 +932,23 @@ export function SmeSubscriptionView({
                           ? draftStyles.primaryButton
                           : draftStyles.secondaryButton
                       }
+                      aria-pressed={isSelected}
                       onClick={() => {
                         setSelectedOfferId(offer.id);
                         setPurchaseError("");
                         setPurchaseConflictReload(false);
                       }}
                     >
-                      {isSelected
-                        ? vi
-                          ? "Đang chọn"
-                          : "Selected"
-                        : vi
-                          ? "Chọn gói này"
-                          : "Select plan"}
+                      {isSelected ? <Check size={14} aria-hidden="true" /> : null}
+                      <span>
+                        {isSelected
+                          ? vi
+                            ? "Đang chọn"
+                            : "Selected"
+                          : vi
+                            ? "Chọn gói này"
+                            : "Select plan"}
+                      </span>
                     </button>
                   </div>
                 );
