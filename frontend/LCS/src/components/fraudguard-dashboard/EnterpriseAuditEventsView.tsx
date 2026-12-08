@@ -294,6 +294,7 @@ export function EnterpriseAuditEventsView({
             <table className={draftStyles.table}>
               <thead>
                 <tr>
+                  <th>{vi ? "STT" : "#"}</th>
                   <th>{vi ? "Sự kiện" : "Event"}</th>
                   <th>{vi ? "Người thực hiện" : "Actor"}</th>
                   <th>{vi ? "Đối tượng" : "Object"}</th>
@@ -302,8 +303,13 @@ export function EnterpriseAuditEventsView({
                 </tr>
               </thead>
               <tbody>
-                {visibleItems.map((item) => (
+                {visibleItems.map((item, idx) => (
                   <tr key={item.id}>
+                    <td>
+                      {pageFilter.trim()
+                        ? idx + 1
+                        : (data?.page ?? 0) * (data?.size || PAGE_SIZE) + idx + 1}
+                    </td>
                     <td>
                       <div>
                         <strong>{getAuditActionLabel(item.action, vi)}</strong>

@@ -72,6 +72,7 @@ export interface WorkspaceConfigurationDraftPanelProps {
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceHandoverStatus>;
   readonly onOpenSpecification?: () => void;
+  readonly onDirtyChange?: (dirty: boolean) => void;
   readonly loadRuleLibrary?: (
     workspaceId: string,
     page: number,
@@ -476,6 +477,7 @@ export function WorkspaceConfigurationDraftPanel({
   loadSpecification = fetchWorkspaceSpecification,
   loadHandover = fetchWorkspaceHandoverStatus,
   onOpenSpecification,
+  onDirtyChange,
   loadRuleLibrary,
   loadRuleLibraryItem,
   createRuleLibraryItem,
@@ -775,6 +777,13 @@ export function WorkspaceConfigurationDraftPanel({
     if (!editor) return false;
     return JSON.stringify(editor) !== initialEditorSnapshot;
   }, [editor, initialEditorSnapshot]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => {
+      onDirtyChange?.(false);
+    };
+  }, [isDirty, onDirtyChange]);
 
   const openCreateEditor = () => {
     const initial: EditorDraftState = {

@@ -508,6 +508,7 @@ export function OperatorTransactionsView({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th>{vi ? "STT" : "#"}</th>
                     <th>{vi ? "Thời điểm phát sinh" : "Occurred at"}</th>
                     <th>{vi ? "Thời điểm tiếp nhận" : "Accepted at"}</th>
                     <th>{vi ? "Kênh" : "Channel"}</th>
@@ -516,10 +517,11 @@ export function OperatorTransactionsView({
                   </tr>
                 </thead>
                 <tbody>
-                  {pageData.items.map((tx) => {
+                  {pageData.items.map((tx, idx) => {
                     const latestAttempt = tx.attempts.at(-1) ?? tx.attempts[0];
                     return (
                       <tr key={tx.id}>
+                        <td>{pageData.page * (pageData.size || PAGE_SIZE) + idx + 1}</td>
                         <td>{formatTimestamp(tx.occurredAt, vi)}</td>
                         <td>{formatTimestamp(tx.acceptedAt, vi)}</td>
                         <td className={styles.mono}>{tx.channel}</td>

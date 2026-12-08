@@ -1,7 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, Zap } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  Building2,
+  Cpu,
+  Database,
+  FileSpreadsheet,
+  Mail,
+  RefreshCw,
+  ShieldAlert,
+  Zap,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   fetchPlatformAiConnection,
@@ -132,60 +153,73 @@ function getAiStateBadgeClass(state: string): string {
   return draftStyles.badgeSensitive;
 }
 
-function getCountLabel(key: string, vi: boolean): { readonly label: string; readonly scope: string } {
+function getCountLabel(
+  key: string,
+  vi: boolean,
+): { readonly label: string; readonly scope: string; readonly unit: string } {
   switch (key) {
     case "completedImports":
       return {
-        label: vi ? "Đợt nhập dữ liệu hoàn tất" : "Completed imports",
+        label: vi ? "Đợt nhập hoàn tất" : "Completed imports",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "đợt nhập" : "imports",
       };
     case "processingImports":
       return {
         label: vi ? "Đợt nhập đang xử lý" : "Processing imports",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "đợt nhập" : "imports",
       };
     case "failedImports":
       return {
         label: vi ? "Đợt nhập thất bại" : "Failed imports",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "đợt nhập" : "imports",
       };
     case "aiAttempts":
       return {
         label: vi ? "Lượt đánh giá bằng AI" : "AI evaluation attempts",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "lượt" : "attempts",
       };
     case "ruleAttempts":
       return {
         label: vi ? "Lượt đánh giá bằng quy tắc" : "Rule evaluation attempts",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "lượt" : "attempts",
       };
     case "fallbackAttempts":
       return {
-        label: vi ? "Lượt chuyển sang quy tắc dự phòng" : "Rule fallback attempts",
+        label: vi ? "Lượt quy tắc dự phòng" : "Rule fallback attempts",
         scope: vi ? "Trong khoảng chọn" : "In selected period",
+        unit: vi ? "lượt" : "attempts",
       };
     case "recentHttpErrors":
       return {
-        label: vi ? "Lỗi HTTP ghi nhận trên bộ nhớ" : "In-memory HTTP failures",
+        label: vi ? "Lỗi HTTP trên bộ nhớ" : "In-memory HTTP failures",
         scope: vi ? "Từ telemetryStartedAt trong khoảng chọn" : "Since telemetryStartedAt in period",
+        unit: vi ? "lỗi" : "errors",
       };
     case "enterprises":
       return {
         label: vi ? "Tổng doanh nghiệp" : "Total enterprises",
         scope: vi ? "Trạng thái hiện tại" : "Current total",
+        unit: vi ? "doanh nghiệp" : "enterprises",
       };
     case "activeEnterprises":
       return {
         label: vi ? "Doanh nghiệp đã kích hoạt" : "Activated enterprises",
         scope: vi ? "Trạng thái hiện tại" : "Current total",
+        unit: vi ? "doanh nghiệp" : "enterprises",
       };
     case "onboardingEnterprises":
       return {
         label: vi ? "Doanh nghiệp đang triển khai" : "Onboarding enterprises",
         scope: vi ? "Trạng thái hiện tại" : "Current total",
+        unit: vi ? "doanh nghiệp" : "enterprises",
       };
     default:
-      return { label: key, scope: "-" };
+      return { label: key, scope: "-", unit: "" };
   }
 }
 
@@ -428,20 +462,137 @@ export function PlatformOperationsView({
     ? Object.entries(opsData.counts).sort(([a], [b]) => a.localeCompare(b))
     : [];
 
+  const canRenderCharts = typeof window !== "undefined";
+  const enterpriseCounts = opsData
+    ? [
+        {
+          key: "enterprises",
+          value: opsData.counts.enterprises ?? 0,
+          tone: subStyles.statCardPrimary,
+        },
+        {
+          key: "activeEnterprises",
+          value: opsData.counts.activeEnterprises ?? 0,
+          tone: subStyles.statCardSuccess,
+        },
+        {
+          key: "onboardingEnterprises",
+          value: opsData.counts.onboardingEnterprises ?? 0,
+          tone: subStyles.statCardWarning,
+        },
+      ]
+    : [];
+
+  const evaluationChartData = opsData
+    ? [
+        {
+          key: "aiAttempts",
+          name: getCountLabel("aiAttempts", vi).label,
+          value: opsData.counts.aiAttempts ?? 0,
+          fill: "var(--security-blue)",
+        },
+        {
+          key: "ruleAttempts",
+          name: getCountLabel("ruleAttempts", vi).label,
+          value: opsData.counts.ruleAttempts ?? 0,
+          fill: "var(--security-green)",
+        },
+        {
+          key: "fallbackAttempts",
+          name: getCountLabel("fallbackAttempts", vi).label,
+          value: opsData.counts.fallbackAttempts ?? 0,
+          fill: "var(--security-orange)",
+        },
+      ]
+    : [];
+
+  const importChartData = opsData
+    ? [
+        {
+          key: "completedImports",
+          name: getCountLabel("completedImports", vi).label,
+          value: opsData.counts.completedImports ?? 0,
+          fill: "var(--security-green)",
+        },
+        {
+          key: "processingImports",
+          name: getCountLabel("processingImports", vi).label,
+          value: opsData.counts.processingImports ?? 0,
+          fill: "var(--security-blue)",
+        },
+        {
+          key: "failedImports",
+          name: getCountLabel("failedImports", vi).label,
+          value: opsData.counts.failedImports ?? 0,
+          fill: "var(--security-red)",
+        },
+      ]
+    : [];
+
+  const chartTooltipStyle = {
+    backgroundColor: "var(--security-panel)",
+    border: "1px solid var(--security-border)",
+    borderRadius: "var(--control-radius, 10px)",
+    color: "var(--security-text)",
+    fontSize: "12px",
+  };
+  const chartTooltipLabelStyle = {
+    color: "var(--security-text)",
+    fontWeight: 600,
+    marginBottom: 4,
+  };
+  const chartTooltipItemStyle = {
+    color: "var(--security-text-secondary)",
+  };
+  const chartXAxisTick = { fontSize: 12, fill: "var(--security-muted)" };
+  const chartYAxisTick = { fontSize: 12, fill: "var(--security-text-secondary)" };
+
+  const periodKpiCards = opsData
+    ? [
+        { key: "aiAttempts", value: opsData.counts.aiAttempts ?? 0, tone: subStyles.statCardPrimary },
+        { key: "ruleAttempts", value: opsData.counts.ruleAttempts ?? 0, tone: subStyles.statCardSuccess },
+        {
+          key: "fallbackAttempts",
+          value: opsData.counts.fallbackAttempts ?? 0,
+          tone: (opsData.counts.fallbackAttempts ?? 0) > 0 ? subStyles.statCardWarning : "",
+        },
+        { key: "completedImports", value: opsData.counts.completedImports ?? 0, tone: subStyles.statCardSuccess },
+        { key: "processingImports", value: opsData.counts.processingImports ?? 0, tone: "" },
+        {
+          key: "failedImports",
+          value: opsData.counts.failedImports ?? 0,
+          tone: (opsData.counts.failedImports ?? 0) > 0 ? subStyles.statCardDanger : "",
+        },
+        {
+          key: "recentHttpErrors",
+          value: opsData.counts.recentHttpErrors ?? 0,
+          tone: (opsData.counts.recentHttpErrors ?? 0) > 0 ? subStyles.statCardDanger : "",
+        },
+      ]
+    : [];
+
+  const evaluationTotal = evaluationChartData.reduce((acc, item) => acc + item.value, 0);
+  const importTotal = importChartData.reduce((acc, item) => acc + item.value, 0);
+
   return (
     <div className={subStyles.container} data-testid="platform-operations-view">
       <div className={subStyles.headerRow}>
         <div>
           <h1 className={subStyles.title}>
-            {vi ? "Tình trạng hệ thống & kết nối AI" : "Platform health & AI connection"}
+            {vi ? "Tình trạng hệ thống" : "Platform health"}
           </h1>
           <p className={subStyles.subtitle}>
             {vi
-              ? "Theo dõi sức khỏe dịch vụ, số liệu vận hành theo khoảng (tối đa 31 ngày) và điều khiển công tắc AI toàn nền tảng."
-              : "Monitor service health, operational metrics (max 31-day period), and platform-wide AI toggle."}
+              ? "Tổng quan trạng thái dịch vụ hiện tại, kết nối AI toàn nền tảng và số liệu vận hành thực tế theo kỳ (tối đa 31 ngày)."
+              : "Overview of current service health, platform-wide AI connection, and period-scoped operational counts (max 31 days)."}
           </p>
         </div>
         <div className={subStyles.formActions}>
+          {opsData ? (
+            <span className={draftStyles.countPill}>
+              {vi ? "Cập nhật lúc" : "Updated at"}: {formatDateTime(opsData.observedAt, vi)}
+            </span>
+          ) : null}
           <button
             type="button"
             className={draftStyles.secondaryButton}
@@ -457,7 +608,7 @@ export function PlatformOperationsView({
         </div>
       </div>
 
-      {/* Service Health */}
+      {/* Service Health (Current State) */}
       {opsError ? (
         <div className={draftStyles.bannerError} role="alert">
           <span>{opsError}</span>
@@ -474,43 +625,83 @@ export function PlatformOperationsView({
       {opsData ? (
         <section className={draftStyles.sectionCard} data-testid="platform-ops-status-section">
           <div className={draftStyles.sectionHeader}>
-            <h2 className={draftStyles.sectionTitle}>
-              {vi ? "Trạng thái dịch vụ hiện tại" : "Current service status"}
-            </h2>
+            <div>
+              <h2 className={draftStyles.sectionTitle}>
+                {vi ? "Trạng thái dịch vụ hiện tại" : "Current service status"}
+              </h2>
+              <p className={draftStyles.fieldHint}>
+                {vi
+                  ? "Phản ánh trạng thái tại thời điểm quan sát, không phụ thuộc bộ lọc kỳ bên dưới."
+                  : "Reflects service state at observation time, independent of the period filter below."}
+              </p>
+            </div>
             <span className={draftStyles.countPill}>
               {vi ? "Quan sát lúc" : "Observed at"}: {formatDateTime(opsData.observedAt, vi)}
             </span>
           </div>
           <div className={draftStyles.sectionBody}>
-            <p className={draftStyles.fieldHint}>
-              {vi
-                ? `Số liệu theo kỳ đang hiển thị cho khoảng: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. Bộ đếm lỗi HTTP bắt đầu từ: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`
-                : `Period metrics reflect: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. In-memory error telemetry started at: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`}
-            </p>
-
             <div className={subStyles.grid}>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>{vi ? "Cơ sở dữ liệu" : "Database"}</span>
+              <div
+                className={`${subStyles.statCard} ${
+                  opsData.database === "AVAILABLE"
+                    ? subStyles.statCardSuccess
+                    : subStyles.statCardDanger
+                }`}
+              >
+                <div className={subStyles.statCardHeader}>
+                  <span className={subStyles.statLabel}>{vi ? "Cơ sở dữ liệu" : "Database"}</span>
+                  <Database size={16} aria-hidden="true" />
+                </div>
                 <div>
-                  <span className={draftStyles.badgeEnabled}>
+                  <span
+                    className={
+                      opsData.database === "AVAILABLE"
+                        ? draftStyles.badgeEnabled
+                        : draftStyles.badgeFail
+                    }
+                  >
                     {getServiceStatusLabel("database", opsData.database, vi)}
                   </span>
                 </div>
+                <p className={subStyles.statMeta}>
+                  {vi
+                    ? "Truy vấn kiểm tra thành công tại thời điểm quan sát."
+                    : "Database checks succeeded at observation time."}
+                </p>
               </div>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>
-                  {vi ? "Thăm dò AI trực tiếp" : "Live AI probe"}
-                </span>
+
+              <div className={`${subStyles.statCard} ${subStyles.statCardWarning}`}>
+                <div className={subStyles.statCardHeader}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Thăm dò AI trực tiếp" : "Live AI probe"}
+                  </span>
+                  <Cpu size={16} aria-hidden="true" />
+                </div>
                 <div>
                   <span className={draftStyles.badgeSensitive}>
                     {getServiceStatusLabel("ai", opsData.ai, vi)}
                   </span>
                 </div>
+                <p className={subStyles.statMeta}>
+                  {vi
+                    ? "API giám sát không thăm dò trực tiếp máy chủ AI; không đồng nghĩa AI đang lỗi. Xem chi tiết khả dụng ở khối Kết nối AI."
+                    : "The operations snapshot does not run a live AI probe; this does not indicate an AI outage. Check AI connection below."}
+                </p>
               </div>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>
-                  {vi ? "Bộ điều phối email" : "Email dispatcher"}
-                </span>
+
+              <div
+                className={`${subStyles.statCard} ${
+                  opsData.emailDispatcher === "CONFIGURED"
+                    ? subStyles.statCardSuccess
+                    : subStyles.statCardWarning
+                }`}
+              >
+                <div className={subStyles.statCardHeader}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Bộ điều phối email" : "Email dispatcher"}
+                  </span>
+                  <Mail size={16} aria-hidden="true" />
+                </div>
                 <div>
                   <span
                     className={
@@ -522,12 +713,37 @@ export function PlatformOperationsView({
                     {getServiceStatusLabel("email", opsData.emailDispatcher, vi)}
                   </span>
                 </div>
+                <p className={subStyles.statMeta}>
+                  {vi
+                    ? "Trạng thái cấu hình dịch vụ gửi email thông báo và thiết lập tài khoản."
+                    : "Configuration status for notification and account setup email delivery."}
+                </p>
               </div>
+            </div>
+
+            <div className={`${subStyles.grid} ${subStyles.enterpriseSummaryGrid}`}>
+              {enterpriseCounts.map((item) => {
+                const meta = getCountLabel(item.key, vi);
+                return (
+                  <div key={item.key} className={`${subStyles.statCard} ${item.tone}`}>
+                    <div className={subStyles.statCardHeader}>
+                      <span className={subStyles.statLabel}>{meta.label}</span>
+                      <Building2 size={15} aria-hidden="true" />
+                    </div>
+                    <div className={subStyles.statValue}>
+                      {item.value.toLocaleString(vi ? "vi-VN" : "en-US")}
+                    </div>
+                    <p className={subStyles.statMeta}>
+                      {meta.unit} · {meta.scope}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       ) : opsLoading ? (
-        <div className={draftStyles.stateBox}>
+        <div className={draftStyles.stateBox} role="status" aria-live="polite">
           {vi ? "Đang tải trạng thái hệ thống..." : "Loading platform operations..."}
         </div>
       ) : null}
@@ -680,7 +896,7 @@ export function PlatformOperationsView({
                   onChange={(e) => setEndDate(e.target.value)}
                 />
               </div>
-              <div className={subStyles.formActions} style={{ alignSelf: "end" }}>
+              <div className={`${subStyles.formActions} ${subStyles.formActionsEnd}`}>
                 <button
                   type="submit"
                   className={draftStyles.primaryButton}
@@ -709,20 +925,202 @@ export function PlatformOperationsView({
         </div>
       </section>
 
-      {/* Operational Counts & Coverage */}
+      {/* Operational Counts, Charts & Coverage (Period-Scoped) */}
       {opsData ? (
         <>
-          <section className={draftStyles.sectionCard}>
+          <section className={draftStyles.sectionCard} data-testid="platform-ops-period-section">
             <div className={draftStyles.sectionHeader}>
-              <h2 className={draftStyles.sectionTitle}>
-                {vi ? "Số liệu vận hành & phạm vi" : "Operational metrics & coverage"}
-              </h2>
+              <div>
+                <h2 className={draftStyles.sectionTitle}>
+                  <Activity size={15} aria-hidden="true" />{" "}
+                  {vi ? "Số liệu vận hành theo kỳ" : "Period operational metrics"}
+                </h2>
+                <p className={draftStyles.fieldHint}>
+                  {vi
+                    ? `Khoảng áp dụng: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. Bộ đếm lỗi HTTP trên bộ nhớ ghi nhận từ: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`
+                    : `Applied period: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. In-memory HTTP telemetry started at: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`}
+                </p>
+              </div>
             </div>
+
+            <div className={draftStyles.sectionBody}>
+              <div className={subStyles.grid}>
+                {periodKpiCards.map((card) => {
+                  const meta = getCountLabel(card.key, vi);
+                  return (
+                    <div key={card.key} className={`${subStyles.statCard} ${card.tone}`}>
+                      <span className={subStyles.statLabel}>{meta.label}</span>
+                      <div className={subStyles.statValue}>
+                        {card.value.toLocaleString(vi ? "vi-VN" : "en-US")}
+                      </div>
+                      <p className={subStyles.statMeta}>
+                        {meta.unit} · {meta.scope}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={`${subStyles.chartsGrid} ${subStyles.chartsGridSpaced}`}>
+                <div
+                  className={subStyles.chartCard}
+                  role="region"
+                  aria-label={
+                    vi
+                      ? "Biểu đồ so sánh lượt đánh giá trong kỳ"
+                      : "Evaluation attempts comparison chart"
+                  }
+                >
+                  <div className={subStyles.statCardHeader}>
+                    <h3 className={subStyles.chartTitle}>
+                      {vi ? "Lượt đánh giá theo cơ chế (tổng theo kỳ)" : "Evaluation attempts by mechanism (period total)"}
+                    </h3>
+                    <span className={subStyles.statUnit}>{vi ? "Đơn vị: lượt" : "Unit: attempts"}</span>
+                  </div>
+                  {evaluationTotal === 0 ? (
+                    <p className={subStyles.statMeta}>
+                      {vi
+                        ? "Tất cả chỉ số đánh giá trong kỳ chọn đều bằng 0."
+                        : "All evaluation counts in the selected period are 0."}
+                    </p>
+                  ) : null}
+                  {canRenderCharts ? (
+                    <div className={subStyles.chartCanvas}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={evaluationChartData}
+                          layout="vertical"
+                          margin={{ top: 8, right: 20, left: 12, bottom: 8 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--security-border)" />
+                          <XAxis
+                            type="number"
+                            allowDecimals={false}
+                            tick={chartXAxisTick}
+                            axisLine={{ stroke: "var(--security-border)" }}
+                            tickLine={{ stroke: "var(--security-border)" }}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="name"
+                            width={150}
+                            tick={chartYAxisTick}
+                            axisLine={{ stroke: "var(--security-border)" }}
+                            tickLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={chartTooltipStyle}
+                            labelStyle={chartTooltipLabelStyle}
+                            itemStyle={chartTooltipItemStyle}
+                            cursor={{ fill: "var(--security-row-hover)" }}
+                            formatter={(val: number) => [
+                              `${Number(val).toLocaleString(vi ? "vi-VN" : "en-US")} ${vi ? "lượt" : "attempts"}`,
+                              vi ? "Số lượng" : "Count",
+                            ]}
+                          />
+                          <Bar dataKey="value" radius={[0, 6, 6, 0]} isAnimationActive={false}>
+                            {evaluationChartData.map((entry) => (
+                              <Cell key={entry.key} fill={entry.fill} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : null}
+                  <p className={subStyles.statMeta}>
+                    {evaluationChartData
+                      .map(
+                        (item) =>
+                          `${item.name}: ${item.value.toLocaleString(vi ? "vi-VN" : "en-US")} ${vi ? "lượt" : "attempts"}`,
+                      )
+                      .join(" · ")}
+                  </p>
+                </div>
+
+                <div
+                  className={subStyles.chartCard}
+                  role="region"
+                  aria-label={
+                    vi
+                      ? "Biểu đồ kết quả đợt nhập dữ liệu trong kỳ"
+                      : "Data import outcomes comparison chart"
+                  }
+                >
+                  <div className={subStyles.statCardHeader}>
+                    <h3 className={subStyles.chartTitle}>
+                      <FileSpreadsheet size={15} aria-hidden="true" />{" "}
+                      {vi ? "Đợt nhập dữ liệu theo trạng thái (tổng theo kỳ)" : "Data imports by status (period total)"}
+                    </h3>
+                    <span className={subStyles.statUnit}>{vi ? "Đơn vị: đợt nhập" : "Unit: imports"}</span>
+                  </div>
+                  {importTotal === 0 ? (
+                    <p className={subStyles.statMeta}>
+                      {vi
+                        ? "Tất cả chỉ số đợt nhập trong kỳ chọn đều bằng 0."
+                        : "All data import counts in the selected period are 0."}
+                    </p>
+                  ) : null}
+                  {canRenderCharts ? (
+                    <div className={subStyles.chartCanvas}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={importChartData}
+                          layout="vertical"
+                          margin={{ top: 8, right: 20, left: 12, bottom: 8 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--security-border)" />
+                          <XAxis
+                            type="number"
+                            allowDecimals={false}
+                            tick={chartXAxisTick}
+                            axisLine={{ stroke: "var(--security-border)" }}
+                            tickLine={{ stroke: "var(--security-border)" }}
+                          />
+                          <YAxis
+                            type="category"
+                            dataKey="name"
+                            width={150}
+                            tick={chartYAxisTick}
+                            axisLine={{ stroke: "var(--security-border)" }}
+                            tickLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={chartTooltipStyle}
+                            labelStyle={chartTooltipLabelStyle}
+                            itemStyle={chartTooltipItemStyle}
+                            cursor={{ fill: "var(--security-row-hover)" }}
+                            formatter={(val: number) => [
+                              `${Number(val).toLocaleString(vi ? "vi-VN" : "en-US")} ${vi ? "đợt nhập" : "imports"}`,
+                              vi ? "Số lượng" : "Count",
+                            ]}
+                          />
+                          <Bar dataKey="value" radius={[0, 6, 6, 0]} isAnimationActive={false}>
+                            {importChartData.map((entry) => (
+                              <Cell key={entry.key} fill={entry.fill} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : null}
+                  <p className={subStyles.statMeta}>
+                    {importChartData
+                      .map(
+                        (item) =>
+                          `${item.name}: ${item.value.toLocaleString(vi ? "vi-VN" : "en-US")} ${vi ? "đợt nhập" : "imports"}`,
+                      )
+                      .join(" · ")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <div className={draftStyles.tableWrap}>
               <table className={draftStyles.table}>
                 <thead>
                   <tr>
                     <th>{vi ? "Chỉ số" : "Metric"}</th>
+                    <th>{vi ? "Đơn vị" : "Unit"}</th>
                     <th>{vi ? "Phạm vi dữ liệu" : "Scope"}</th>
                     <th>{vi ? "Số lượng" : "Count"}</th>
                   </tr>
@@ -733,6 +1131,7 @@ export function PlatformOperationsView({
                     return (
                       <tr key={key}>
                         <td>{meta.label}</td>
+                        <td className={draftStyles.mutedText}>{meta.unit || "-"}</td>
                         <td className={draftStyles.mutedText}>{meta.scope}</td>
                         <td>
                           <strong>{value.toLocaleString(vi ? "vi-VN" : "en-US")}</strong>
@@ -749,7 +1148,7 @@ export function PlatformOperationsView({
                 <summary className={draftStyles.mutedText}>
                   {vi ? "Giải thích phạm vi (coverage từ máy chủ)" : "Server coverage notes"}
                 </summary>
-                <ul className={draftStyles.rulesList} style={{ marginTop: 8 }}>
+                <ul className={`${draftStyles.rulesList} ${subStyles.coverageList}`}>
                   {Object.entries(opsData.coverage).map(([k, v]) => (
                     <li key={k} className={draftStyles.mutedText}>
                       <strong>{k}</strong>: {v}
@@ -762,9 +1161,23 @@ export function PlatformOperationsView({
 
           <section className={draftStyles.sectionCard}>
             <div className={draftStyles.sectionHeader}>
-              <h2 className={draftStyles.sectionTitle}>
-                {vi ? "Sự cố vận hành gần đây" : "Recent operational failures"}
-              </h2>
+              <div>
+                <h2 className={draftStyles.sectionTitle}>
+                  <AlertTriangle size={15} aria-hidden="true" />{" "}
+                  {vi ? "Sự cố vận hành gần đây" : "Recent operational failures"}
+                </h2>
+                <p className={draftStyles.fieldHint}>
+                  {vi
+                    ? "Danh sách sự cố gần đây bị giới hạn theo bộ đệm máy chủ; số dòng hiển thị không thay thế cho tổng số sự cố của cả kỳ."
+                    : "This list shows recent captured failures bounded by server retention; row count does not represent total period failures."}
+                </p>
+              </div>
+              <span className={draftStyles.countPill}>
+                <ShieldAlert size={13} aria-hidden="true" />{" "}
+                {vi
+                  ? `${opsData.recentFailures.length} mục gần đây`
+                  : `${opsData.recentFailures.length} recent items`}
+              </span>
             </div>
             {opsData.recentFailures.length === 0 ? (
               <div className={draftStyles.stateBox}>
@@ -777,6 +1190,7 @@ export function PlatformOperationsView({
                 <table className={draftStyles.table}>
                   <thead>
                     <tr>
+                      <th scope="col">{vi ? "STT" : "#"}</th>
                       <th>{vi ? "Thời điểm" : "Occurred at"}</th>
                       <th>{vi ? "Phân loại" : "Category"}</th>
                       <th>{vi ? "Mã trạng thái" : "Status"}</th>
@@ -786,6 +1200,7 @@ export function PlatformOperationsView({
                   <tbody>
                     {opsData.recentFailures.map((f, idx) => (
                       <tr key={`${f.occurredAt}-${idx}`}>
+                        <td className={draftStyles.mono}>{idx + 1}</td>
                         <td>{formatDateTime(f.occurredAt, vi)}</td>
                         <td>{f.category}</td>
                         <td>{f.status}</td>

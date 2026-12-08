@@ -586,12 +586,13 @@ export function WorkspaceDocumentsPanel({
           </div>
         ) : (
           <ul className={styles.documentList}>
-            {items.map((doc) => {
+            {items.map((doc, idx) => {
               const isDownloading = downloadingId === doc.id;
               return (
                 <li key={doc.id} className={styles.documentRow}>
                   <div className={styles.documentMain}>
                     <div className={styles.documentName}>
+                      <span className={styles.monoId}>#{idx + 1}</span>
                       <FileText size={15} aria-hidden="true" />
                       <span>{doc.fileName}</span>
                     </div>

@@ -1229,6 +1229,7 @@ export function WorkspaceConfigurationReleasesSection({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th scope="col">{vi ? "STT" : "#"}</th>
                     <th>{vi ? "Bản phát hành" : "Release"}</th>
                     <th>{vi ? "Bản nháp" : "Draft"}</th>
                     <th>{vi ? "Đặc tả" : "Spec"}</th>
@@ -1238,8 +1239,11 @@ export function WorkspaceConfigurationReleasesSection({
                   </tr>
                 </thead>
                 <tbody>
-                  {releasesData.items.map((rel) => (
+                  {releasesData.items.map((rel, idx) => (
                     <tr key={rel.id}>
+                      <td className={styles.mono}>
+                        {releasesData.page * (releasesData.size || 20) + idx + 1}
+                      </td>
                       <td className={styles.mono}>#{rel.number}</td>
                       <td>v{rel.draftVersion}</td>
                       <td>v{rel.specificationVersion}</td>

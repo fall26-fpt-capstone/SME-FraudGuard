@@ -876,6 +876,7 @@ export function OperatorDataImportView({
             <table className={draftStyles.table}>
               <thead>
                 <tr>
+                  <th>{vi ? "STT" : "#"}</th>
                   <th>{vi ? "Thời điểm" : "Created at"}</th>
                   <th>{vi ? "Trạng thái" : "Status"}</th>
                   <th>{vi ? "Tổng" : "Total"}</th>
@@ -886,8 +887,9 @@ export function OperatorDataImportView({
                 </tr>
               </thead>
               <tbody>
-                {historyItems.map((batch) => (
+                {historyItems.map((batch, idx) => (
                   <tr key={batch.id}>
+                    <td>{historyPage * HISTORY_PAGE_SIZE + idx + 1}</td>
                     <td>{formatDateTime(batch.createdAt, vi)}</td>
                     <td>
                       <span className={getBatchStatusClass(batch.status)}>

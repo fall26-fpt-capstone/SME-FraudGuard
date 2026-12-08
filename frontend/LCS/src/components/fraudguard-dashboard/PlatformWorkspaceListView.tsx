@@ -125,8 +125,24 @@ import styles from "./SecurityDashboard.module.css";
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 const DEFAULT_SEARCH_DEBOUNCE_MS = 250;
 
+export type StaffWorkspaceSection =
+  | "assigned"
+  | "specification"
+  | "documents"
+  | "configuration"
+  | "woocommerce"
+  | "personnel";
+
 export interface PlatformWorkspaceListViewProps {
   readonly viewerRole?: "PLATFORM_ADMIN" | "IMPLEMENTATION_STAFF";
+  readonly staffSection?: StaffWorkspaceSection;
+  readonly onNavigateToStaffSection?: (
+    section: Exclude<StaffWorkspaceSection, "assigned">,
+    workspaceId: string,
+  ) => void;
+  readonly onRegisterNavigationGuard?: (
+    guard: ((proceed: () => void) => boolean) | null,
+  ) => void;
   readonly accountId?: string;
   readonly enterpriseDomain?: string | null;
   readonly currentOrigin?: string | null;
@@ -796,6 +812,9 @@ function draftFromItem(item: WorkspaceDirectoryItem): EditFormDraft {
 
 export function PlatformWorkspaceListView({
   viewerRole = "PLATFORM_ADMIN",
+  staffSection,
+  onNavigateToStaffSection,
+  onRegisterNavigationGuard,
   accountId = "",
   enterpriseDomain = null,
   currentOrigin,
@@ -825,9 +844,81 @@ export function PlatformWorkspaceListView({
 }: PlatformWorkspaceListViewProps) {
   const { language, t } = useLanguage();
   const isAdminViewer = viewerRole === "PLATFORM_ADMIN";
+  const isStaffAssignedOnly = !isAdminViewer && staffSection === "assigned";
+  const isStaffFeaturePage =
+    !isAdminViewer && Boolean(staffSection && staffSection !== "assigned");
+  const activeStaffFeature = isStaffFeaturePage
+    ? (staffSection as Exclude<StaffWorkspaceSection, "assigned">)
+    : null;
   const copy = t.platformWorkspaces;
-  const pageTitle = isAdminViewer ? copy.title : copy.staffTitle;
-  const pageSubtitle = isAdminViewer ? copy.subtitle : copy.staffSubtitle;
+  const staffFeatureCopy = (() => {
+    const vi = language === "vi";
+    switch (activeStaffFeature) {
+      case "specification":
+        return {
+          title: vi ? "Đặc tả nghiệp vụ" : "Business specifications",
+          subtitle: vi
+            ? "Chọn một doanh nghiệp được phân công để xem, tạo, chỉnh sửa và theo dõi lịch sử đặc tả nghiệp vụ."
+            : "Select an assigned enterprise to view, create, edit, and review business specification history.",
+          actionAria: (name: string) =>
+            vi
+              ? `Xem đặc tả nghiệp vụ của ${name}`
+              : `View business specification for ${name}`,
+        };
+      case "documents":
+        return {
+          title: vi ? "Tài liệu đính kèm" : "Attached documents",
+          subtitle: vi
+            ? "Chọn một doanh nghiệp được phân công để xem, tải lên hoặc tải xuống tài liệu đính kèm."
+            : "Select an assigned enterprise to view, upload, or download attached documents.",
+          actionAria: (name: string) =>
+            vi
+              ? `Xem tài liệu đính kèm của ${name}`
+              : `View attached documents for ${name}`,
+        };
+      case "configuration":
+        return {
+          title: vi ? "Cấu hình dữ liệu & quy tắc" : "Data & rule configuration",
+          subtitle: vi
+            ? "Chọn một doanh nghiệp được phân công để cấu hình trường dữ liệu, mapping, quy tắc, chạy thử và phát hành."
+            : "Select an assigned enterprise to configure schema fields, mappings, rules, sample tests, and releases.",
+          actionAria: (name: string) =>
+            vi
+              ? `Xem cấu hình dữ liệu & quy tắc của ${name}`
+              : `View data & rule configuration for ${name}`,
+        };
+      case "woocommerce":
+        return {
+          title: vi ? "Kết nối WooCommerce" : "WooCommerce connections",
+          subtitle: vi
+            ? "Chọn một doanh nghiệp được phân công để tạo kết nối, theo dõi trạng thái và đổi secret WooCommerce."
+            : "Select an assigned enterprise to create connections, monitor verification status, and rotate secrets.",
+          actionAria: (name: string) =>
+            vi
+              ? `Xem kết nối WooCommerce của ${name}`
+              : `View WooCommerce connections for ${name}`,
+        };
+      case "personnel":
+        return {
+          title: vi ? "Nhân sự doanh nghiệp" : "Enterprise personnel",
+          subtitle: vi
+            ? "Chọn một doanh nghiệp được phân công để quản lý nhân sự vận hành và điều tra theo quyền được cấp."
+            : "Select an assigned enterprise to manage operational and investigation personnel within your permissions.",
+          actionAria: (name: string) =>
+            vi
+              ? `Xem nhân sự doanh nghiệp của ${name}`
+              : `View enterprise personnel for ${name}`,
+        };
+      default:
+        return null;
+    }
+  })();
+  const pageTitle = isAdminViewer
+    ? copy.title
+    : (staffFeatureCopy?.title ?? copy.staffTitle);
+  const pageSubtitle = isAdminViewer
+    ? copy.subtitle
+    : (staffFeatureCopy?.subtitle ?? copy.staffSubtitle);
   const detailCopy = copy.detail;
   const editCopy = detailCopy.edit;
   const historyCopy = detailCopy.history;
@@ -977,8 +1068,23 @@ export function PlatformWorkspaceListView({
     readonly changedSections: readonly ConfirmChangeItem[];
   } | null>(null);
   const [pendingSpecDiscardAction, setPendingSpecDiscardAction] = useState<
-    "cancel_editor" | "close_detail" | null
+    | "cancel_editor"
+    | "close_detail"
+    | { readonly kind: "switch_workspace"; readonly item: WorkspaceDirectoryItem }
+    | { readonly kind: "navigate"; readonly proceed: () => void }
+    | {
+        readonly kind: "popstate";
+        readonly delta: number;
+        readonly targetWorkspaceId: string | null;
+        readonly targetUrl: string;
+      }
+    | null
   >(null);
+  const configDraftDirtyRef = useRef(false);
+  const currentHistoryIdxRef = useRef(0);
+  const initialPathnameRef = useRef("");
+  const ignoreNextPopStateRef = useRef(false);
+  const bypassDirtyOnNextPopStateRef = useRef(false);
   const specBaselineRef = useRef<WorkspaceSpecificationCreatePayload>({
     businessSpecification: "",
     fieldDescriptions: null,
@@ -1475,23 +1581,63 @@ export function PlatformWorkspaceListView({
     );
   }, []);
 
-  const handleRequestCloseDetail = useCallback(() => {
-    if (
+  const hasUnsavedChanges = useCallback((): boolean => {
+    const specDirty =
       !isSavingSpecRef.current &&
-      specEditorRef.current &&
-      isSpecificationDraftDirty()
-    ) {
+      Boolean(specEditorRef.current) &&
+      isSpecificationDraftDirty();
+    return specDirty || configDraftDirtyRef.current;
+  }, [isSpecificationDraftDirty]);
+
+  const handleRequestCloseDetail = useCallback(() => {
+    if (hasUnsavedChanges()) {
       setPendingSpecDiscardAction("close_detail");
       return;
     }
     handleCloseDetail();
-  }, [handleCloseDetail, isSpecificationDraftDirty]);
+  }, [handleCloseDetail, hasUnsavedChanges]);
 
+  const hasNestedConfirmOpen = Boolean(
+    pendingSpecDiscardAction ||
+      pendingSpecSaveConfirm ||
+      pendingSetupDeliveryConfirm ||
+      pendingEditConfirm ||
+      pendingRemoval ||
+      replaceAdminConfirmOpen,
+  );
   const detailDialogRef = useDialogFocus(
-    detailState.open,
+    detailState.open && !hasNestedConfirmOpen,
     handleRequestCloseDetail,
   );
   const restoringConfigurationUrlRef = useRef(false);
+
+  useEffect(() => {
+    if (!onRegisterNavigationGuard) return;
+    onRegisterNavigationGuard((proceed) => {
+      if (!hasUnsavedChanges()) {
+        return false;
+      }
+      setPendingSpecDiscardAction({ kind: "navigate", proceed });
+      return true;
+    });
+    return () => {
+      onRegisterNavigationGuard(null);
+    };
+  }, [hasUnsavedChanges, onRegisterNavigationGuard]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || isAdminViewer) {
+      return;
+    }
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges, isAdminViewer]);
 
   const commitCompleteWorkspaceDetail = useCallback(
     (
@@ -2363,13 +2509,79 @@ export function PlatformWorkspaceListView({
     [isAdminViewer, triggerAuthRedirect],
   );
 
-  const handleOpenDetail = useCallback(
-    (item: WorkspaceDirectoryItem, triggerEl?: HTMLButtonElement | null) => {
+  const openWorkspaceForActiveSection = useCallback(
+    (
+      item: WorkspaceDirectoryItem,
+      triggerEl?: HTMLButtonElement | null,
+      options?: { readonly skipPushHistory?: boolean; readonly skipDirtyCheck?: boolean },
+    ) => {
+      if (isStaffFeaturePage && activeStaffFeature) {
+        if (
+          !options?.skipDirtyCheck &&
+          detailState.open &&
+          detailState.workspaceId !== item.id &&
+          hasUnsavedChanges()
+        ) {
+          setPendingSpecDiscardAction({ kind: "switch_workspace", item });
+          return;
+        }
+        configDraftDirtyRef.current = false;
+        lastTriggerIdRef.current = item.id;
+        lastTriggerElementRef.current = triggerEl ?? null;
+        void executeDetailLoad(item.id, item.enterpriseName);
+        modalModeRef.current = activeStaffFeature;
+        setModalMode(activeStaffFeature);
+        if (activeStaffFeature === "specification") {
+          void executeSpecificationLoad(item.id);
+        } else if (activeStaffFeature === "personnel") {
+          void loadEnterprisePersonnel(item.id);
+        }
+        if (typeof window !== "undefined" && !options?.skipPushHistory) {
+          try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get("workspaceId") !== item.id) {
+              url.searchParams.set("workspaceId", item.id);
+              url.searchParams.delete("tab");
+              url.searchParams.delete("testId");
+              url.searchParams.delete("releaseId");
+              const existingState =
+                window.history.state && typeof window.history.state === "object"
+                  ? (window.history.state as Record<string, unknown>)
+                  : {};
+              const nextIdx = currentHistoryIdxRef.current + 1;
+              window.history.pushState(
+                { ...existingState, __fgHistoryIndex: nextIdx },
+                "",
+                url.toString(),
+              );
+              currentHistoryIdxRef.current = nextIdx;
+            }
+          } catch {
+            // Ignore history errors in restricted environments.
+          }
+        }
+        return;
+      }
       lastTriggerIdRef.current = item.id;
       lastTriggerElementRef.current = triggerEl ?? null;
       void executeDetailLoad(item.id, item.enterpriseName);
     },
-    [executeDetailLoad],
+    [
+      activeStaffFeature,
+      detailState,
+      executeDetailLoad,
+      hasUnsavedChanges,
+      isStaffFeaturePage,
+      loadEnterprisePersonnel,
+      executeSpecificationLoad,
+    ],
+  );
+
+  const handleOpenDetail = useCallback(
+    (item: WorkspaceDirectoryItem, triggerEl?: HTMLButtonElement | null) => {
+      openWorkspaceForActiveSection(item, triggerEl);
+    },
+    [openWorkspaceForActiveSection],
   );
 
   useEffect(() => {
@@ -2377,19 +2589,164 @@ export function PlatformWorkspaceListView({
     const params = new URLSearchParams(window.location.search);
     const urlWsId = params.get("workspaceId")?.trim();
     const urlTab = params.get("tab")?.trim();
-    if (
-      urlTab === "configuration" &&
+    const isUuid = Boolean(
       urlWsId &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(urlWsId)
-    ) {
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          urlWsId,
+        ),
+    );
+    if (isStaffFeaturePage && activeStaffFeature) {
+      initialPathnameRef.current = window.location.pathname;
+      try {
+        const existingState =
+          window.history.state && typeof window.history.state === "object"
+            ? (window.history.state as Record<string, unknown>)
+            : {};
+        const existingIdx = existingState.__fgHistoryIndex;
+        if (typeof existingIdx === "number" && Number.isFinite(existingIdx)) {
+          currentHistoryIdxRef.current = existingIdx;
+        } else {
+          window.history.replaceState(
+            { ...existingState, __fgHistoryIndex: currentHistoryIdxRef.current },
+            "",
+            window.location.href,
+          );
+        }
+      } catch {
+        // Ignore history errors in restricted environments.
+      }
+    }
+    if (isStaffFeaturePage && activeStaffFeature && isUuid && urlWsId) {
+      restoringConfigurationUrlRef.current = true;
+      void executeDetailLoad(urlWsId, "");
+      modalModeRef.current = activeStaffFeature;
+      setModalMode(activeStaffFeature);
+      if (activeStaffFeature === "specification") {
+        void executeSpecificationLoad(urlWsId);
+      } else if (activeStaffFeature === "personnel") {
+        void loadEnterprisePersonnel(urlWsId);
+      }
+      return;
+    }
+    if (urlTab === "configuration" && isUuid && urlWsId) {
       restoringConfigurationUrlRef.current = true;
       void executeDetailLoad(urlWsId, "");
       modalModeRef.current = "configuration";
       setModalMode("configuration");
     }
-  }, [executeDetailLoad]);
+  }, [
+    activeStaffFeature,
+    executeDetailLoad,
+    isStaffFeaturePage,
+    loadEnterprisePersonnel,
+    executeSpecificationLoad,
+  ]);
 
-  const openDetailWorkspaceId = detailState.open ? detailState.detail?.id : undefined;
+  useEffect(() => {
+    if (typeof window === "undefined" || !isStaffFeaturePage || !activeStaffFeature) {
+      return;
+    }
+    const handlePopState = (event: PopStateEvent) => {
+      const eventState =
+        event?.state && typeof event.state === "object"
+          ? (event.state as Record<string, unknown>)
+          : window.history.state && typeof window.history.state === "object"
+            ? (window.history.state as Record<string, unknown>)
+            : null;
+      const incomingIdx =
+        typeof eventState?.__fgHistoryIndex === "number" &&
+        Number.isFinite(eventState.__fgHistoryIndex)
+          ? eventState.__fgHistoryIndex
+          : null;
+
+      if (ignoreNextPopStateRef.current) {
+        ignoreNextPopStateRef.current = false;
+        if (incomingIdx !== null) {
+          currentHistoryIdxRef.current = incomingIdx;
+        }
+        return;
+      }
+
+      const targetUrl = window.location.href;
+      const isCrossPage =
+        Boolean(initialPathnameRef.current) &&
+        window.location.pathname !== initialPathnameRef.current;
+      const params = new URLSearchParams(window.location.search);
+      const urlWsId = params.get("workspaceId")?.trim();
+      const isUuid = Boolean(
+        urlWsId &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            urlWsId,
+          ),
+      );
+      const targetWorkspaceId = !isCrossPage && isUuid && urlWsId ? urlWsId : null;
+      const delta =
+        incomingIdx !== null ? incomingIdx - currentHistoryIdxRef.current : -1;
+
+      if (
+        !bypassDirtyOnNextPopStateRef.current &&
+        hasUnsavedChanges() &&
+        (isCrossPage || targetWorkspaceId !== openWorkspaceIdRef.current)
+      ) {
+        const navDelta = delta !== 0 ? delta : -1;
+        ignoreNextPopStateRef.current = true;
+        try {
+          window.history.go(-navDelta);
+        } catch {
+          ignoreNextPopStateRef.current = false;
+        }
+        setPendingSpecDiscardAction({
+          kind: "popstate",
+          delta: navDelta,
+          targetWorkspaceId,
+          targetUrl,
+        });
+        return;
+      }
+
+      bypassDirtyOnNextPopStateRef.current = false;
+      if (incomingIdx !== null) {
+        currentHistoryIdxRef.current = incomingIdx;
+      } else {
+        currentHistoryIdxRef.current += delta;
+      }
+      configDraftDirtyRef.current = false;
+
+      if (isCrossPage) {
+        return;
+      }
+      if (!targetWorkspaceId) {
+        if (openWorkspaceIdRef.current) {
+          handleCloseDetail();
+        }
+        return;
+      }
+      if (openWorkspaceIdRef.current !== targetWorkspaceId) {
+        void executeDetailLoad(targetWorkspaceId, "");
+        modalModeRef.current = activeStaffFeature;
+        setModalMode(activeStaffFeature);
+        if (activeStaffFeature === "specification") {
+          void executeSpecificationLoad(targetWorkspaceId);
+        } else if (activeStaffFeature === "personnel") {
+          void loadEnterprisePersonnel(targetWorkspaceId);
+        }
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [
+    activeStaffFeature,
+    executeDetailLoad,
+    handleCloseDetail,
+    hasUnsavedChanges,
+    isStaffFeaturePage,
+    loadEnterprisePersonnel,
+    executeSpecificationLoad,
+  ]);
+
+  const openDetailWorkspaceId = detailState.open
+    ? (detailState.detail?.id ?? detailState.workspaceId)
+    : undefined;
   const isDetailStateLoading = detailState.open && detailState.status === "loading";
 
   useEffect(() => {
@@ -2400,6 +2757,38 @@ export function PlatformWorkspaceListView({
     restoringConfigurationUrlRef.current = false;
     try {
       const url = new URL(window.location.href);
+      if (isStaffFeaturePage) {
+        const existingState =
+          window.history.state && typeof window.history.state === "object"
+            ? (window.history.state as Record<string, unknown>)
+            : {};
+        if (detailState.open && openDetailWorkspaceId) {
+          if (url.searchParams.get("workspaceId") !== openDetailWorkspaceId) {
+            url.searchParams.set("workspaceId", openDetailWorkspaceId);
+            window.history.replaceState(
+              { ...existingState, __fgHistoryIndex: currentHistoryIdxRef.current },
+              "",
+              url.toString(),
+            );
+          }
+        } else if (
+          url.searchParams.has("workspaceId") ||
+          url.searchParams.has("tab") ||
+          url.searchParams.has("testId") ||
+          url.searchParams.has("releaseId")
+        ) {
+          url.searchParams.delete("workspaceId");
+          url.searchParams.delete("tab");
+          url.searchParams.delete("testId");
+          url.searchParams.delete("releaseId");
+          window.history.replaceState(
+            { ...existingState, __fgHistoryIndex: currentHistoryIdxRef.current },
+            "",
+            url.toString(),
+          );
+        }
+        return;
+      }
       if (detailState.open && openDetailWorkspaceId && modalMode === "configuration") {
         if (
           url.searchParams.get("workspaceId") !== openDetailWorkspaceId ||
@@ -2424,7 +2813,7 @@ export function PlatformWorkspaceListView({
     } catch {
       // Ignore history errors in restricted environments.
     }
-  }, [detailState.open, isDetailStateLoading, openDetailWorkspaceId, modalMode]);
+  }, [detailState.open, isDetailStateLoading, isStaffFeaturePage, openDetailWorkspaceId, modalMode]);
 
   const handleRetryDetail = useCallback(() => {
     if (!detailState.open) {
@@ -2863,10 +3252,28 @@ export function PlatformWorkspaceListView({
   const handleConfirmSpecDiscard = () => {
     const action = pendingSpecDiscardAction;
     setPendingSpecDiscardAction(null);
+    configDraftDirtyRef.current = false;
     if (action === "close_detail") {
       handleCloseDetail();
     } else if (action === "cancel_editor") {
       handleCancelCreateSpecification();
+    } else if (action && typeof action === "object" && action.kind === "switch_workspace") {
+      handleCancelCreateSpecification();
+      openWorkspaceForActiveSection(action.item, null, { skipDirtyCheck: true });
+    } else if (action && typeof action === "object" && action.kind === "navigate") {
+      handleCancelCreateSpecification();
+      handleCloseDetail();
+      action.proceed();
+    } else if (action && typeof action === "object" && action.kind === "popstate") {
+      handleCancelCreateSpecification();
+      bypassDirtyOnNextPopStateRef.current = true;
+      if (typeof window !== "undefined") {
+        try {
+          window.history.go(action.delta);
+        } catch {
+          bypassDirtyOnNextPopStateRef.current = false;
+        }
+      }
     }
   };
 
@@ -6311,24 +6718,32 @@ export function PlatformWorkspaceListView({
     staffCopy.assign.showingRange,
   ]);
 
-  const renderDetailButton = (item: WorkspaceDirectoryItem) => (
-    <DetailAction
-      ref={(el) => {
-        if (el) {
-          rowTriggerRefs.current.set(item.id, el as HTMLButtonElement);
-        } else {
-          rowTriggerRefs.current.delete(item.id);
+  const renderDetailButton = (item: WorkspaceDirectoryItem) => {
+    const ariaLabel =
+      isStaffFeaturePage && staffFeatureCopy
+        ? staffFeatureCopy.actionAria(item.enterpriseName)
+        : detailCopy.openAria.replace("{name}", item.enterpriseName);
+    return (
+      <DetailAction
+        ref={(el) => {
+          if (el) {
+            rowTriggerRefs.current.set(item.id, el as HTMLButtonElement);
+          } else {
+            rowTriggerRefs.current.delete(item.id);
+          }
+        }}
+        className={styles.workspaceNameTrigger}
+        ariaLabel={ariaLabel}
+        ariaHasPopup="dialog"
+        onClick={(e) =>
+          openWorkspaceForActiveSection(
+            item,
+            e?.currentTarget as HTMLButtonElement | undefined,
+          )
         }
-      }}
-      className={styles.workspaceNameTrigger}
-      ariaLabel={detailCopy.openAria.replace(
-        "{name}",
-        item.enterpriseName,
-      )}
-      ariaHasPopup="dialog"
-      onClick={(e) => handleOpenDetail(item, e?.currentTarget as HTMLButtonElement | undefined)}
-    />
-  );
+      />
+    );
+  };
 
   const renderContactCell = (item: WorkspaceDirectoryItem) => {
     const hasName = item.contactName.trim().length > 0;
@@ -6916,14 +7331,16 @@ export function PlatformWorkspaceListView({
           className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
         >
           <div className={styles.workspaceHistoryToolbar}>
-            <button
-              type="button"
-              className={styles.btnSecondary}
-              onClick={handleBackToDetailInfo}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>{specificationCopy.backToInfoBtn}</span>
-            </button>
+            {!isStaffFeaturePage && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleBackToDetailInfo}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>{specificationCopy.backToInfoBtn}</span>
+              </button>
+            )}
 
             <div className={styles.workspaceHistoryMetaGroup}>
               <button
@@ -7349,13 +7766,14 @@ export function PlatformWorkspaceListView({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th scope="col">{language === "vi" ? "STT" : "#"}</th>
                     <th scope="col">{specHistoryCopy.columns.event}</th>
                     <th scope="col">{specHistoryCopy.columns.actor}</th>
                     <th scope="col">{specHistoryCopy.columns.occurredAt}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {specHistoryItems.map((eventItem) => {
+                  {specHistoryItems.map((eventItem, idx) => {
                     const described = describeWorkspaceHistoryEvent(
                       eventItem,
                       detailCopy,
@@ -7366,6 +7784,9 @@ export function PlatformWorkspaceListView({
                     return (
                       <Fragment key={eventItem.id}>
                         <tr>
+                          <td>
+                            {currentSpecHistoryPage * currentSpecHistorySize + idx + 1}
+                          </td>
                           <td className={styles.workspaceSpecHistoryEventCell}>
                             <div
                               className={styles.workspaceSpecHistoryEventStack}
@@ -7431,7 +7852,7 @@ export function PlatformWorkspaceListView({
                             className={styles.workspaceSpecHistoryDetailRow}
                           >
                             <td
-                              colSpan={3}
+                              colSpan={4}
                               className={styles.workspaceSpecHistoryDetailCell}
                             >
                               <div className={styles.workspaceHistoryDetailBox}>
@@ -8135,14 +8556,16 @@ export function PlatformWorkspaceListView({
           className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
         >
           <div className={styles.workspaceHistoryToolbar}>
-            <button
-              type="button"
-              className={styles.btnSecondary}
-              onClick={handleBackToDetailInfo}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>{staffCopy.backToInfoBtn}</span>
-            </button>
+            {!isStaffFeaturePage && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleBackToDetailInfo}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>{staffCopy.backToInfoBtn}</span>
+              </button>
+            )}
 
             <div className={styles.workspaceHistoryMetaGroup}>
               <button
@@ -8889,14 +9312,16 @@ export function PlatformWorkspaceListView({
           className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}
         >
           <div className={styles.workspaceHistoryToolbar}>
-            <button
-              type="button"
-              className={styles.btnSecondary}
-              onClick={handleBackToDetailInfo}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              <span>{staffCopy.backToInfoBtn}</span>
-            </button>
+            {!isStaffFeaturePage && (
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleBackToDetailInfo}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>{staffCopy.backToInfoBtn}</span>
+              </button>
+            )}
 
             <div className={styles.workspaceHistoryMetaGroup}>
               <button
@@ -9619,7 +10044,19 @@ export function PlatformWorkspaceListView({
       >
         <div
           ref={detailDialogRef}
-          className={`${styles.onboardingModalDialog} ${styles.workspaceDetailDialog}`}
+          className={`${styles.onboardingModalDialog} ${styles.workspaceDetailDialog} ${
+            isStaffFeaturePage &&
+            (activeStaffFeature === "configuration" ||
+              activeStaffFeature === "woocommerce" ||
+              activeStaffFeature === "specification")
+              ? styles.workspaceFeatureDialogWide
+              : ""
+          }`}
+          data-testid={
+            isStaffFeaturePage && activeStaffFeature
+              ? `staff-feature-modal-${activeStaffFeature}`
+              : undefined
+          }
           role="dialog"
           aria-modal="true"
           aria-labelledby="platform-workspace-detail-title"
@@ -9666,19 +10103,21 @@ export function PlatformWorkspaceListView({
                   )}
                 </div>
                 <p className={styles.onboardingCardSub}>
-                  {isHistory
-                    ? historyCopy.subtitle
-                    : isStaff
-                      ? staffCopy.subtitle
-                      : isSpecificationHistory
-                        ? specificationCopy.history.subtitle
-                        : isSpecification
-                          ? specEditorState
-                            ? specEditorState.mode === "edit"
-                              ? specificationCopy.edit.subtitle
-                              : specificationCopy.create.subtitle
-                            : specificationCopy.subtitle
-                          : detailCopy.subtitle}
+                  {isStaffFeaturePage && staffFeatureCopy
+                    ? staffFeatureCopy.title
+                    : isHistory
+                      ? historyCopy.subtitle
+                      : isStaff
+                        ? staffCopy.subtitle
+                        : isSpecificationHistory
+                          ? specificationCopy.history.subtitle
+                          : isSpecification
+                            ? specEditorState
+                              ? specEditorState.mode === "edit"
+                                ? specificationCopy.edit.subtitle
+                                : specificationCopy.create.subtitle
+                              : specificationCopy.subtitle
+                            : detailCopy.subtitle}
                 </p>
               </div>
             </div>
@@ -9695,7 +10134,9 @@ export function PlatformWorkspaceListView({
           {detailState.status === "ready" &&
             detailState.detail &&
             !isEditing &&
-            !specEditorState && (
+            !specEditorState &&
+            !isStaffAssignedOnly &&
+            !isStaffFeaturePage && (
               <nav
                 className={styles.workspaceSectionNav}
                 aria-label={language === "vi" ? "Mục hồ sơ doanh nghiệp" : "Enterprise sections"}
@@ -9811,11 +10252,11 @@ export function PlatformWorkspaceListView({
             renderHistoryMode()
           ) : isStaff ? (
             renderStaffMode()
-          ) : isPersonnel ? (
+          ) : isPersonnel && detailState.detail ? (
             renderEnterprisePersonnelMode()
-          ) : isSpecificationHistory ? (
+          ) : isSpecificationHistory && detailState.detail ? (
             renderSpecificationHistoryMode()
-          ) : isSpecification ? (
+          ) : isSpecification && detailState.detail ? (
             renderSpecificationMode()
           ) : isDocuments && detailState.detail ? (
             <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
@@ -9843,7 +10284,28 @@ export function PlatformWorkspaceListView({
                 canEdit={!isAdminViewer}
                 viewerRole={isAdminViewer ? "PLATFORM_ADMIN" : "IMPLEMENTATION_STAFF"}
                 loadSpecification={loadSpecification}
-                onOpenSpecification={handleOpenSpecification}
+                onDirtyChange={
+                  isStaffFeaturePage
+                    ? (dirty) => {
+                        configDraftDirtyRef.current = dirty;
+                      }
+                    : undefined
+                }
+                onOpenSpecification={() => {
+                  if (isStaffFeaturePage && onNavigateToStaffSection && detailState.detail) {
+                    const targetId = detailState.detail.id;
+                    const proceed = () => {
+                      onNavigateToStaffSection("specification", targetId);
+                    };
+                    if (hasUnsavedChanges()) {
+                      setPendingSpecDiscardAction({ kind: "navigate", proceed });
+                      return;
+                    }
+                    proceed();
+                    return;
+                  }
+                  handleOpenSpecification();
+                }}
                 onSessionExpired={onSessionExpired}
                 onUnauthenticated={onUnauthenticated}
                 embedded
@@ -10864,17 +11326,22 @@ export function PlatformWorkspaceListView({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th scope="col" className={styles.workspaceIndexCell}>
+                      {language === "vi" ? "STT" : "#"}
+                    </th>
                     <th scope="col">{copy.columns.enterprise}</th>
                     <th scope="col">{copy.columns.workspaceKey}</th>
                     <th scope="col">{copy.columns.contact}</th>
                     <th scope="col">{copy.columns.updatedAt}</th>
-                    <th scope="col">{copy.columns.actions}</th>
+                    <th scope="col" className={styles.workspaceActionCell}>
+                      {copy.columns.actions}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading && (
                     <tr>
-                      <td colSpan={5} className={styles.workspaceStateCell}>
+                      <td colSpan={6} className={styles.workspaceStateCell}>
                         <div
                           className={styles.workspaceStateBox}
                           role="status"
@@ -10892,8 +11359,11 @@ export function PlatformWorkspaceListView({
                   )}
 
                   {!isLoading &&
-                    items.map((item) => (
+                    items.map((item, idx) => (
                       <tr key={item.id}>
+                        <td className={styles.workspaceIndexCell}>
+                          {currentZeroBasedPage * currentPageSize + idx + 1}
+                        </td>
                         <td className={styles.workspaceWrapCell}>
                           {isAdminViewer ? (
                             <strong>{item.enterpriseName}</strong>
@@ -10901,10 +11371,14 @@ export function PlatformWorkspaceListView({
                             <button
                               type="button"
                               className={styles.workspaceNameEnterpriseTrigger}
-                              aria-label={detailCopy.openAria.replace(
-                                "{name}",
-                                item.enterpriseName,
-                              )}
+                              aria-label={
+                                isStaffFeaturePage && staffFeatureCopy
+                                  ? staffFeatureCopy.actionAria(item.enterpriseName)
+                                  : detailCopy.openAria.replace(
+                                      "{name}",
+                                      item.enterpriseName,
+                                    )
+                              }
                               aria-haspopup="dialog"
                               onClick={(e) => handleOpenDetail(item, e?.currentTarget)}
                             >
@@ -10927,13 +11401,15 @@ export function PlatformWorkspaceListView({
                             copy.emptyValue,
                           )}
                         </td>
-                        <td>{renderDetailButton(item)}</td>
+                        <td className={styles.workspaceActionCell}>
+                          {renderDetailButton(item)}
+                        </td>
                       </tr>
                     ))}
 
                   {!isLoading && items.length === 0 && effectiveSearch === "" && (
                     <tr>
-                      <td colSpan={5} className={styles.workspaceStateCell}>
+                      <td colSpan={6} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {isAdminViewer
@@ -10952,7 +11428,7 @@ export function PlatformWorkspaceListView({
 
                   {!isLoading && items.length === 0 && effectiveSearch !== "" && (
                     <tr>
-                      <td colSpan={5} className={styles.workspaceStateCell}>
+                      <td colSpan={6} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.noMatchesTitle}

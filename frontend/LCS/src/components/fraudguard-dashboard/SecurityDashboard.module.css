@@ -6050,15 +6050,25 @@ select.onboardingFormInput {
   font-size: 13px;
 }
 
+.workspaceIndexCell {
+  text-align: center;
+  vertical-align: middle;
+  width: 64px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .workspaceWrapCell {
   white-space: normal;
   overflow-wrap: anywhere;
-  vertical-align: top;
+  text-align: left;
+  vertical-align: middle;
   min-width: 190px;
 }
 
 .workspaceKeyCell {
-  vertical-align: top;
+  text-align: left;
+  vertical-align: middle;
   white-space: nowrap;
 }
 
@@ -6094,10 +6104,18 @@ select.onboardingFormInput {
 }
 
 .workspaceUpdatedCell {
-  vertical-align: top;
+  text-align: left;
+  vertical-align: middle;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--security-text-secondary);
+}
+
+.workspaceActionCell {
+  text-align: center;
+  vertical-align: middle;
+  width: 132px;
+  white-space: nowrap;
 }
 
 .workspaceStateCell {
@@ -6311,6 +6329,10 @@ select.onboardingFormInput {
   width: min(780px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: hidden;
+}
+
+.workspaceFeatureDialogWide {
+  width: min(1140px, calc(100vw - 32px));
 }
 
 .workspaceDetailHeaderMain {

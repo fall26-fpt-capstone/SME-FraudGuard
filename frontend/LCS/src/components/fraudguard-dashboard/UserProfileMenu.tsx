@@ -8,11 +8,9 @@ import {
   KeyRound,
   LogOut,
   ChevronDown,
-  ShieldCheck,
   Pencil,
 } from "lucide-react";
 import type { SecondaryView, UserProfile } from "@/types/fraudguard";
-import { PermissionMatrixModal } from "./PermissionMatrixModal";
 import { useLanguage } from "@/context/LanguageContext";
 import { resolveLoginPathForPortal, resolvePortalForRole } from "@/utils/auth";
 import styles from "./SecurityDashboard.module.css";
@@ -44,7 +42,6 @@ export function UserProfileMenu({
   const { t, language } = useLanguage();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [matrixOpen, setMatrixOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -251,19 +248,6 @@ export function UserProfileMenu({
                   </span>
                 </button>
               )}
-
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.userDropdownLinkBtn}
-                onClick={() => {
-                  setMenuOpen(false);
-                  setMatrixOpen(true);
-                }}
-              >
-                <ShieldCheck size={14} aria-hidden="true" />
-                <span>{t.userMenu.rbac}</span>
-              </button>
             </div>
 
             <div className={styles.userDropdownFooter}>
@@ -283,11 +267,6 @@ export function UserProfileMenu({
           </div>
         )}
       </div>
-
-      <PermissionMatrixModal
-        open={matrixOpen}
-        onClose={() => setMatrixOpen(false)}
-      />
     </>
   );
 }

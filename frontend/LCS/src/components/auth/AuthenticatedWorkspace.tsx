@@ -16,6 +16,7 @@ import { WorkspaceReportsView } from "../fraudguard-dashboard/WorkspaceReportsVi
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
+import { PermissionMatrixView } from "../fraudguard-dashboard/PermissionMatrixModal";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -824,6 +825,39 @@ export function AuthenticatedWorkspaceContent({
   const [createdCaseIdToOpen, setCreatedCaseIdToOpen] = useState<string | null>(null);
   const [createdCaseOpenNonce, setCreatedCaseOpenNonce] = useState(0);
   const [createdAlertIdToOpen, setCreatedAlertIdToOpen] = useState<string | null>(null);
+  const navigationGuardRef = useRef<((proceed: () => void) => boolean) | null>(null);
+  const historyIndexSeqRef = useRef(0);
+  const registerNavigationGuard = useCallback(
+    (guard: ((proceed: () => void) => boolean) | null) => {
+      navigationGuardRef.current = guard;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const currentState =
+        window.history.state && typeof window.history.state === "object"
+          ? (window.history.state as Record<string, unknown>)
+          : {};
+      const existingIdx = currentState.__fgHistoryIndex;
+      if (typeof existingIdx === "number" && Number.isFinite(existingIdx)) {
+        if (existingIdx > historyIndexSeqRef.current) {
+          historyIndexSeqRef.current = existingIdx;
+        }
+      } else {
+        historyIndexSeqRef.current += 1;
+        window.history.replaceState(
+          { ...currentState, __fgHistoryIndex: historyIndexSeqRef.current },
+          "",
+          window.location.href,
+        );
+      }
+    } catch {
+      // Ignore history errors in restricted environments.
+    }
+  }, [pathname]);
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
     .find(item => getDashboardPath(role, item.id) === pathname);
@@ -842,6 +876,14 @@ export function AuthenticatedWorkspaceContent({
     }
     return t.brandName;
   }, [activeNavItem, isRouteUnavailable, language, navSections, t.brandName]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.title =
+      activeSectionLabel && activeSectionLabel !== t.brandName
+        ? `${activeSectionLabel} | ${t.brandName}`
+        : t.brandName;
+  }, [activeSectionLabel, t.brandName]);
 
   const renderStandaloneTopBar = () => (
     <header className={styles.productHeader}>
@@ -1025,7 +1067,15 @@ export function AuthenticatedWorkspaceContent({
     const candidate = nextView as SecondaryView;
     if (canAccessView(session.displayRole, candidate)) {
       const path = getDashboardPath(session.displayRole, candidate);
-      if (pathname !== path) router.push(path);
+      if (pathname === path) return;
+      const proceed = () => {
+        navigationGuardRef.current = null;
+        router.push(path);
+      };
+      if (navigationGuardRef.current?.(proceed)) {
+        return;
+      }
+      proceed();
     }
   };
 
@@ -1120,9 +1170,47 @@ export function AuthenticatedWorkspaceContent({
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
-          ) : session.account.role === "IMPLEMENTATION_STAFF" && activeNavItem === "projects" ? (
+          ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "permissions" ? (
+            <PermissionMatrixView />
+          ) : session.account.role === "IMPLEMENTATION_STAFF" &&
+            (activeNavItem === "projects" ||
+              activeNavItem === "staff-specifications" ||
+              activeNavItem === "staff-documents" ||
+              activeNavItem === "staff-configuration" ||
+              activeNavItem === "staff-woocommerce" ||
+              activeNavItem === "staff-personnel") ? (
             <PlatformWorkspaceListView
+              key={activeNavItem}
               viewerRole="IMPLEMENTATION_STAFF"
+              staffSection={
+                activeNavItem === "staff-specifications"
+                  ? "specification"
+                  : activeNavItem === "staff-documents"
+                    ? "documents"
+                    : activeNavItem === "staff-configuration"
+                      ? "configuration"
+                      : activeNavItem === "staff-woocommerce"
+                        ? "woocommerce"
+                        : activeNavItem === "staff-personnel"
+                          ? "personnel"
+                          : "assigned"
+              }
+              onNavigateToStaffSection={(section, wsId) => {
+                const targetView: SecondaryView =
+                  section === "specification"
+                    ? "staff-specifications"
+                    : section === "documents"
+                      ? "staff-documents"
+                      : section === "configuration"
+                        ? "staff-configuration"
+                        : section === "woocommerce"
+                          ? "staff-woocommerce"
+                          : "staff-personnel";
+                const targetPath = getDashboardPath("Implementation Staff", targetView);
+                navigationGuardRef.current = null;
+                router.push(`${targetPath}?workspaceId=${encodeURIComponent(wsId)}`);
+              }}
+              onRegisterNavigationGuard={registerNavigationGuard}
               accountId={session.account.accountId}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}

@@ -456,6 +456,7 @@ export function WorkspaceIngestionKeysSection({
           <table className={styles.table}>
             <thead>
               <tr>
+                <th>{vi ? "STT" : "#"}</th>
                 <th>{vi ? "Nhãn khóa" : "Label"}</th>
                 <th>{vi ? "Ngày cấp" : "Issued at"}</th>
                 <th>{vi ? "Trạng thái" : "Status"}</th>
@@ -463,10 +464,11 @@ export function WorkspaceIngestionKeysSection({
               </tr>
             </thead>
             <tbody>
-              {keys.map((k) => {
+              {keys.map((k, idx) => {
                 const revoked = Boolean(k.revokedAt);
                 return (
                   <tr key={k.id}>
+                    <td>{idx + 1}</td>
                     <td>
                       <div>{k.label}</div>
                       <div className={`${styles.fieldDesc} ${styles.mono}`}>

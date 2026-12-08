@@ -1228,6 +1228,7 @@ export function WorkspaceCasesView({
               <table className={draftStyles.table}>
                 <thead>
                   <tr>
+                    <th>{vi ? "STT" : "#"}</th>
                     <th>{vi ? "Tên hồ sơ" : "Case title"}</th>
                     <th>{vi ? "Trạng thái" : "Status"}</th>
                     <th>{vi ? "Người phụ trách" : "Assignee"}</th>
@@ -1237,8 +1238,13 @@ export function WorkspaceCasesView({
                   </tr>
                 </thead>
                 <tbody>
-                  {casesData.items.map((item) => (
+                  {casesData.items.map((item, idx) => (
                     <tr key={item.id}>
+                      <td>
+                        {casesData.page * (casesData.size || CASES_PAGE_SIZE) +
+                          idx +
+                          1}
+                      </td>
                       <td>
                         <strong>{item.title}</strong>
                         <div className={draftStyles.fieldDesc}>

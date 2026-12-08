@@ -807,6 +807,7 @@ export function WorkspaceRuleLibrarySection({
             <table className={styles.table}>
               <thead>
                 <tr>
+                  <th>{vi ? "STT" : "#"}</th>
                   <th>{vi ? "Mã quy tắc" : "Rule code"}</th>
                   <th>{vi ? "Tên quy tắc" : "Rule name"}</th>
                   <th>{vi ? "Trạng thái" : "Status"}</th>
@@ -815,8 +816,9 @@ export function WorkspaceRuleLibrarySection({
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {items.map((item, idx) => (
                   <tr key={item.id}>
+                    <td>{idx + 1}</td>
                     <td className={styles.mono}>{item.rule.id}</td>
                     <td>
                       <div>{item.rule.name}</div>

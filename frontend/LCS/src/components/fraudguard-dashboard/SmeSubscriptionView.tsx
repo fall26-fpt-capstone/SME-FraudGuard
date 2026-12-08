@@ -1056,6 +1056,7 @@ export function SmeSubscriptionView({
               <table className={draftStyles.table}>
                 <thead>
                   <tr>
+                    <th>{vi ? "STT" : "#"}</th>
                     <th>{vi ? "Gói dịch vụ" : "Plan"}</th>
                     <th>{vi ? "Chu kỳ" : "Period"}</th>
                     <th>{vi ? "Số tiền" : "Amount"}</th>
@@ -1066,8 +1067,13 @@ export function SmeSubscriptionView({
                   </tr>
                 </thead>
                 <tbody>
-                  {purchasesData.items.map((item) => (
+                  {purchasesData.items.map((item, idx) => (
                     <tr key={item.id}>
+                      <td>
+                        {purchasesData.page * (purchasesData.size || 20) +
+                          idx +
+                          1}
+                      </td>
                       <td>
                         <strong>{item.offerName}</strong>
                       </td>

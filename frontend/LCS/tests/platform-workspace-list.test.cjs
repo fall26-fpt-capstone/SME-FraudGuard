@@ -687,9 +687,10 @@ test('PlatformWorkspaceListView renders real BE fields in order, paginates, sear
   );
   html = renderNodeHtml(tree);
 
-  // Details is the last column; the enterprise name stays in the first.
+  // STT is the first column; Details is the last column.
   const headers = findNodes(tree, (n) => n.type === 'th').map((th) => th.props.children);
   assert.deepEqual(headers, [
+    'STT',
     'Doanh nghiệp',
     'Mã workspace',
     'Thông tin liên hệ',
@@ -707,11 +708,12 @@ test('PlatformWorkspaceListView renders real BE fields in order, paginates, sear
   assert.match(html, /Hiển thị 1-2 trên tổng số 3 doanh nghiệp · Trang 1\/2/);
 
   const rows = findNodes(tree, (n) => n.type === 'tr' && n.key);
-  for (const row of rows) {
+  for (const [idx, row] of rows.entries()) {
     const cells = findNodes(row, (n) => n.type === 'td');
-    assert.equal(cells.length, 5);
-    assert.equal(findNodes(cells[0], (n) => n.type === 'button').length, 0);
-    assert.equal(findNodes(cells[4], (n) => n.props?.['aria-haspopup'] === 'dialog').length, 1);
+    assert.equal(cells.length, 6);
+    assert.equal(cells[0].props.children, idx + 1);
+    assert.equal(findNodes(cells[1], (n) => n.type === 'button').length, 0);
+    assert.equal(findNodes(cells[5], (n) => n.props?.['aria-haspopup'] === 'dialog').length, 1);
   }
   assert.deepEqual(
     rows.map((r) => r.key),

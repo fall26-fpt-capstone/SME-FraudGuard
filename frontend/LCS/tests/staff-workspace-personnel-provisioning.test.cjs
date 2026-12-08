@@ -970,8 +970,9 @@ test('Staff table places clickable Chi tiết button in Thao tác column for mul
 
   let tree = await settle();
   const headers = findNodes(tree, (n) => n.type === 'th').map((th) => collectText(th).trim());
-  assert.equal(headers.length, 5, 'Staff table must have 5 columns including Thao tác');
-  assert.equal(headers[4], 'Thao tác');
+  assert.equal(headers.length, 6, 'Staff table must have 6 columns including STT and Thao tác');
+  assert.equal(headers[0], 'STT');
+  assert.equal(headers[5], 'Thao tác');
 
   const chiTietButtons = findNodes(
     tree,
