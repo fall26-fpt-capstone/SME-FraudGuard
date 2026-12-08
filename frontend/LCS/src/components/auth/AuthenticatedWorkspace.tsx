@@ -1129,6 +1129,7 @@ export function AuthenticatedWorkspaceContent({
             />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
+              accountId={session.account.accountId}
               enterpriseDomain={enterpriseDomain}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
@@ -1147,6 +1148,7 @@ export function AuthenticatedWorkspaceContent({
           ) : session.account.role === "IMPLEMENTATION_STAFF" && activeNavItem === "projects" ? (
             <PlatformWorkspaceListView
               viewerRole="IMPLEMENTATION_STAFF"
+              accountId={session.account.accountId}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />

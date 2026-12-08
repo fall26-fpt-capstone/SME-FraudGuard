@@ -40,6 +40,7 @@ import { WorkspaceCreateModal } from "./WorkspaceCreateModal";
 import { WorkspaceConfigurationDraftPanel } from "./WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "./WorkspaceDocumentsPanel";
 import { WorkspaceSubdomainCheckModal } from "./WorkspaceSubdomainCheckModal";
+import { WorkspaceWooCommerceConnectionsPanel } from "./WorkspaceWooCommerceConnectionsPanel";
 import type {
   NormalizedWorkspaceEligibleStaffQuery,
   NormalizedWorkspaceHistoryQuery,
@@ -126,6 +127,7 @@ const DEFAULT_SEARCH_DEBOUNCE_MS = 250;
 
 export interface PlatformWorkspaceListViewProps {
   readonly viewerRole?: "PLATFORM_ADMIN" | "IMPLEMENTATION_STAFF";
+  readonly accountId?: string;
   readonly enterpriseDomain?: string | null;
   readonly currentOrigin?: string | null;
   readonly onSessionExpired?: () => void;
@@ -246,7 +248,8 @@ type ModalPanelMode =
   | "specification"
   | "specification_history"
   | "documents"
-  | "configuration";
+  | "configuration"
+  | "woocommerce";
 
 type SpecificationPanelStatus =
   | "loading"
@@ -793,6 +796,7 @@ function draftFromItem(item: WorkspaceDirectoryItem): EditFormDraft {
 
 export function PlatformWorkspaceListView({
   viewerRole = "PLATFORM_ADMIN",
+  accountId = "",
   enterpriseDomain = null,
   currentOrigin,
   onSessionExpired,
@@ -9598,6 +9602,7 @@ export function PlatformWorkspaceListView({
     const isSpecificationHistory = modalMode === "specification_history";
     const isDocuments = modalMode === "documents";
     const isConfiguration = modalMode === "configuration";
+    const isWooCommerce = modalMode === "woocommerce";
     const isDetailOutdated =
       detailState.detail !== null &&
       knownWorkspaceVersion !== null &&
@@ -9754,6 +9759,21 @@ export function PlatformWorkspaceListView({
                 <button
                   type="button"
                   className={`${styles.workspaceSectionTab} ${
+                    isWooCommerce ? styles.workspaceSectionTabActive : ""
+                  }`}
+                  aria-current={isWooCommerce ? "page" : undefined}
+                  onClick={() => setModalMode("woocommerce")}
+                >
+                  <Globe size={14} aria-hidden="true" />
+                  <span>
+                    {language === "vi"
+                      ? "Kết nối WooCommerce"
+                      : "WooCommerce connections"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.workspaceSectionTab} ${
                     isPersonnel ? styles.workspaceSectionTabActive : ""
                   }`}
                   aria-current={isPersonnel ? "page" : undefined}
@@ -9808,6 +9828,16 @@ export function PlatformWorkspaceListView({
                 onSessionExpired={onSessionExpired}
                 onUnauthenticated={onUnauthenticated}
                 embedded
+              />
+            </div>
+          ) : isWooCommerce && detailState.detail ? (
+            <div className={`${styles.onboardingModalBody} ${styles.workspaceDetailBody}`}>
+              <WorkspaceWooCommerceConnectionsPanel
+                workspaceId={detailState.detail.id}
+                accountId={accountId}
+                canWrite={!isAdminViewer}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
               />
             </div>
           ) : isConfiguration && detailState.detail ? (

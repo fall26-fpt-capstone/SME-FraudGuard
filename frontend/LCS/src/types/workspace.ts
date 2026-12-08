@@ -1119,3 +1119,47 @@ export interface WorkspaceCaseReviewPayload {
   readonly conclusion: WorkspaceCaseConclusion | null;
   readonly note: string;
 }
+
+export type WorkspaceWooCommerceConnectionState =
+  | "AWAITING_SETUP"
+  | "REACHABLE_UNVERIFIED"
+  | "VERIFIED"
+  | "DISABLED"
+  | (string & {});
+
+export interface WorkspaceWooCommerceConnection {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly label: string;
+  readonly sourceUrl: string;
+  readonly webhookUrl: string;
+  readonly version: number;
+  readonly enabled: boolean;
+  readonly state: WorkspaceWooCommerceConnectionState;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly lastPingAt: string | null;
+  readonly verifiedAt: string | null;
+  readonly lastReceivedAt: string | null;
+  readonly lastOutcome: string | null;
+}
+
+export interface WorkspaceWooCommerceIssuedSecret {
+  readonly connection: WorkspaceWooCommerceConnection;
+  readonly secret: string;
+}
+
+export interface WorkspaceWooCommerceCreatePayload {
+  readonly label: string;
+  readonly sourceUrl: string;
+}
+
+export interface WorkspaceWooCommerceStatusPayload {
+  readonly version: number;
+  readonly enabled: boolean;
+}
+
+export interface WorkspaceWooCommerceRotatePayload {
+  readonly version: number;
+}
