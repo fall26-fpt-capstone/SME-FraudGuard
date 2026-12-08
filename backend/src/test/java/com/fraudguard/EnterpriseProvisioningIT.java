@@ -101,7 +101,12 @@ class EnterpriseProvisioningIT {
                                 .getSetupTokenHash())
                 .isNotEqualTo(delivered)
                 .hasSize(64);
-        setup(delivered).andExpect(status().isNoContent());
+        setup(delivered).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.workspaceKey").value(w.path("workspaceKey").asText()))
+                .andExpect(jsonPath("$.loginPath").value("/login"))
+                .andExpect(jsonPath("$.token").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist());
         setup(delivered).andExpect(status().isBadRequest());
         login(a.path("loginName").asText(), w.path("workspaceKey").asText())
                 .andExpect(status().isOk())
@@ -195,7 +200,7 @@ class EnterpriseProvisioningIT {
                         staff,
                         Map.of("version", member.path("version").asLong()))
                 .andExpect(status().isOk());
-        setup(delivered).andExpect(status().isNoContent());
+        setup(delivered).andExpect(status().isOk());
         String operatorToken =
                 body(login(member.path("loginName").asText(), w.path("workspaceKey").asText())
                                 .andExpect(status().isOk())
@@ -207,7 +212,7 @@ class EnterpriseProvisioningIT {
                         admin,
                         Map.of("version", a.path("version").asLong()))
                 .andExpect(status().isOk());
-        setup(delivered).andExpect(status().isNoContent());
+        setup(delivered).andExpect(status().isOk());
         String sme =
                 body(login(a.path("loginName").asText(), w.path("workspaceKey").asText())
                                 .andExpect(status().isOk())
@@ -273,7 +278,7 @@ class EnterpriseProvisioningIT {
                         admin,
                         Map.of("version", a.path("version").asLong()))
                 .andExpect(status().isOk());
-        setup(delivered).andExpect(status().isNoContent());
+        setup(delivered).andExpect(status().isOk());
         String oldToken =
                 body(login(a.path("loginName").asText(), w.path("workspaceKey").asText())
                                 .andExpect(status().isOk())
@@ -324,7 +329,7 @@ class EnterpriseProvisioningIT {
                 body(call(post(path), admin, request).andExpect(status().isOk()).andReturn());
         mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + oldToken))
                 .andExpect(status().isUnauthorized());
-        setup(delivered).andExpect(status().isNoContent());
+        setup(delivered).andExpect(status().isOk());
         login(replaced.path("loginName").asText(), w.path("workspaceKey").asText())
                 .andExpect(status().isOk());
     }

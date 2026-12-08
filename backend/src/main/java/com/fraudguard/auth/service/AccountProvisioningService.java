@@ -53,5 +53,5 @@ public interface AccountProvisioningService {
 
     PersonnelResponse deliverSetup(UUID actor, UUID workspace, UUID account, long version);
 
-    void completeSetup(AccountSetupRequest request);
+    AccountSetupResponse completeSetup(AccountSetupRequest request);
 }

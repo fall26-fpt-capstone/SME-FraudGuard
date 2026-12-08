@@ -8,6 +8,7 @@ import org.springframework.http.*;
 import org.springframework.transaction.TransactionException;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController @RequestMapping("/api/v1/payments/vnpay") @Tag(name="VNPay sandbox callbacks")
 public class VnpayCallbackController {
@@ -22,6 +23,10 @@ public class VnpayCallbackController {
     }
     @GetMapping("/return")
     public ResponseEntity<PaymentReturn> paymentReturn(@RequestParam MultiValueMap<String,String> parameters) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.paymentReturn(parameters));
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.paymentReturn(parameters));
+        } catch (DataAccessException | TransactionException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Payment confirmation could not be saved; retry");
+        }
     }
 }

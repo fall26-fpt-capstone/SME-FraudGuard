@@ -15,7 +15,7 @@ The initial milestone is a customer placing a COD order through the storefront, 
 .\setup.ps1
 ```
 
-The script creates an ignored `.env` with random database/admin passwords when it is absent, starts the two services, installs the pinned plugin/parent theme, provisions the catalogue, applies the child theme and imports its images. It never prints passwords, resets an existing account or reseeds stock. Repeating setup preserves existing orders and settings. Interrupted catalogue seeding resumes by SKU without overwriting an existing product. A plugin/theme version mismatch stops setup for explicit review rather than silently upgrading/downgrading.
+The script creates an ignored `.env` with random database/admin passwords when it is absent, starts MySQL, WordPress and the webhook worker, installs the pinned plugin/parent theme, provisions the catalogue, applies the child theme and imports its images. It never prints passwords, resets an existing account or reseeds stock. Repeating setup preserves existing orders and settings. Interrupted catalogue seeding resumes by SKU without overwriting an existing product. A plugin/theme version mismatch stops setup for explicit review rather than silently upgrading/downgrading.
 
 Open [the shop](http://localhost:8088/) and [WordPress Admin](http://localhost:8088/wp-admin/). Read `SHOP_ADMIN_USER` and `SHOP_ADMIN_PASSWORD` privately from `.env` to sign in; never paste `.env` into Git, logs or chat. Admin email defaults to the non-deliverable `owner@example.test`. No customer accounts or orders are seeded automatically.
 
@@ -91,6 +91,14 @@ Stopping retains data. Do not use `down -v`, delete volumes, reset the database,
 Official references: [WordPress Docker image](https://hub.docker.com/_/wordpress), [Storefront](https://wordpress.org/themes/storefront/), [COD behavior](https://woocommerce.com/document/cash-on-delivery/), [WooCommerce webhooks](https://woocommerce.com/document/webhooks/), [Smooth Generator](https://github.com/woocommerce/wc-smooth-generator).
 
 ## Local webhook connection
+
+The `webhook-worker` service starts automatically with this shop and the root Compose stack. It waits for WordPress and Action Scheduler, then processes due `woocommerce_deliver_webhook_async` actions in batches of up to 25, pausing five seconds between batches. HTTP/queue processing adds to delivery time. Native WP-Cron remains available for other tasks. The worker does not create orders, mark payments, configure webhooks or replay completed/failed actions.
+
+For an existing stack, rerun its normal launcher to create the service, keeping FraudGuard running before generating events. Active webhooks must use the correct topic: `order.created` for new orders and `order.updated` for changes, rather than `product.created`. Connecting a webhook does not backfill older orders. A native setup ping checks reachability; a valid signed event and eligible paid order are still required for transaction ingestion.
+
+To verify automatic delivery, create/update a synthetic order matching the topic, then inspect Scheduled Actions and `webhooks-delivery` logs without clicking **Run**. Queue completion alone does not prove HTTP success or business acceptance; inspect the response and refresh FraudGuard separately. In the standalone shop, diagnose with `docker compose ps webhook-worker` and `docker compose logs --tail 50 webhook-worker`. In the root stack use `./infra/local/compose.ps1 -Action logs -Service webhook-worker`. Invalid URLs/secrets and disabled webhooks require correction.
+
+Run `python infra/tests/test_webhook_worker.py` from the repository root for isolated loop checks (Python and Bash/Git Bash required). These mock WP-CLI to cover installation waiting, missing Action Scheduler, bounded webhook-only execution and continuing after CLI failure. They do not prove live delivery.
 
 Use the backend's [enterprise WooCommerce connections](../../backend/README.md#enterprise-woocommerce-connections-backend-contract), not the removed sandbox receiver or old `WOOCOMMERCE_*` settings. Assigned Staff creates the connection through FraudGuard and privately supplies its returned `webhookUrl` and one-time secret. The source URL must match this shop's actual base URL, including its trailing slash. For WordPress in Docker calling the backend on Windows, configure backend `INGESTION_PUBLIC_BASE_URL=http://host.docker.internal:8080` before issuing the URL.
 

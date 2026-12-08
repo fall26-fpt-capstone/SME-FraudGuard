@@ -236,7 +236,7 @@ public class AccountProvisioningServiceImpl implements AccountProvisioningServic
         return view(account);
     }
 
-    public void completeSetup(AccountSetupRequest request) {
+    public AccountSetupResponse completeSetup(AccountSetupRequest request) {
         if (request.token() == null || !request.token().matches("[A-Za-z0-9_-]{43}")) throw bad();
         var account = accounts.findForSetup(hash(request.token())).orElseThrow(this::bad);
         if (!account.isEnabled()
@@ -250,6 +250,7 @@ public class AccountProvisioningServiceImpl implements AccountProvisioningServic
         accounts.saveAndFlush(account);
         sessions.findByAccountId(account.getId()).forEach(AuthSession::revoke);
         event(account.getId(), account, "SETUP_COMPLETED", null, null);
+        return new AccountSetupResponse(account.getWorkspaceKey(), account.getRole().isPlatformRole() ? "/platform/login" : "/login");
     }
 
     private Account find(UUID workspace, UUID id, boolean write) {

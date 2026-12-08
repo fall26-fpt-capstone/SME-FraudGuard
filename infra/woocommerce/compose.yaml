@@ -46,6 +46,25 @@ services:
       timeout: 5s
       retries: 30
 
+  webhook-worker:
+    image: wordpress:cli-php8.3@sha256:a952446de3c7cd9401d75a89c4e73f7123f500d9a3a981a9b72a936b8c390737
+    user: "33:33"
+    working_dir: /var/www/html
+    restart: unless-stopped
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-environment
+      HOME: /tmp
+      WP_CLI_CONFIG_PATH: /workspace/wp-cli.yml
+    command: [sh, /workspace/webhook-worker.sh]
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./:/workspace:ro
+      - ./local-safety.php:/var/www/html/wp-content/mu-plugins/miu-local-safety.php:ro
+      - ./theme:/var/www/html/wp-content/themes/miu-mart:ro
+
   cli:
     image: wordpress:cli-php8.3@sha256:a952446de3c7cd9401d75a89c4e73f7123f500d9a3a981a9b72a936b8c390737
     profiles: [tools]
