@@ -49,6 +49,8 @@ class AuthTest {
     @MockBean com.fraudguard.audit.service.AuditService auditService;
     @MockBean com.fraudguard.notification.service.NotificationService notificationService;
     @MockBean com.fraudguard.investigation.service.InvestigationService investigationService;
+    @MockBean com.fraudguard.ingestion.service.MerchantConnectionService merchantConnectionService;
+    @MockBean com.fraudguard.ingestion.service.WooCommerceIngestionService wooCommerceIngestionService;
     @MockBean com.fraudguard.ingestion.service.IngestionService ingestionService;
     @MockBean com.fraudguard.detection.service.DetectionService detectionService;
     @MockBean com.fraudguard.member.service.PersonnelService personnelService;

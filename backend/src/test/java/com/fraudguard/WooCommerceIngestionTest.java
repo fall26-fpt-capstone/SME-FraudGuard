@@ -15,6 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.Clock;
+import com.fraudguard.ingestion.entity.MerchantConnection;
+import com.fraudguard.ingestion.repository.MerchantConnectionRepository;
+import com.fraudguard.integration.storage.service.PayloadProtector;
 import java.util.*;
 
 class WooCommerceIngestionTest {
@@ -22,9 +26,16 @@ class WooCommerceIngestionTest {
     private final UUID connection = UUID.randomUUID();
     private final String secret = "synthetic-webhook-secret-longer-than-32",
             source = "https://merchant.example/";
-    private final WooCommerceIngestionServiceImpl service =
-            new WooCommerceIngestionServiceImpl(
-                    ingestion, connection, secret, source, "fg_" + "a".repeat(43));
+    private final UUID workspace=UUID.randomUUID();
+    private final MerchantConnectionRepository connections=mock(MerchantConnectionRepository.class);
+    private final PayloadProtector protector=mock(PayloadProtector.class);
+    private final MerchantConnection configured=new MerchantConnection(connection,workspace,UUID.randomUUID(),"Shop",source,"encrypted",Instant.now());
+    private final WooCommerceIngestionServiceImpl service=new WooCommerceIngestionServiceImpl(ingestion,connections,protector,Clock.systemUTC(),mock(com.fraudguard.workspace.service.HandoverService.class));
+    @BeforeEach void configureConnection() {
+        when(connections.workspaceForConnection(connection)).thenReturn(Optional.of(workspace));
+        when(connections.findForUpdate(connection)).thenReturn(Optional.of(configured));
+        when(protector.decrypt(workspace+":merchant-connection:"+connection,"encrypted")).thenReturn(secret);
+    }
 
     private byte[] order(String paid, String status) {
         return ("{\"id\":11,\"status\":\""
@@ -54,17 +65,17 @@ class WooCommerceIngestionTest {
                                     .status())
                     .isEqualTo("IGNORED_NOT_PAID");
         }
-        verify(ingestion, never()).submit(any(), any());
+        verify(ingestion, never()).submitMerchant(any(), any());
     }
 
     @Test
     void signedPaymentUsesUtcAndExplicitPayloadAllowlist() throws Exception {
         byte[] bytes = order("\"2026-12-01T00:00:00\"", "completed");
-        when(ingestion.submit(any(), any()))
+        when(ingestion.submitMerchant(any(), any()))
                 .thenReturn(new Receipt(UUID.randomUUID(), "PROCESSED", false, null));
         service.receive(connection, bytes, sign(bytes), source, "order.updated");
         var capture = ArgumentCaptor.forClass(Submit.class);
-        verify(ingestion).submit(any(), capture.capture());
+        verify(ingestion).submitMerchant(any(), capture.capture());
         assertThat(capture.getValue().occurredAt())
                 .isEqualTo(Instant.parse("2026-12-01T00:00:00Z"));
         assertThat(capture.getValue().transactionId())
@@ -100,7 +111,7 @@ class WooCommerceIngestionTest {
                                         source,
                                         "order.updated"))
                 .isInstanceOf(ResponseStatusException.class);
-        verify(ingestion, never()).submit(any(), any());
+        verify(ingestion, never()).submitMerchant(any(), any());
     }
 
     @Test
@@ -143,7 +154,20 @@ class WooCommerceIngestionTest {
                 .andExpect(
                         org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
                                 .isPayloadTooLarge());
-        verify(ingestion, never()).submit(any(), any());
+        verify(ingestion, never()).submitMerchant(any(), any());
+    }
+
+    @Test
+    void disabledUnknownConnectionsAndMalformedPingsFailClosed() {
+        configured.changeEnabled(false,Instant.now());
+        assertThatThrownBy(() -> service.ping(connection,"webhook_id=5".getBytes()))
+                .isInstanceOf(ResponseStatusException.class);
+        configured.changeEnabled(true,Instant.now());
+        for(String body:List.of("", "webhook_id=0", "webhook_id=2&webhook_id=3", "token=2"))
+            assertThatThrownBy(() -> service.ping(connection,body.getBytes())).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.ping(UUID.randomUUID(),"webhook_id=5".getBytes()))
+                .isInstanceOf(ResponseStatusException.class);
+        verifyNoInteractions(ingestion);
     }
 
     @Test

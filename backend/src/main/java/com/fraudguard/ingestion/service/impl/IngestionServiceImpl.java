@@ -147,9 +147,16 @@ public class IngestionServiceImpl implements IngestionService {
     }
 
     public Receipt submit(String secret, IngestionRequests.Submit request) {
-        UUID workspace = authenticate(secret);
+        return processSubmission(authenticate(secret), secret, request);
+    }
+
+    public Receipt submitMerchant(UUID workspace, IngestionRequests.Submit request) {
+        return processSubmission(workspace, null, request);
+    }
+
+    private Receipt processSubmission(UUID workspace, String secret, IngestionRequests.Submit request) {
         var release = configuration.operational(workspace);
-        key(secret);
+        if (secret != null) key(secret);
         if (request.transactionId() == null
                 || request.transactionId().isBlank()
                 || request.transactionId().length() > 128

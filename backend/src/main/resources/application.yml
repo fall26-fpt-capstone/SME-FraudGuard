@@ -66,13 +66,8 @@ email:
   reset-dispatch-enabled: ${MAIL_RESET_DISPATCH_ENABLED:false}
   business-dispatch-enabled: ${MAIL_BUSINESS_DISPATCH_ENABLED:false}
 
-merchant:
-  woocommerce:
-    enabled: ${WOOCOMMERCE_ENABLED:false}
-    connection-id: ${WOOCOMMERCE_CONNECTION_ID:}
-    secret: ${WOOCOMMERCE_WEBHOOK_SECRET:}
-    source: ${WOOCOMMERCE_SOURCE:}
-    ingestion-key: ${WOOCOMMERCE_INGESTION_KEY:}
+ingestion:
+  public-base-url: ${INGESTION_PUBLIC_BASE_URL:http://localhost:8080}
 
 ai:
   configured: ${AI_CONFIGURED:false}
