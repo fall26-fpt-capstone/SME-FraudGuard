@@ -276,6 +276,8 @@ The server snapshots offer name/version, period, price, currency and tax metadat
 
 The adapter uses v2.1.0 HMAC-SHA512, sorted URL-encoded fields and VND × 100. Duplicate/malformed parameters, wrong merchant/signature, quote mismatches and reused provider transaction numbers cannot grant validity. Both responseCode and transactionStatus must be `00`. Purchase, term and history writes are atomic; duplicate confirmation returns `02`. Other IPN codes: `01` unknown purchase, `04` quote/amount mismatch, `97` invalid verification, `99` retryable/conflicting processing. QueryDR runs outside database locks, verifies its response, then applies atomically. Unsigned/unverified provider errors return 502 without changing the purchase. Return now shares the purchase lock and atomic effect with IPN and QueryDR: a valid successful Return can complete a local payment without inbound IPN. Replayed or concurrent notifications never add another term. Invalid verification/quote mismatches return 400, unknown purchases 404, conflicts 409, and persistence failures 503 with no partial grant. Failed/cancelled/pending signed results do not grant Subscription.
 
+Both paid entry paths record one `REVENUE_RECOGNIZED` event in `subscription_events`, with source, offer/version, period, amount, currency and tax metadata. `PLATFORM_ALLOCATION` recognizes the snapshotted initial Subscription price only at SME activation; selecting a plan during setup creates neither validity nor revenue. `VNPAY` recognizes the stored purchase amount on its first verified successful confirmation. The [Platform Admin dashboard](#platform-admin-business-dashboard-api) aggregates these events; an accounting export is not implemented. Free activation and unsuccessful payments have no revenue event. V30 adds immutable price metadata to initial allocations so later catalogue edits cannot change recognized amounts. Historical allocations remain null rather than fabricating past prices/revenue: already active enterprises keep their validity; an old unactivated Subscription allocation must be refreshed by Platform Admin before activation. Do not sum different currencies as one amount or backfill historical revenue from current catalogue prices.
+
 Configure only in ignored `backend/.env`, preserving existing entries. Never commit merchant secrets, JWTs or signed checkout URLs:
 
 ```properties
@@ -290,6 +292,41 @@ The adapter targets official sandbox `https://sandbox.vnpaytest.vn/paymentv2/vpc
 FE flow: read current state/offers; POST a fresh UUID requestId with the selected offer version/period; navigate to `checkoutUrl`; after return, read scoped purchase/current status. Show pending until server confirmation; use reconcile if IPN is delayed. Never infer success or grant capabilities from browser URL fields. Handle 400 validation, 401 expired session, 403 role/setup, 404 scope, 409 stale/conflict, 502 unverified provider response and 503 disabled gateway.
 
 `./mvnw.cmd clean verify` covers catalogue, handover, validity, signatures, concurrency, rollback and architecture against isolated PostgreSQL. Synthetic callback tests prove business effects, not provider delivery. Real merchant checkout was accepted and displayed “Chọn phương thức thanh toán (Test)”. No completed bank payment or real inbound IPN has been verified yet. Real QueryDR for the unpaid checkout returned unsigned code `99`/`Unexpected error`; the API correctly returned 502 and retained PENDING. Complete a sandbox bank checkout and public-IPN test before claiming end-to-end payment validation.
+
+## Platform Admin business dashboard API
+
+`GET /api/v1/platform/dashboard?from=2026-12-01&to=2027-01-01&granularity=DAY&currency=VND`
+
+One aggregate endpoint supplies business dashboard cards and the revenue chart. Keep entity list/detail routes separate for search, pagination and editing; do not fetch all enterprises or purchases in the browser to compute totals. Operational health remains at `/api/v1/platform/operations`. This API adds no frontend integration or change to existing payment contracts.
+
+Only a current, password-ready `PLATFORM_ADMIN` session can read this global summary. Unauthenticated/revoked sessions receive 401; other roles and mandatory-password-change accounts receive 403. Responses use `Cache-Control: no-store`. Reporting calls public workspace/subscription queries inside a read-only repeatable-read transaction; no customer payloads, identities, purchase references or payment-provider details are exposed.
+
+| Parameter | Contract |
+| --- | --- |
+| `from`, `to` | Required ISO calendar dates. Half-open `[from,to)` in `Asia/Ho_Chi_Minh`, 1–366 days. Equal-length comparison period is `[from - numberOfDays, from)`. Both periods must fit years 1–9999. Invalid/missing dates or ranges return 400. Future dates are allowed; periods are not silently shortened to today. |
+| `granularity` | `DAY` (default) or `MONTH`; other values return 400. Month buckets use the first calendar day, with only events inside the requested range included in partial months. |
+| `currency` | Three uppercase letters, default `VND`. Filters revenue only, without exchange-rate conversion. A currency with no events returns zero totals and zero-filled points. Enterprise/offer counts are independent of currency. |
+
+Response structure (field meanings are part of the integration contract):
+
+| Field | Meaning |
+| --- | --- |
+| `generatedAt`, `timezone` | Server observation instant and fixed calendar zone. |
+| `period` | `from`, `to`, `previousFrom`, `previousTo`, `granularity`; all date ends are exclusive. |
+| `enterprises.total`, `.activated`, `.onboarding` | Current enterprise counts. Activated means handover activation, not recent login/activity. `total = activated + onboarding`. |
+| `enterprises.subscription`, `.free` | Current activated enterprises with/without a valid Subscription term at `generatedAt`. Counts enterprises, not terms; validity is `[startsAt,expiresAt)`. `activated = subscription + free`. |
+| `enterprises.expiredSubscription` | Enterprises with an expired historical term and no currently valid Subscription; a subset of `free`, not an additional plan category. No expiration is inferred for enterprises that never subscribed. |
+| `availableOffers` | Current available, nondeleted plan offers, including Free offers. |
+| `revenue.currency`, `.recognizedAmount`, `.recognitionCount` | Requested currency, sum of immutable recognition amounts, and number of recognition events in the selected period. Not transaction volume, distinct customers, MRR or accounting net revenue. |
+| `revenue.previousAmount`, `.changePercent` | Sum for the preceding equal-length period, and `(current - previous) / previous * 100`, rounded half-up to two decimal places. Percent is `null` when previous revenue is zero, including when both periods are empty. |
+| `revenue.sources` | `{source, amount, recognitionCount}` grouped by recognition source. `PLATFORM_ALLOCATION` and `VNPAY` are always present, including zeros. Source amounts/counts sum to the selected total. |
+| `revenue.series` | Ascending `{date, amount, recognitionCount}` for every intersecting day/month, including zeros. Amounts/counts sum to the selected total; `date` is a bucket label, not a UTC timestamp. |
+
+All monetary amounts and percentage values are **decimal strings** to preserve precision in JavaScript. Counts are JSON integers. Enterprise/offer counts reflect the current snapshot even when selecting a historical revenue period. The prior comparison uses the same number of days, not necessarily the previous calendar month/year.
+
+Recognition is the existing application's business event, not proof of collected cash: initial platform allocations may have no online receipt. Display source totals separately when presenting VNPay collections. Amounts retain the original tax treatment; there is no tax normalization, exchange conversion, refund/reversal adjustment, accrual spreading or backfill of legacy revenue. Do not label these totals as audited accounting revenue or compute MRR from them. Empty historical periods cannot establish that no unrecorded legacy revenue existed.
+
+V31 adds a partial recognition-time index for platform aggregation; it does not modify existing migrations or business rows. PostgreSQL performs daily/source aggregation before returning bounded rows (at most two sources per day with the current writers); the service fills chart gaps and groups calendar months without loading individual payment events. `PlatformDashboardTest` covers authorization, period validation, exact arithmetic, comparison and empty buckets. `PlatformDashboardIT` exercises real JWT/HTTP/PostgreSQL behavior, migration, recognition filtering, currency separation, Vietnam midnight/exclusive end, expired/renewed terms, cache headers and revoked sessions. Test fixtures are synthetic; they do not contact VNPay.
 
 ## Workspace administration API
 
@@ -924,8 +961,10 @@ import of legacy env secrets: create a connection through the new API and update
 Official references: [WooCommerce native webhooks](https://woocommerce.com/document/webhooks/),
 [v3 signature and event contract](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/).
 Migration V29 adds the connection table; earlier migrations and retained sandbox history are unchanged.
-V28 is reserved by the separate local subscription change: coordinate that migration before deploying
-V29 to a shared database; do not later renumber or edit migrations that have already been applied.
+V30 adds the initial subscription price snapshot after V29; V31 adds the revenue reporting index.
+The earlier uncommitted local V28 prototype is not part of this migration history. Environments that
+applied that prototype need a separately reviewed migration reconciliation before switching to main;
+do not delete migration history, reset data, or rename an applied migration.
 The removed `/api/v1/sandbox/webhooks/woocommerce/*` routes and `WOOCOMMERCE_*`/`sandbox.woocommerce.*`
 settings are no longer supported. The local [shop helpers](../infra/woocommerce/README.md#local-webhook-connection) now configure both
 native order topics against this receiver and permit only its Docker-host URL in the local guard.

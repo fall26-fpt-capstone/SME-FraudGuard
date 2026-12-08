@@ -75,11 +75,17 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     public HandoverStatus activate(UUID actor,UUID session,UUID workspace,Activate request) {
         ownAdmin(actor,session); handover.planWorkspace(actor,session,workspace,true);
         var initial=allocations.findById(workspace).orElseThrow(()->conflict("Platform Admin must allocate an initial plan"));
+        boolean startInitial=initial.getPlanType()==PlanType.SUBSCRIPTION && terms.findFirstByWorkspaceIdOrderByExpiresAtDesc(workspace).isEmpty();
+        if (startInitial && initial.getAmount()==null)
+            throw conflict("Platform Admin must refresh the initial plan to snapshot its price before activation");
         var state=handover.activate(actor,session,workspace,request);
-        if (initial.getPlanType()==PlanType.SUBSCRIPTION && terms.findFirstByWorkspaceIdOrderByExpiresAtDesc(workspace).isEmpty()) {
+        if (startInitial) {
             var start=state.activatedAt();
             terms.saveAndFlush(new SubscriptionTerm(workspace,initial.getOfferId(),initial.getOfferName(),"INITIAL",workspace,start,end(start,initial.getPeriod())));
             event(workspace,actor,"INITIAL_SUBSCRIPTION_STARTED",workspace,Map.of("startsAt",start,"expiresAt",end(start,initial.getPeriod())));
+            event(workspace,actor,"REVENUE_RECOGNIZED",workspace,Map.of(
+                    "source","PLATFORM_ALLOCATION","offerId",initial.getOfferId(),"offerVersion",initial.getOfferVersion(),
+                    "period",initial.getPeriod(),"amount",initial.getAmount(),"currency",initial.getCurrency(),"taxTreatment",initial.getTaxTreatment()));
         }
         return state;
     }
@@ -185,6 +191,10 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             p.confirm(verified.transactionNo(),verified.responseCode(),verified.transactionStatus(),verified.paidAt(),start,expiry);
         } else p.unsuccessful(verified.pending()?"PENDING":verified.responseCode().equals("24")?"CANCELLED":"FAILED",verified.responseCode(),verified.transactionStatus());
         purchases.saveAndFlush(p); event(p.getWorkspaceId(),actor,verified.successful()?"PAID_ENTITLEMENT_APPLIED":"PAYMENT_STATUS_RECORDED",p.getId(),paymentDetails(p));
+        if (verified.successful())
+            event(p.getWorkspaceId(),actor,"REVENUE_RECOGNIZED",p.getId(),Map.of(
+                    "source","VNPAY","offerId",p.getOfferId(),"offerVersion",p.getOfferVersion(),
+                    "period",p.getPeriod(),"amount",p.getAmount(),"currency",p.getCurrency(),"taxTreatment",p.getTaxTreatment()));
         return ipn("00");
     }
     private boolean matches(PlanPurchase p,VerifiedPayment v) {
