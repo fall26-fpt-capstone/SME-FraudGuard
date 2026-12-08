@@ -180,11 +180,13 @@
   background: var(--security-tab-active-bg);
   color: var(--security-tab-active-text);
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--security-tab-active-border);
 }
 
 .secondaryNavButtonActive:hover {
   background: var(--security-tab-active-bg);
   color: var(--security-tab-active-text);
+  box-shadow: inset 3px 0 0 var(--security-tab-active-border);
 }
 
 .secondaryNavButtonActive .navItemIcon {
@@ -7317,10 +7319,69 @@ select.onboardingFormInput {
   gap: 10px;
   margin: 12px 18px 0;
   padding: 10px 14px;
-  border-radius: 4px;
+  border-radius: var(--control-radius, 10px);
   border: 1px solid var(--critical-border);
   background: var(--critical-bg);
   color: var(--critical-text);
   font-size: 13px;
   font-weight: 500;
+}
+
+/* Shared auth/modal form controls used by AuthenticatedWorkspace and WorkspaceSubdomainCheckModal */
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.authField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.authLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--security-text);
+}
+
+.authInput {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--security-border-strong);
+  border-radius: var(--control-radius, 10px);
+  background: var(--security-control);
+  color: var(--security-text);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.authInputInvalid {
+  border-color: var(--critical-border);
+}
+
+.authErrorBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--control-radius, 10px);
+  border: 1px solid var(--critical-border);
+  background: var(--critical-bg);
+  color: var(--critical-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.authFormActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
 }

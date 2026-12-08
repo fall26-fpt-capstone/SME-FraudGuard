@@ -13,6 +13,7 @@ import subStyles from "./SmeSubscriptionView.module.css";
 
 export interface WorkspaceReportingOverviewViewProps {
   readonly accountId: string;
+  readonly viewerRole?: "SME_ADMIN" | "OPERATOR";
   readonly onNavigateToReports?: () => void;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
@@ -86,6 +87,7 @@ function orderedEntries(
 
 export function WorkspaceReportingOverviewView({
   accountId,
+  viewerRole = "SME_ADMIN",
   onNavigateToReports,
   onSessionExpired,
   onUnauthenticated,
@@ -179,7 +181,13 @@ export function WorkspaceReportingOverviewView({
       <div className={subStyles.headerRow}>
         <div>
           <h1 className={subStyles.title}>
-            {vi ? "Tổng quan doanh nghiệp" : "Enterprise overview"}
+            {viewerRole === "OPERATOR"
+              ? vi
+                ? "Giám sát rủi ro"
+                : "Risk monitoring"
+              : vi
+                ? "Tổng quan doanh nghiệp"
+                : "Enterprise overview"}
           </h1>
           <p className={subStyles.subtitle}>
             {vi
@@ -223,10 +231,8 @@ export function WorkspaceReportingOverviewView({
       ) : null}
 
       {loading && !overview ? (
-        <div className={draftStyles.sectionCard}>
-          <div className={draftStyles.mutedText}>
-            {vi ? "Đang tải số liệu tổng quan..." : "Loading overview metrics..."}
-          </div>
+        <div className={draftStyles.stateBox}>
+          {vi ? "Đang tải số liệu tổng quan..." : "Loading overview metrics..."}
         </div>
       ) : null}
 
@@ -241,42 +247,44 @@ export function WorkspaceReportingOverviewView({
           ) : null}
 
           <div className={subStyles.grid}>
-            <div className={draftStyles.sectionCard}>
-              <div className={draftStyles.mutedText}>
+            <div className={subStyles.statCard}>
+              <span className={subStyles.statLabel}>
                 {vi ? "Tổng giao dịch đã tiếp nhận" : "Total accepted transactions"}
-              </div>
-              <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: 6 }}>
+              </span>
+              <span className={subStyles.statValue}>
                 {overview.transactions.toLocaleString(vi ? "vi-VN" : "en-US")}
-              </div>
+              </span>
             </div>
 
-            <div className={draftStyles.sectionCard}>
-              <div className={draftStyles.mutedText}>
+            <div className={subStyles.statCard}>
+              <span className={subStyles.statLabel}>
                 {vi ? "Loại gói hiện tại" : "Current plan type"}
-              </div>
-              <div style={{ fontSize: "1.2rem", fontWeight: 700, marginTop: 8 }}>
+              </span>
+              <span className={subStyles.statValue}>
                 {getPlanLabel(overview.planType, vi)}
-              </div>
+              </span>
             </div>
 
-            <div className={draftStyles.sectionCard}>
-              <div className={draftStyles.mutedText}>
-                {vi ? "Cập nhật tính đến (asOf)" : "Snapshot as of (asOf)"}
-              </div>
-              <div style={{ fontSize: "1rem", fontWeight: 600, marginTop: 8 }}>
+            <div className={subStyles.statCard}>
+              <span className={subStyles.statLabel}>
+                {vi ? "Cập nhật tính đến" : "Snapshot as of"}
+              </span>
+              <span className={subStyles.statValue}>
                 {formatDateTime(overview.asOf, vi)}
-              </div>
-              <div className={draftStyles.mutedText} style={{ marginTop: 4 }}>
+              </span>
+              <span className={draftStyles.fieldHint}>
                 {vi ? "Phạm vi: Lũy kế toàn thời gian" : "Scope: All-time cumulative"}
-              </div>
+              </span>
             </div>
           </div>
 
           <div className={subStyles.grid}>
             <section className={draftStyles.sectionCard}>
-              <h2 className={draftStyles.sectionTitle}>
-                {vi ? "Số liệu phát hiện & cảnh báo" : "Detection & alerts"}
-              </h2>
+              <div className={draftStyles.sectionHeader}>
+                <h2 className={draftStyles.sectionTitle}>
+                  {vi ? "Số liệu phát hiện & cảnh báo" : "Detection & alerts"}
+                </h2>
+              </div>
               <div className={draftStyles.tableWrap}>
                 <table className={draftStyles.table}>
                   <thead>
@@ -300,9 +308,11 @@ export function WorkspaceReportingOverviewView({
             </section>
 
             <section className={draftStyles.sectionCard}>
-              <h2 className={draftStyles.sectionTitle}>
-                {vi ? "Số liệu hồ sơ điều tra" : "Investigation cases"}
-              </h2>
+              <div className={draftStyles.sectionHeader}>
+                <h2 className={draftStyles.sectionTitle}>
+                  {vi ? "Số liệu hồ sơ điều tra" : "Investigation cases"}
+                </h2>
+              </div>
               <div className={draftStyles.tableWrap}>
                 <table className={draftStyles.table}>
                   <thead>

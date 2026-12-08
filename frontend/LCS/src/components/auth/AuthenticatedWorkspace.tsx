@@ -827,32 +827,21 @@ export function AuthenticatedWorkspaceContent({
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
     .find(item => getDashboardPath(role, item.id) === pathname);
-  const activeNavItem = requestedItem?.id ?? (role ? getRoleHomeView(role) : "platform-health");
-
-  useEffect(() => {
-    if (role && !requestedItem && pathname !== "/fraud") {
-      router.replace(getDashboardPath(role, getRoleHomeView(role)));
-    }
-  }, [role, requestedItem, pathname, router]);
+  const isRouteUnavailable = Boolean(role && !requestedItem && pathname !== "/fraud");
+  const activeNavItem = isRouteUnavailable
+    ? ""
+    : (requestedItem?.id ?? (role ? getRoleHomeView(role) : "platform-health"));
 
   const activeSectionLabel = useMemo(() => {
+    if (isRouteUnavailable) {
+      return language === "vi" ? "Không tìm thấy trang" : "Page unavailable";
+    }
     for (const section of navSections) {
       const match = section.items.find((item) => item.id === activeNavItem);
       if (match) return match.label;
     }
     return t.brandName;
-  }, [activeNavItem, navSections, t.brandName]);
-
-  const formattedExpiry = useMemo(() => {
-    if (!session?.expiresAt) {
-      return t.auth.workspace.expiresUnknown;
-    }
-    const parsed = new Date(session.expiresAt);
-    if (Number.isNaN(parsed.getTime())) {
-      return t.auth.workspace.expiresUnknown;
-    }
-    return parsed.toLocaleString(language === "vi" ? "vi-VN" : "en-US");
-  }, [language, session?.expiresAt, t.auth.workspace.expiresUnknown]);
+  }, [activeNavItem, isRouteUnavailable, language, navSections, t.brandName]);
 
   const renderStandaloneTopBar = () => (
     <header className={styles.productHeader}>
@@ -1032,20 +1021,6 @@ export function AuthenticatedWorkspaceContent({
     );
   }
 
-  const isPlatform = isPlatformBackendRole(session.account.role);
-  const unavailableTitle = (
-    isPlatform
-      ? t.auth.workspace.platformSectionUnavailableTitle
-      : t.auth.workspace.enterpriseSectionUnavailableTitle
-  ).replace("{section}", activeSectionLabel);
-
-  const unavailableDesc = isPlatform
-    ? t.auth.workspace.platformSectionUnavailableDesc
-    : t.auth.workspace.enterpriseSectionUnavailableDesc.replace(
-        "{workspace}",
-        session.account.workspaceKey ?? "",
-      );
-
   const handleNavigate = (nextView: string) => {
     const candidate = nextView as SecondaryView;
     if (canAccessView(session.displayRole, candidate)) {
@@ -1176,6 +1151,7 @@ export function AuthenticatedWorkspaceContent({
             activeNavItem === "risk-overview" ? (
             <WorkspaceReportingOverviewView
               accountId={session.account.accountId}
+              viewerRole={session.account.role}
               onNavigateToReports={() => {
                 if (role) {
                   router.push(getDashboardPath(role, "reports"));
@@ -1269,140 +1245,51 @@ export function AuthenticatedWorkspaceContent({
               />
             </div>
           ) : (
-          <div className={styles.authWorkspaceStack}>
-            <div className={styles.pageHeading}>
-              <div>
-                <h1>{activeSectionLabel}</h1>
-                <p>{t.auth.workspace.sessionPanelDesc}</p>
+            <div className={styles.authWorkspaceStack} data-testid="route-unavailable-view">
+              <div className={styles.pageHeading}>
+                <div>
+                  <h1>
+                    {language === "vi"
+                      ? "Trang không khả dụng hoặc không có quyền truy cập"
+                      : "Page unavailable or access denied"}
+                  </h1>
+                  <p>
+                    {language === "vi"
+                      ? `Đường dẫn "${pathname}" không tồn tại hoặc không nằm trong phạm vi chức năng của vai trò ${session.displayRole}.`
+                      : `The path "${pathname}" does not exist or is outside the permitted views for ${session.displayRole}.`}
+                  </p>
+                </div>
               </div>
+
+              <Panel
+                title={
+                  language === "vi"
+                    ? "Không thể mở mục đã yêu cầu"
+                    : "Unable to open requested section"
+                }
+              >
+                <p className={styles.authStatusCopy}>
+                  {language === "vi"
+                    ? "Vui lòng chọn một chức năng hợp lệ từ thanh điều hướng bên trái hoặc quay về trang chính theo vai trò của bạn."
+                    : "Select an available section from the navigation menu or return to your role home view."}
+                </p>
+                <div className={styles.authActionRow}>
+                  <button
+                    type="button"
+                    className={styles.btnPrimary}
+                    onClick={() => {
+                      if (role) {
+                        router.push(getDashboardPath(role, getRoleHomeView(role)));
+                      }
+                    }}
+                  >
+                    <span>
+                      {language === "vi" ? "Quay về trang chính" : "Back to home"}
+                    </span>
+                  </button>
+                </div>
+              </Panel>
             </div>
-
-            <Panel
-              title={t.auth.workspace.sessionPanelTitle}
-              description={t.auth.workspace.expiresUnknown}
-            >
-              <div className={styles.authSessionGrid}>
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.loginNameLabel}
-                  </span>
-                  <span className={styles.authSessionValue}>
-                    {session.account.loginName}
-                  </span>
-                </div>
-
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.roleLabel}
-                  </span>
-                  <span className={styles.authSessionValue}>
-                    {session.displayRole} ({session.account.role})
-                  </span>
-                </div>
-
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.scopeLabel}
-                  </span>
-                  <span className={styles.authSessionValue}>
-                    {isPlatform
-                      ? t.auth.workspace.scopePlatform
-                      : t.auth.workspace.scopeEnterprise}
-                  </span>
-                </div>
-
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.workspaceKeyLabel}
-                  </span>
-                  <span
-                    className={`${styles.authSessionValue} ${
-                      session.account.workspaceKey ? styles.authSessionMono : ""
-                    }`}
-                  >
-                    {session.account.workspaceKey ?? t.auth.workspace.notApplicable}
-                  </span>
-                </div>
-
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.accountIdLabel}
-                  </span>
-                  <span
-                    className={`${styles.authSessionValue} ${styles.authSessionMono}`}
-                  >
-                    {session.account.accountId}
-                  </span>
-                </div>
-
-                <div className={styles.authSessionItem}>
-                  <span className={styles.authSessionLabel}>
-                    {t.auth.workspace.expiresAtLabel}
-                  </span>
-                  <span className={styles.authSessionValue}>{formattedExpiry}</span>
-                </div>
-              </div>
-
-              <div className={styles.authActionRow}>
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => setProfileModalOpen(true)}
-                >
-                  <Pencil size={15} aria-hidden="true" />
-                  <span>{t.userMenu.editDisplayName}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={() => setPasswordModalOpen(true)}
-                >
-                  <KeyRound size={15} aria-hidden="true" />
-                  <span>{t.userMenu.changePassword}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={() => void verifySession(true)}
-                  disabled={isRefreshingSession}
-                  aria-busy={isRefreshingSession}
-                >
-                  <RefreshCw size={15} aria-hidden="true" />
-                  <span>
-                    {isRefreshingSession
-                      ? t.userMenu.verifyingSession
-                      : t.userMenu.verifySession}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.btnSecondary}
-                  onClick={handleLogout}
-                  disabled={isLoggingOut}
-                  aria-busy={isLoggingOut}
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                  <span>
-                    {isLoggingOut ? t.userMenu.loggingOut : t.userMenu.logout}
-                  </span>
-                </button>
-              </div>
-            </Panel>
-
-            <Panel
-              title={unavailableTitle}
-              action={
-                <span className={styles.categoryBadge}>
-                  {t.auth.workspace.modulePendingBadge}
-                </span>
-              }
-            >
-              <p className={styles.authStatusCopy}>{unavailableDesc}</p>
-            </Panel>
-          </div>
           )}
         </main>
       </div>

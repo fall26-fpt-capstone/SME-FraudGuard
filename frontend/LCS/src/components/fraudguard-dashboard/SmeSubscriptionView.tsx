@@ -635,27 +635,27 @@ export function SmeSubscriptionView({
 
   return (
     <div className={subStyles.container} data-testid="sme-subscription-view">
-      <div className={draftStyles.headerRow}>
-        <div className={draftStyles.headingBlock}>
-          <div className={draftStyles.titleRow}>
-            <h1 className={draftStyles.title}>
-              {vi ? "Gói dịch vụ & gia hạn" : "Subscription plans & renewal"}
-            </h1>
-          </div>
-          <p className={draftStyles.subtitle}>
+      <div className={subStyles.headerRow}>
+        <div>
+          <h1 className={subStyles.title}>
+            {vi ? "Gói dịch vụ & gia hạn" : "Subscription plans & renewal"}
+          </h1>
+          <p className={subStyles.subtitle}>
             {vi
               ? "Xem gói hiệu lực hiện tại, tạo đơn mua hoặc gia hạn gói Subscription và theo dõi lịch sử thanh toán."
               : "View current entitlements, create Subscription purchase or renewal orders, and inspect payment history."}
           </p>
         </div>
-        <button
-          type="button"
-          className={draftStyles.secondaryButton}
-          onClick={() => setReloadNonce((prev) => prev + 1)}
-        >
-          <RefreshCw size={15} aria-hidden="true" />
-          {vi ? "Làm mới" : "Refresh"}
-        </button>
+        <div className={subStyles.formActions}>
+          <button
+            type="button"
+            className={draftStyles.secondaryButton}
+            onClick={() => setReloadNonce((prev) => prev + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {vi ? "Làm mới" : "Refresh"}
+          </button>
+        </div>
       </div>
 
       {returnNotice ? (
@@ -688,82 +688,84 @@ export function SmeSubscriptionView({
           ) : null}
         </div>
 
-        {currentLoading && !current ? (
-          <div className={draftStyles.mutedText}>
-            {vi ? "Đang tải trạng thái gói hiện tại..." : "Loading current subscription..."}
-          </div>
-        ) : null}
-
-        {currentError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{currentError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setReloadNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
-          </div>
-        ) : null}
-
-        {current ? (
-          <>
-            <div className={subStyles.summaryGrid}>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>
-                  {vi ? "Loại gói hiệu lực" : "Effective plan"}
-                </span>
-                <span className={subStyles.statValue}>
-                  {current.planType}
-                  {current.initialAllocation ? ` (${current.initialAllocation.offerName})` : ""}
-                </span>
-              </div>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>
-                  {vi ? "Thời hạn hiệu lực" : "Validity window"}
-                </span>
-                <span className={subStyles.statValue}>
-                  {current.validFrom
-                    ? `${formatDateTime(current.validFrom, vi)} - ${
-                        current.validUntil
-                          ? formatDateTime(current.validUntil, vi)
-                          : vi
-                            ? "Không giới hạn"
-                            : "No expiry"
-                      }`
-                    : vi
-                      ? "Chưa bắt đầu"
-                      : "Not started"}
-                </span>
-              </div>
-              <div className={subStyles.statCard}>
-                <span className={subStyles.statLabel}>
-                  {vi ? "Quyền AI / Tạo case" : "AI / Case permissions"}
-                </span>
-                <span className={subStyles.statValue}>
-                  {vi
-                    ? `AI: ${current.canUseAi ? "Bật" : "Chưa bật"} | Case: ${current.canCreateCases ? "Bật" : "Chưa bật"}`
-                    : `AI: ${current.canUseAi ? "Enabled" : "Disabled"} | Cases: ${current.canCreateCases ? "Enabled" : "Disabled"}`}
-                </span>
-              </div>
+        <div className={draftStyles.sectionBody}>
+          {currentLoading && !current ? (
+            <div className={draftStyles.mutedText}>
+              {vi ? "Đang tải trạng thái gói hiện tại..." : "Loading current subscription..."}
             </div>
+          ) : null}
 
-            {!current.gatewayAvailable ? (
-              <div className={draftStyles.bannerWarning} role="status">
-                {vi
-                  ? "Cổng thanh toán VNPay hiện chưa được cấu hình trên máy chủ. Bạn chưa thể tạo đơn thanh toán trực tuyến lúc này."
-                  : "VNPay payment gateway is not configured on the server. Online checkout is currently unavailable."}
+          {currentError ? (
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{currentError}</span>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                onClick={() => setReloadNonce((prev) => prev + 1)}
+              >
+                {vi ? "Thử lại" : "Retry"}
+              </button>
+            </div>
+          ) : null}
+
+          {current ? (
+            <>
+              <div className={subStyles.summaryGrid}>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Loại gói hiệu lực" : "Effective plan"}
+                  </span>
+                  <span className={subStyles.statValue}>
+                    {current.planType}
+                    {current.initialAllocation ? ` (${current.initialAllocation.offerName})` : ""}
+                  </span>
+                </div>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Thời hạn hiệu lực" : "Validity window"}
+                  </span>
+                  <span className={subStyles.statValue}>
+                    {current.validFrom
+                      ? `${formatDateTime(current.validFrom, vi)} - ${
+                          current.validUntil
+                            ? formatDateTime(current.validUntil, vi)
+                            : vi
+                              ? "Không giới hạn"
+                              : "No expiry"
+                        }`
+                      : vi
+                        ? "Chưa bắt đầu"
+                        : "Not started"}
+                  </span>
+                </div>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Quyền AI / Tạo case" : "AI / Case permissions"}
+                  </span>
+                  <span className={subStyles.statValue}>
+                    {vi
+                      ? `AI: ${current.canUseAi ? "Bật" : "Chưa bật"} | Case: ${current.canCreateCases ? "Bật" : "Chưa bật"}`
+                      : `AI: ${current.canUseAi ? "Enabled" : "Disabled"} | Cases: ${current.canCreateCases ? "Enabled" : "Disabled"}`}
+                  </span>
+                </div>
               </div>
-            ) : !current.canPurchase ? (
-              <div className={draftStyles.bannerWarning} role="status">
-                {vi
-                  ? "Doanh nghiệp cần hoàn tất kích hoạt trước khi mua mới hoặc gia hạn gói Subscription."
-                  : "Enterprise activation is required before purchasing or renewing a Subscription plan."}
-              </div>
-            ) : null}
-          </>
-        ) : null}
+
+              {!current.gatewayAvailable ? (
+                <div className={draftStyles.bannerWarning} role="status">
+                  {vi
+                    ? "Cổng thanh toán VNPay hiện chưa được cấu hình trên máy chủ. Bạn chưa thể tạo đơn thanh toán trực tuyến lúc này."
+                    : "VNPay payment gateway is not configured on the server. Online checkout is currently unavailable."}
+                </div>
+              ) : !current.canPurchase ? (
+                <div className={draftStyles.bannerWarning} role="status">
+                  {vi
+                    ? "Doanh nghiệp cần hoàn tất kích hoạt trước khi mua mới hoặc gia hạn gói Subscription."
+                    : "Enterprise activation is required before purchasing or renewing a Subscription plan."}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </section>
 
       <section className={draftStyles.sectionCard}>
@@ -773,30 +775,31 @@ export function SmeSubscriptionView({
           </h2>
         </div>
 
-        {offersLoading && offers.length === 0 ? (
-          <div className={draftStyles.mutedText}>
-            {vi ? "Đang tải danh sách gói dịch vụ..." : "Loading subscription offers..."}
-          </div>
-        ) : null}
+        <div className={draftStyles.sectionBody}>
+          {offersLoading && offers.length === 0 ? (
+            <div className={draftStyles.mutedText}>
+              {vi ? "Đang tải danh sách gói dịch vụ..." : "Loading subscription offers..."}
+            </div>
+          ) : null}
 
-        {offersError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{offersError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setReloadNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
-          </div>
-        ) : null}
+          {offersError ? (
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{offersError}</span>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                onClick={() => setReloadNonce((prev) => prev + 1)}
+              >
+                {vi ? "Thử lại" : "Retry"}
+              </button>
+            </div>
+          ) : null}
 
-        {!offersLoading && !offersError && offers.length === 0 ? (
-          <div className={draftStyles.bannerInfo}>
-            {vi ? "Hiện chưa có gói dịch vụ nào đang mở bán." : "No active subscription offers available."}
-          </div>
-        ) : null}
+          {!offersLoading && !offersError && offers.length === 0 ? (
+            <div className={draftStyles.bannerInfo}>
+              {vi ? "Hiện chưa có gói dịch vụ nào đang mở bán." : "No active subscription offers available."}
+            </div>
+          ) : null}
 
         {offers.length > 0 ? (
           <>
@@ -996,6 +999,7 @@ export function SmeSubscriptionView({
             </div>
           </div>
         ) : null}
+        </div>
       </section>
 
       <section className={draftStyles.sectionCard}>
@@ -1005,39 +1009,43 @@ export function SmeSubscriptionView({
           </h2>
         </div>
 
-        {reconcileMessage ? (
-          <div className={draftStyles.bannerSuccess} role="status">
-            {reconcileMessage}
-          </div>
-        ) : null}
+        {(reconcileMessage || reconcileError || purchasesError) ? (
+          <div className={draftStyles.sectionBody}>
+            {reconcileMessage ? (
+              <div className={draftStyles.bannerSuccess} role="status">
+                {reconcileMessage}
+              </div>
+            ) : null}
 
-        {reconcileError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            {reconcileError}
+            {reconcileError ? (
+              <div className={draftStyles.bannerError} role="alert">
+                {reconcileError}
+              </div>
+            ) : null}
+
+            {purchasesError ? (
+              <div className={draftStyles.bannerError} role="alert">
+                <span>{purchasesError}</span>
+                <button
+                  type="button"
+                  className={draftStyles.secondaryButton}
+                  onClick={() => setReloadNonce((prev) => prev + 1)}
+                >
+                  {vi ? "Thử lại" : "Retry"}
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
 
         {purchasesLoading && !purchasesData ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Đang tải lịch sử mua gói..." : "Loading purchase history..."}
           </div>
         ) : null}
 
-        {purchasesError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{purchasesError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setReloadNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
-          </div>
-        ) : null}
-
         {purchasesData && purchasesData.items.length === 0 ? (
-          <div className={draftStyles.bannerInfo}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Chưa có giao dịch mua hoặc gia hạn gói nào." : "No purchase history yet."}
           </div>
         ) : null}

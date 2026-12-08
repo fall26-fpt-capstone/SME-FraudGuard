@@ -1205,10 +1205,9 @@ test('AuthenticatedWorkspace opens real workspace list for Platform Admin on onb
       staffTree,
       (n) => n.type === 'button' && n.props?.['aria-label'] === 'Thiết lập Doanh nghiệp'
     )[0];
-    assert.ok(staffOnboardingBtn);
-    staffOnboardingBtn.props.onClick();
+    assert.equal(staffOnboardingBtn, undefined, 'Placeholder onboarding menu must be removed for Implementation Staff');
     staffTree = staffHarness.render(() => StaffWorkspace({ initialState: staffState, pathname: '/fraud/onboarding' }));
-    assert.match(renderNodeHtml(staffTree), /chưa nối API/);
+    assert.match(renderNodeHtml(staffTree), /Trang không khả dụng hoặc không có quyền truy cập/);
   } finally {
     staffHarness.unmount();
   }

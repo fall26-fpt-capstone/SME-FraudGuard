@@ -1598,9 +1598,9 @@ test('Split login forms send independent payloads and portal-aware logout/expiry
       },
     },
     async (tree, find) => {
-      const verifyBtn = find(tree, (n) => n.type === 'button' && JSON.stringify(n.props.children).includes('Verify active session'))[0];
-      assert.ok(verifyBtn);
-      verifyBtn.props.onClick();
+      const headerWithRefresh = find(tree, (n) => typeof n.props?.onRefreshSession === 'function')[0];
+      assert.ok(headerWithRefresh);
+      headerWithRefresh.props.onRefreshSession();
     }
   );
   assert.deepEqual(staffExpired, ['/platform/login?reason=session_expired']);

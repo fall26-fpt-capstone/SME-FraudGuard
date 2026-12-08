@@ -1150,20 +1150,18 @@ export function WorkspaceCasesView({
 
   return (
     <div className={subStyles.container} data-testid="workspace-cases-view">
-      <div className={draftStyles.headerRow}>
-        <div className={draftStyles.headingBlock}>
-          <div className={draftStyles.titleRow}>
-            <h1 className={draftStyles.title}>
-              {viewerRole === "INVESTIGATOR"
-                ? vi
-                  ? "Hồ sơ của tôi"
-                  : "My cases"
-                : vi
-                  ? "Hồ sơ điều tra"
-                  : "Investigation cases"}
-            </h1>
-          </div>
-          <p className={draftStyles.subtitle}>
+      <div className={subStyles.headerRow}>
+        <div>
+          <h1 className={subStyles.title}>
+            {viewerRole === "INVESTIGATOR"
+              ? vi
+                ? "Hồ sơ của tôi"
+                : "My cases"
+              : vi
+                ? "Hồ sơ điều tra"
+                : "Investigation cases"}
+          </h1>
+          <p className={subStyles.subtitle}>
             {viewerRole === "INVESTIGATOR"
               ? vi
                 ? "Danh sách hồ sơ điều tra được phân công cho bạn."
@@ -1173,39 +1171,54 @@ export function WorkspaceCasesView({
                 : "Track AI-alert investigation cases, assignments, reports, and review closures."}
           </p>
         </div>
-        <button
-          type="button"
-          className={draftStyles.secondaryButton}
-          onClick={() => setListNonce((prev) => prev + 1)}
-        >
-          <RefreshCw size={15} aria-hidden="true" />
-          {vi ? "Làm mới" : "Refresh"}
-        </button>
+        <div className={subStyles.formActions}>
+          <button
+            type="button"
+            className={draftStyles.secondaryButton}
+            onClick={() => setListNonce((prev) => prev + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {vi ? "Làm mới" : "Refresh"}
+          </button>
+        </div>
       </div>
 
       <section className={draftStyles.sectionCard}>
         {listLoading && !casesData ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Đang tải danh sách hồ sơ..." : "Loading cases..."}
           </div>
         ) : null}
 
         {listError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{listError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setListNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
+          <div className={draftStyles.sectionBody}>
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{listError}</span>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                onClick={() => setListNonce((prev) => prev + 1)}
+              >
+                {vi ? "Thử lại" : "Retry"}
+              </button>
+            </div>
           </div>
         ) : null}
 
         {casesData && casesData.items.length === 0 ? (
-          <div className={draftStyles.bannerInfo}>
-            {vi ? "Chưa có hồ sơ điều tra nào." : "No investigation cases found."}
+          <div className={draftStyles.stateBox}>
+            <strong>
+              {vi ? "Chưa có hồ sơ điều tra nào." : "No investigation cases found."}
+            </strong>
+            <span className={draftStyles.fieldHint}>
+              {viewerRole === "INVESTIGATOR"
+                ? vi
+                  ? "Khi Operator phân công hồ sơ cho bạn, danh sách sẽ hiển thị tại đây."
+                  : "Cases assigned to you by an Operator will appear here."
+                : vi
+                  ? "Hồ sơ điều tra sẽ xuất hiện sau khi Operator mở hồ sơ từ cảnh báo AI."
+                  : "Investigation cases appear here once an Operator opens a case from AI alerts."}
+            </span>
           </div>
         ) : null}
 

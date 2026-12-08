@@ -502,27 +502,27 @@ export function OperatorDataImportView({
 
   return (
     <div className={subStyles.container} data-testid="operator-data-import-view">
-      <div className={draftStyles.headerRow}>
-        <div className={draftStyles.headingBlock}>
-          <div className={draftStyles.titleRow}>
-            <h1 className={draftStyles.title}>
-              {vi ? "Nhập dữ liệu giao dịch" : "Transaction data import"}
-            </h1>
-          </div>
-          <p className={draftStyles.subtitle}>
+      <div className={subStyles.headerRow}>
+        <div>
+          <h1 className={subStyles.title}>
+            {vi ? "Nhập dữ liệu giao dịch" : "Transaction data import"}
+          </h1>
+          <p className={subStyles.subtitle}>
             {vi
               ? "Tải lên tệp CSV hoặc Excel theo cấu hình đã được chấp nhận và theo dõi kết quả từng dòng từ máy chủ."
               : "Upload CSV or Excel batches matching your accepted workspace configuration and review row-level outcomes."}
           </p>
         </div>
-        <button
-          type="button"
-          className={draftStyles.secondaryButton}
-          onClick={() => setHistoryNonce((prev) => prev + 1)}
-        >
-          <RefreshCw size={15} aria-hidden="true" />
-          {vi ? "Làm mới lịch sử" : "Refresh history"}
-        </button>
+        <div className={subStyles.formActions}>
+          <button
+            type="button"
+            className={draftStyles.secondaryButton}
+            onClick={() => setHistoryNonce((prev) => prev + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {vi ? "Làm mới lịch sử" : "Refresh history"}
+          </button>
+        </div>
       </div>
 
       <section className={draftStyles.sectionCard}>
@@ -572,7 +572,8 @@ export function OperatorDataImportView({
           </div>
         </div>
 
-        <div className={draftStyles.bannerInfo}>
+        <div className={draftStyles.sectionBody}>
+          <div className={draftStyles.bannerInfo}>
           {format === "CSV"
             ? vi
               ? "CSV tối đa 262.144 ký tự. Thời gian phát sinh phải theo chuẩn ISO có múi giờ/offset (ví dụ 2026-12-07T10:00:00Z). Các cột nghiệp vụ khác phải khớp ánh xạ CSV của bản cấu hình đang vận hành."
@@ -811,6 +812,7 @@ export function OperatorDataImportView({
             </button>
           </div>
         </form>
+        </div>
       </section>
 
       {latestResult ? (
@@ -823,7 +825,9 @@ export function OperatorDataImportView({
               {getBatchStatusLabel(latestResult.status, vi)}
             </span>
           </div>
-          {renderBatchSummaryCards(latestResult, vi)}
+          <div className={draftStyles.sectionBody}>
+            {renderBatchSummaryCards(latestResult, vi)}
+          </div>
         </section>
       ) : null}
 
@@ -835,26 +839,28 @@ export function OperatorDataImportView({
         </div>
 
         {historyLoading && historyItems.length === 0 ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Đang tải lịch sử nhập..." : "Loading import history..."}
           </div>
         ) : null}
 
         {historyError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{historyError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setHistoryNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
+          <div className={draftStyles.sectionBody}>
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{historyError}</span>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                onClick={() => setHistoryNonce((prev) => prev + 1)}
+              >
+                {vi ? "Thử lại" : "Retry"}
+              </button>
+            </div>
           </div>
         ) : null}
 
         {!historyLoading && !historyError && historyItems.length === 0 ? (
-          <div className={draftStyles.bannerInfo}>
+          <div className={draftStyles.stateBox}>
             {historyPage > 0
               ? vi
                 ? "Không còn lô nhập nào ở trang này."

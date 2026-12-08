@@ -259,15 +259,33 @@ test('SME transaction scope excludes foreign projects and fails closed without a
 const roleData = load('src/utils/permissions.ts');
 
 test('route access follows each role and rejects legacy or unknown roles', () => {
- assert.equal(roleData.canAccessView('Investigator', 'reports'), true);
- for (const view of ['risk-overview', 'projects', 'audit-trail', 'rule-sets', 'members']) assert.equal(roleData.canAccessView('Investigator', view), false);
- assert.equal(roleData.canAccessView('Platform Admin', 'rule-testing'), false);
- assert.equal(roleData.canAccessView('Implementation Staff', 'reports'), false);
+ const nav = load('src/routes/navigation.ts');
+ const roleHome = load('src/routes/role-home.ts');
+ const translations = load('src/config/translations.ts').translations;
+
+ assert.equal(roleData.canAccessView('Investigator', 'active-cases'), true);
+ for (const view of ['reports', 'risk-overview', 'projects', 'audit-trail', 'rule-sets', 'members']) assert.equal(roleData.canAccessView('Investigator', view), false);
+ for (const view of ['rule-testing', 'rule-sets', 'audit-trail']) assert.equal(roleData.canAccessView('Platform Admin', view), false);
+ for (const view of ['reports', 'rule-sets', 'onboarding', 'rule-templates', 'rule-testing', 'audit-trail']) assert.equal(roleData.canAccessView('Implementation Staff', view), false);
+ assert.equal(roleData.canAccessView('Implementation Staff', 'projects'), true);
+ assert.equal(roleHome.getRoleHomeView('Implementation Staff'), 'projects');
  assert.equal(roleData.canAccessView('SME Admin', 'members'), true);
+ assert.equal(roleData.canAccessView('SME Admin', 'audit-trail'), true);
  assert.equal(roleData.canAccessView('Operator', 'members'), false);
+ assert.equal(roleData.canAccessView('Operator', 'audit-trail'), false);
  assert.equal(roleData.canAccessView('Viewer', 'risk-overview'), false);
  assert.equal(roleData.canAccessView('unknown', 'reports'), false);
  assert.equal(roleData.getRolePermissions('SME Admin').canManageCases, false);
+
+ // Verify role-aligned labels for VI and EN across SME Admin and Operator
+ const smeVi = nav.getSectionsForRole('SME Admin', translations.vi).flatMap((s) => s.items);
+ const smeEn = nav.getSectionsForRole('SME Admin', translations.en).flatMap((s) => s.items);
+ const opVi = nav.getSectionsForRole('Operator', translations.vi).flatMap((s) => s.items);
+ const opEn = nav.getSectionsForRole('Operator', translations.en).flatMap((s) => s.items);
+ assert.equal(smeVi.find((i) => i.id === 'risk-overview')?.label, 'Tổng quan doanh nghiệp');
+ assert.equal(smeEn.find((i) => i.id === 'risk-overview')?.label, 'Enterprise overview');
+ assert.equal(opVi.find((i) => i.id === 'risk-overview')?.label, 'Giám sát rủi ro');
+ assert.equal(opEn.find((i) => i.id === 'risk-overview')?.label, 'Risk monitoring');
 });
 
 test('investigator scope uses assigned user IDs and never includes foreign or unassigned cases', () => {

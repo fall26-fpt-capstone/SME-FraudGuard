@@ -21,11 +21,11 @@ export interface LegacyCaseArchiveLike {
 
 export function canAccessView(role: UserRole, view: SecondaryView): boolean {
   const views: Partial<Record<UserRole, SecondaryView[]>> = {
-    'Platform Admin': ['onboarding', 'consultation-requests', 'platform-health', 'plan-offers', 'rule-sets', 'audit-trail'],
-    'Implementation Staff': ['onboarding', 'rule-sets', 'rule-templates', 'rule-testing', 'projects', 'audit-trail'],
+    'Platform Admin': ['onboarding', 'consultation-requests', 'platform-health', 'plan-offers'],
+    'Implementation Staff': ['projects'],
     'SME Admin': ['risk-overview', 'recent-alerts', 'active-cases', 'reports', 'members', 'projects', 'rule-sets', 'plan-offers', 'audit-trail'],
-    'Operator': ['risk-overview', 'recent-alerts', 'active-cases', 'data-import', 'transactions', 'reports', 'audit-trail'],
-    'Investigator': ['active-cases', 'my-cases', 'reports'],
+    'Operator': ['risk-overview', 'recent-alerts', 'active-cases', 'data-import', 'transactions', 'reports'],
+    'Investigator': ['active-cases', 'my-cases'],
   };
   return views[role]?.includes(view) ?? false;
 }

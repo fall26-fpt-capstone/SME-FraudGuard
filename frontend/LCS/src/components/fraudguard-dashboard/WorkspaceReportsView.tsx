@@ -428,151 +428,162 @@ export function WorkspaceReportsView({
       </div>
 
       <section className={draftStyles.sectionCard}>
-        <h2 className={draftStyles.sectionTitle}>
-          {vi ? "Tạo báo cáo mới" : "Generate new report"}
-        </h2>
-        <form onSubmit={handleOpenGenerateConfirm}>
-          <div className={draftStyles.editorGrid}>
-            <div className={draftStyles.formField}>
-              <label className={draftStyles.formLabel} htmlFor="report-start-date">
-                {vi ? "Từ ngày (tính từ 00:00)" : "Start date (from 00:00)"}
-              </label>
-              <input
-                id="report-start-date"
-                type="date"
-                className={draftStyles.input}
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setGenerateError("");
-                }}
-              />
-              {rangeFieldError?.field === "start" ? (
-                <div className={draftStyles.bannerError}>{rangeFieldError.message}</div>
-              ) : null}
+        <div className={draftStyles.sectionHeader}>
+          <h2 className={draftStyles.sectionTitle}>
+            {vi ? "Tạo báo cáo mới" : "Generate new report"}
+          </h2>
+        </div>
+        <div className={draftStyles.sectionBody}>
+          <form className={draftStyles.editorForm} onSubmit={handleOpenGenerateConfirm}>
+            <div className={draftStyles.editorGrid}>
+              <div className={draftStyles.formField}>
+                <label className={draftStyles.formLabel} htmlFor="report-start-date">
+                  {vi ? "Từ ngày (tính từ 00:00)" : "Start date (from 00:00)"}
+                </label>
+                <input
+                  id="report-start-date"
+                  type="date"
+                  className={draftStyles.input}
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setGenerateError("");
+                  }}
+                />
+                {rangeFieldError?.field === "start" ? (
+                  <div className={draftStyles.bannerError}>{rangeFieldError.message}</div>
+                ) : null}
+              </div>
+
+              <div className={draftStyles.formField}>
+                <label className={draftStyles.formLabel} htmlFor="report-end-date">
+                  {vi ? "Đến hết ngày (bao gồm cuối ngày)" : "End date (inclusive)"}
+                </label>
+                <input
+                  id="report-end-date"
+                  type="date"
+                  className={draftStyles.input}
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setGenerateError("");
+                  }}
+                />
+                {rangeFieldError?.field === "end" ? (
+                  <div className={draftStyles.bannerError}>{rangeFieldError.message}</div>
+                ) : null}
+              </div>
+
+              <div className={draftStyles.formField}>
+                <label className={draftStyles.formLabel} htmlFor="report-category">
+                  {vi ? "Loại báo cáo" : "Report category"}
+                </label>
+                <select
+                  id="report-category"
+                  className={draftStyles.select}
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value as WorkspaceReportCategory);
+                    setGenerateError("");
+                  }}
+                >
+                  <option value="ALL">{getCategoryLabel("ALL", vi)}</option>
+                  <option value="DETECTION">{getCategoryLabel("DETECTION", vi)}</option>
+                  <option value="INVESTIGATION">{getCategoryLabel("INVESTIGATION", vi)}</option>
+                </select>
+              </div>
             </div>
 
-            <div className={draftStyles.formField}>
-              <label className={draftStyles.formLabel} htmlFor="report-end-date">
-                {vi ? "Đến hết ngày (bao gồm cuối ngày)" : "End date (inclusive)"}
-              </label>
-              <input
-                id="report-end-date"
-                type="date"
-                className={draftStyles.input}
-                value={endDate}
-                onChange={(e) => {
-                  setEndDate(e.target.value);
-                  setGenerateError("");
-                }}
-              />
-              {rangeFieldError?.field === "end" ? (
-                <div className={draftStyles.bannerError}>{rangeFieldError.message}</div>
-              ) : null}
-            </div>
+            <p className={draftStyles.fieldHint}>
+              {vi
+                ? `Quy ước biên thời gian: tính trọn các ngày đã chọn theo múi giờ ${tzLabel} và quy đổi sang khoảng nửa mở [from, to) UTC (tối đa 366 ngày) để không bỏ sót dữ liệu cuối ngày.`
+                : `Boundary note: covers the full selected calendar days in ${tzLabel}, converted to UTC half-open [from, to) (max 366 days) so end-of-day records are included.`}
+            </p>
 
-            <div className={draftStyles.formField}>
-              <label className={draftStyles.formLabel} htmlFor="report-category">
-                {vi ? "Loại báo cáo" : "Report category"}
-              </label>
-              <select
-                id="report-category"
-                className={draftStyles.select}
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value as WorkspaceReportCategory);
-                  setGenerateError("");
-                }}
+            {generateError ? (
+              <div className={draftStyles.bannerError} role="alert">
+                {generateError}
+              </div>
+            ) : null}
+
+            <div className={subStyles.formActions}>
+              <button
+                type="submit"
+                className={draftStyles.primaryButton}
+                disabled={!parsedRange.ok || generating}
               >
-                <option value="ALL">{getCategoryLabel("ALL", vi)}</option>
-                <option value="DETECTION">{getCategoryLabel("DETECTION", vi)}</option>
-                <option value="INVESTIGATION">{getCategoryLabel("INVESTIGATION", vi)}</option>
-              </select>
+                <FileText size={15} aria-hidden="true" />{" "}
+                {generating
+                  ? vi
+                    ? "Đang tạo báo cáo..."
+                    : "Generating..."
+                  : vi
+                    ? "Tạo báo cáo"
+                    : "Generate report"}
+              </button>
             </div>
-          </div>
-
-          <div className={draftStyles.mutedText} style={{ marginTop: 8 }}>
-            {vi
-              ? `Quy ước biên thời gian: tính trọn các ngày đã chọn theo múi giờ ${tzLabel} và quy đổi sang khoảng nửa mở [from, to) UTC (tối đa 366 ngày) để không bỏ sót dữ liệu cuối ngày.`
-              : `Boundary note: covers the full selected calendar days in ${tzLabel}, converted to UTC half-open [from, to) (max 366 days) so end-of-day records are included.`}
-          </div>
-
-          {generateError ? (
-            <div className={draftStyles.bannerError} role="alert" style={{ marginTop: 12 }}>
-              {generateError}
-            </div>
-          ) : null}
-
-          <div className={subStyles.formActions} style={{ marginTop: 12 }}>
-            <button
-              type="submit"
-              className={draftStyles.primaryButton}
-              disabled={!parsedRange.ok || generating}
-            >
-              <FileText size={15} aria-hidden="true" />{" "}
-              {generating
-                ? vi
-                  ? "Đang tạo báo cáo..."
-                  : "Generating..."
-                : vi
-                  ? "Tạo báo cáo"
-                  : "Generate report"}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </section>
 
       <section className={draftStyles.sectionCard}>
-        <h2 className={draftStyles.sectionTitle}>
-          {vi ? "Mở lại báo cáo theo mã" : "Open report by ID"}
-        </h2>
-        <div className={draftStyles.editorGrid}>
-          <div className={draftStyles.formField}>
-            <label className={draftStyles.formLabel} htmlFor="report-lookup-id">
-              {vi ? "Mã báo cáo (UUID)" : "Report ID (UUID)"}
-            </label>
-            <input
-              id="report-lookup-id"
-              className={draftStyles.input}
-              value={lookupIdInput}
-              onChange={(e) => {
-                setLookupIdInput(e.target.value);
-                setLookupError("");
-              }}
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-            />
-            {lookupError ? (
-              <div className={draftStyles.bannerError}>{lookupError}</div>
-            ) : null}
-          </div>
-          <div className={subStyles.formActions}>
-            <button
-              id="report-lookup-submit"
-              type="button"
-              className={draftStyles.secondaryButton}
-              disabled={!lookupIdInput.trim()}
-              onClick={() => void fetchReportById(lookupIdInput)}
-            >
-              {loadingReport
-                ? vi
-                  ? "Đang tải..."
-                  : "Loading..."
-                : vi
-                  ? "Mở báo cáo"
-                  : "Open report"}
-            </button>
-          </div>
+        <div className={draftStyles.sectionHeader}>
+          <h2 className={draftStyles.sectionTitle}>
+            {vi ? "Mở lại báo cáo theo mã" : "Open report by ID"}
+          </h2>
+          <span className={draftStyles.countPill}>
+            {vi ? "Thao tác phụ" : "Secondary lookup"}
+          </span>
         </div>
-        {loadReportError ? (
-          <div className={draftStyles.bannerError} role="alert" style={{ marginTop: 12 }}>
-            {loadReportError}
+        <div className={draftStyles.sectionBody}>
+          <div className={draftStyles.editorGrid}>
+            <div className={draftStyles.formField}>
+              <label className={draftStyles.formLabel} htmlFor="report-lookup-id">
+                {vi ? "Mã báo cáo (UUID)" : "Report ID (UUID)"}
+              </label>
+              <input
+                id="report-lookup-id"
+                className={draftStyles.input}
+                value={lookupIdInput}
+                onChange={(e) => {
+                  setLookupIdInput(e.target.value);
+                  setLookupError("");
+                }}
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              />
+              {lookupError ? (
+                <div className={draftStyles.bannerError}>{lookupError}</div>
+              ) : null}
+            </div>
+            <div className={subStyles.formActions} style={{ alignSelf: "end" }}>
+              <button
+                id="report-lookup-submit"
+                type="button"
+                className={draftStyles.secondaryButton}
+                disabled={!lookupIdInput.trim()}
+                onClick={() => void fetchReportById(lookupIdInput)}
+              >
+                {loadingReport
+                  ? vi
+                    ? "Đang tải..."
+                    : "Loading..."
+                  : vi
+                    ? "Mở báo cáo"
+                    : "Open report"}
+              </button>
+            </div>
           </div>
-        ) : null}
+          {loadReportError ? (
+            <div className={draftStyles.bannerError} role="alert">
+              {loadReportError}
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {activeReport ? (
         <section className={draftStyles.sectionCard} data-testid="active-enterprise-report">
-          <div className={draftStyles.ruleHeader}>
+          <div className={draftStyles.sectionHeader}>
             <div>
               <h2 className={draftStyles.sectionTitle}>
                 {vi ? "Kết quả báo cáo đang mở" : "Active report"}
@@ -599,34 +610,36 @@ export function WorkspaceReportsView({
             </button>
           </div>
 
-          {filterDiffersFromActive ? (
-            <div className={draftStyles.bannerInfo} style={{ marginTop: 12 }}>
-              {vi
-                ? "Bộ lọc phía trên đang khác với thông số của báo cáo đang hiển thị. Bấm \"Tạo báo cáo\" nếu bạn muốn sinh báo cáo mới theo bộ lọc vừa chỉnh."
-                : "The filter inputs above differ from this displayed report. Click \"Generate report\" to create a new report for the updated range."}
-            </div>
-          ) : null}
+          <div className={draftStyles.sectionBody}>
+            {filterDiffersFromActive ? (
+              <div className={draftStyles.bannerInfo}>
+                {vi
+                  ? "Bộ lọc phía trên đang khác với thông số của báo cáo đang hiển thị. Bấm \"Tạo báo cáo\" nếu bạn muốn sinh báo cáo mới theo bộ lọc vừa chỉnh."
+                  : "The filter inputs above differ from this displayed report. Click \"Generate report\" to create a new report for the updated range."}
+              </div>
+            ) : null}
 
-          {exportError ? (
-            <div className={draftStyles.bannerError} role="alert" style={{ marginTop: 12 }}>
-              {exportError}
-            </div>
-          ) : null}
+            {exportError ? (
+              <div className={draftStyles.bannerError} role="alert">
+                {exportError}
+              </div>
+            ) : null}
 
-          <div className={draftStyles.mutedText} style={{ marginTop: 10 }}>
-            <div>
-              {vi ? "Khoảng thời gian báo cáo [from, to)" : "Report interval [from, to)"}:{" "}
-              <strong>
-                {formatDateTime(activeReport.from, vi)} - {formatDateTime(activeReport.to, vi)}
-              </strong>
-            </div>
-            <div>
-              {vi ? "Thời điểm tạo" : "Generated at"}:{" "}
-              {formatDateTime(activeReport.generatedAt, vi)}
+            <div className={draftStyles.mutedText}>
+              <div>
+                {vi ? "Khoảng thời gian báo cáo" : "Report interval"}:{" "}
+                <strong>
+                  {formatDateTime(activeReport.from, vi)} - {formatDateTime(activeReport.to, vi)}
+                </strong>
+              </div>
+              <div>
+                {vi ? "Thời điểm tạo" : "Generated at"}:{" "}
+                {formatDateTime(activeReport.generatedAt, vi)}
+              </div>
             </div>
           </div>
 
-          <div className={draftStyles.tableWrap} style={{ marginTop: 12 }}>
+          <div className={draftStyles.tableWrap}>
             <table className={draftStyles.table}>
               <thead>
                 <tr>
@@ -683,12 +696,12 @@ export function WorkspaceReportsView({
           </details>
         </section>
       ) : !loadingReport && !loadReportError ? (
-        <section className={draftStyles.sectionCard}>
-          <div className={draftStyles.mutedText}>
+        <section className={draftStyles.stateBox}>
+          <span>
             {vi
               ? "Chưa có báo cáo nào đang mở. Chọn khoảng thời gian và loại báo cáo ở trên rồi bấm \"Tạo báo cáo\", hoặc nhập mã báo cáo để mở lại."
               : "No report is currently open. Choose a date range and category above to generate one, or enter a report ID to open it."}
-          </div>
+          </span>
         </section>
       ) : null}
 

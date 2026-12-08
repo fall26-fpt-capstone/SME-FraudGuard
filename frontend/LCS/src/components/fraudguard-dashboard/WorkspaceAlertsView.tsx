@@ -604,14 +604,12 @@ export function WorkspaceAlertsView({
 
   return (
     <div className={subStyles.container} data-testid="workspace-alerts-view">
-      <div className={draftStyles.headerRow}>
-        <div className={draftStyles.headingBlock}>
-          <div className={draftStyles.titleRow}>
-            <h1 className={draftStyles.title}>
-              {vi ? "Cảnh báo phát hiện" : "Detection alerts"}
-            </h1>
-          </div>
-          <p className={draftStyles.subtitle}>
+      <div className={subStyles.headerRow}>
+        <div>
+          <h1 className={subStyles.title}>
+            {vi ? "Cảnh báo phát hiện" : "Detection alerts"}
+          </h1>
+          <p className={subStyles.subtitle}>
             {vi
               ? "Danh sách cảnh báo thật từ máy chủ. Cảnh báo quy tắc dùng theo dõi; Operator có thể tạo hồ sơ điều tra từ cảnh báo AI."
               : "Live alerts from backend detection. Rule alerts use follow-up flags; Operators may open investigation cases from AI alerts."}
@@ -647,92 +645,96 @@ export function WorkspaceAlertsView({
       </div>
 
       <section className={draftStyles.sectionCard}>
-        <div className={draftStyles.editorGrid}>
-          <div className={draftStyles.formField}>
-            <label className={draftStyles.formLabel} htmlFor="alerts-source-filter">
-              {vi ? "Lọc nguồn (trang hiện tại)" : "Source filter (current page)"}
-            </label>
-            <select
-              id="alerts-source-filter"
-              className={draftStyles.select}
-              value={sourceFilter}
-              onChange={(e) =>
-                setSourceFilter(e.target.value as "ALL" | "RULE" | "AI")
-              }
-            >
-              <option value="ALL">{vi ? "Tất cả nguồn" : "All sources"}</option>
-              <option value="RULE">{vi ? "Quy tắc (RULE)" : "Rule (RULE)"}</option>
-              <option value="AI">AI</option>
-            </select>
+        <div className={draftStyles.sectionBody} style={{ borderBottom: "1px solid var(--security-border)" }}>
+          <div className={draftStyles.editorGrid}>
+            <div className={draftStyles.formField}>
+              <label className={draftStyles.formLabel} htmlFor="alerts-source-filter">
+                {vi ? "Lọc nguồn (trang hiện tại)" : "Source filter (current page)"}
+              </label>
+              <select
+                id="alerts-source-filter"
+                className={draftStyles.select}
+                value={sourceFilter}
+                onChange={(e) =>
+                  setSourceFilter(e.target.value as "ALL" | "RULE" | "AI")
+                }
+              >
+                <option value="ALL">{vi ? "Tất cả nguồn" : "All sources"}</option>
+                <option value="RULE">{vi ? "Quy tắc (RULE)" : "Rule (RULE)"}</option>
+                <option value="AI">AI</option>
+              </select>
+            </div>
+
+            <div className={draftStyles.formField}>
+              <label className={draftStyles.formLabel} htmlFor="alerts-flagged-filter">
+                {vi ? "Lọc theo dõi (trang hiện tại)" : "Follow-up filter (current page)"}
+              </label>
+              <select
+                id="alerts-flagged-filter"
+                className={draftStyles.select}
+                value={flaggedFilter}
+                onChange={(e) =>
+                  setFlaggedFilter(
+                    e.target.value as "ALL" | "FLAGGED" | "UNFLAGGED",
+                  )
+                }
+              >
+                <option value="ALL">{vi ? "Tất cả" : "All"}</option>
+                <option value="FLAGGED">{vi ? "Đang theo dõi" : "Flagged"}</option>
+                <option value="UNFLAGGED">{vi ? "Chưa theo dõi" : "Not flagged"}</option>
+              </select>
+            </div>
+
+            <div className={draftStyles.formField}>
+              <label className={draftStyles.formLabel} htmlFor="alerts-sort-order">
+                {vi ? "Sắp xếp thời gian (trang hiện tại)" : "Time sort (current page)"}
+              </label>
+              <select
+                id="alerts-sort-order"
+                className={draftStyles.select}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value as "DESC" | "ASC")}
+              >
+                <option value="DESC">{vi ? "Mới nhất trước" : "Newest first"}</option>
+                <option value="ASC">{vi ? "Cũ nhất trước" : "Oldest first"}</option>
+              </select>
+            </div>
           </div>
 
-          <div className={draftStyles.formField}>
-            <label className={draftStyles.formLabel} htmlFor="alerts-flagged-filter">
-              {vi ? "Lọc theo dõi (trang hiện tại)" : "Follow-up filter (current page)"}
-            </label>
-            <select
-              id="alerts-flagged-filter"
-              className={draftStyles.select}
-              value={flaggedFilter}
-              onChange={(e) =>
-                setFlaggedFilter(
-                  e.target.value as "ALL" | "FLAGGED" | "UNFLAGGED",
-                )
-              }
-            >
-              <option value="ALL">{vi ? "Tất cả" : "All"}</option>
-              <option value="FLAGGED">{vi ? "Đang theo dõi" : "Flagged"}</option>
-              <option value="UNFLAGGED">{vi ? "Chưa theo dõi" : "Not flagged"}</option>
-            </select>
+          <div className={draftStyles.bannerInfo}>
+            {alertsData
+              ? vi
+                ? `Bộ lọc và sắp xếp chỉ áp dụng trên trang đang hiển thị (${visibleItems.length}/${alertsData.items.length} cảnh báo trên trang). Tổng số cảnh báo toàn doanh nghiệp: ${alertsData.totalElements}. Nguồn RULE_FALLBACK chỉ phân biệt được trong chi tiết giao dịch.`
+                : `Filters apply only to the loaded page (${visibleItems.length}/${alertsData.items.length} on this page). Enterprise total: ${alertsData.totalElements}. RULE_FALLBACK is distinguishable inside alert transaction details.`
+              : vi
+                ? "Đang đồng bộ danh sách cảnh báo theo phân trang máy chủ."
+                : "Synchronizing paginated alerts from backend."}
           </div>
-
-          <div className={draftStyles.formField}>
-            <label className={draftStyles.formLabel} htmlFor="alerts-sort-order">
-              {vi ? "Sắp xếp thời gian (trang hiện tại)" : "Time sort (current page)"}
-            </label>
-            <select
-              id="alerts-sort-order"
-              className={draftStyles.select}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value as "DESC" | "ASC")}
-            >
-              <option value="DESC">{vi ? "Mới nhất trước" : "Newest first"}</option>
-              <option value="ASC">{vi ? "Cũ nhất trước" : "Oldest first"}</option>
-            </select>
-          </div>
-        </div>
-
-        <div className={draftStyles.bannerInfo}>
-          {alertsData
-            ? vi
-              ? `Bộ lọc và sắp xếp chỉ áp dụng trên trang đang hiển thị (${visibleItems.length}/${alertsData.items.length} cảnh báo trên trang). Tổng số cảnh báo toàn doanh nghiệp: ${alertsData.totalElements}. Nguồn RULE_FALLBACK chỉ phân biệt được trong chi tiết giao dịch.`
-              : `Filters apply only to the loaded page (${visibleItems.length}/${alertsData.items.length} on this page). Enterprise total: ${alertsData.totalElements}. RULE_FALLBACK is distinguishable inside alert transaction details.`
-            : vi
-              ? "Đang đồng bộ danh sách cảnh báo theo phân trang máy chủ."
-              : "Synchronizing paginated alerts from backend."}
         </div>
 
         {listLoading && !alertsData ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Đang tải danh sách cảnh báo..." : "Loading alerts..."}
           </div>
         ) : null}
 
         {listError ? (
-          <div className={draftStyles.bannerError} role="alert">
-            <span>{listError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setListNonce((prev) => prev + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
+          <div className={draftStyles.sectionBody}>
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{listError}</span>
+              <button
+                type="button"
+                className={draftStyles.secondaryButton}
+                onClick={() => setListNonce((prev) => prev + 1)}
+              >
+                {vi ? "Thử lại" : "Retry"}
+              </button>
+            </div>
           </div>
         ) : null}
 
         {!listLoading && !listError && visibleItems.length === 0 ? (
-          <div className={draftStyles.bannerInfo}>
+          <div className={draftStyles.stateBox}>
             {alertsData && alertsData.items.length > 0
               ? vi
                 ? "Không có cảnh báo phù hợp với bộ lọc trên trang hiện tại."
