@@ -55,9 +55,27 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Step 8C verification status
+
+Investigation case integration on `feat/investigation-case-api` incorporates `origin/main` and the latest backend contracts:
+- Operator Investigator assignment uses `GET /api/cases/{id}/investigators` (`{ id, displayName }`) without calling `/personnel` or requiring manual Investigator UUID input.
+- Case alerts lookup uses `GET /api/cases/{id}/alerts` for Operator, Investigator, and SME Admin (including newly assigned cases without `FINDINGS_SAVED`), allowing direct `GET /api/cases/{id}/transactions/{transactionId}` inspection and clean 403/404 handling after reassignment.
+- Case-scoped sensitive-field reveal (`POST /api/cases/{caseId}/transactions/{id}/reveal`) requires confirmation and keeps revealed values strictly in memory for the open transaction drawer.
+- Case CSV export (`GET /api/reporting/cases/{caseId}/export.csv`) streams exact bytes with safe filenames.
+- Investigation report submission (`POST /api/cases/{id}/reports`) supports JSON text-only reports as well as `multipart/form-data` (`report` JSON part + `file` part validated for PDF/DOCX/TXT/PNG/JPEG up to 2 MiB), nullable `attachment` metadata, and attachment download via `GET /api/cases/{id}/reports/{reportId}/attachment/content`.
+
+The implementation handoff reports passing typecheck, lint, all 320 tests (`node --test --test-concurrency=2 tests/*.test.cjs`), and production build. The eight focused case/alert tests also passed locally. Cloudinary and encryption settings have been configured locally and the backend restarted successfully on port 8080. Authenticated end-to-end case testing and actual Cloudinary upload/download remain pending user testing; startup does not verify external storage delivery.
+
+
+
+
+
+
+
+
 ### Step 11C verification status
 
-Unused plan-offer deletion passed all seven focused deletion/list tests locally. The implementation handoff reports lint, typecheck, all 315 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of unused-offer deletion and rejection of deletion for used offers. Investigation integration remains parked on `feat/investigation-case-api` pending backend support and conflict resolution; case CSV export and case-scoped sensitive-field reveal are deferred to that follow-up.
+Unused plan-offer deletion passed all seven focused deletion/list tests locally. The implementation handoff reports lint, typecheck, all 315 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of unused-offer deletion and rejection of deletion for used offers. See the Step 8C verification status for the subsequent investigation integration, including case CSV export and case-scoped sensitive-field reveal.
 
 ### Step 11B verification status
 

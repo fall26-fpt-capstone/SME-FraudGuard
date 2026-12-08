@@ -1019,3 +1019,103 @@ export interface WorkspaceTransactionRecoveryReceipt {
   readonly duplicate: boolean;
   readonly detection: WorkspaceDetectionAttempt | null;
 }
+
+export type WorkspaceCaseStatus =
+  | "OPEN"
+  | "INVESTIGATING"
+  | "PENDING_REVIEW"
+  | "CLOSED"
+  | string;
+
+export type WorkspaceCaseConclusion =
+  | "CONFIRMED_FRAUD"
+  | "ABNORMAL_LEGITIMATE"
+  | "FALSE_ALERT"
+  | "INSUFFICIENT_EVIDENCE";
+
+export interface WorkspaceInvestigationCase {
+  readonly id: string;
+  readonly version: number;
+  readonly title: string;
+  readonly description: string;
+  readonly status: WorkspaceCaseStatus;
+  readonly createdBy: string;
+  readonly assignedTo: string | null;
+  readonly conclusion: WorkspaceCaseConclusion | null;
+  readonly alertIds: readonly string[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface WorkspaceInvestigationCasePageResponse {
+  readonly items: readonly WorkspaceInvestigationCase[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceCaseInvestigator {
+  readonly id: string;
+  readonly displayName: string;
+}
+
+export interface WorkspaceCaseReportAttachment {
+  readonly fileName: string;
+  readonly byteSize: number;
+}
+
+export interface WorkspaceCaseReport {
+  readonly id: string;
+  readonly number: number;
+  readonly submittedBy: string;
+  readonly findings: string;
+  readonly proposedConclusion: WorkspaceCaseConclusion;
+  readonly submittedAt: string;
+  readonly attachment?: WorkspaceCaseReportAttachment | null;
+}
+
+export interface WorkspaceCaseHistoryEvent {
+  readonly id: string;
+  readonly actor: string;
+  readonly action: string;
+  readonly version: number;
+  readonly note: string;
+  readonly occurredAt: string;
+}
+
+export interface WorkspaceCaseCreatePayload {
+  readonly title: string;
+  readonly description: string;
+  readonly alertIds: readonly string[];
+}
+
+export interface WorkspaceCaseAssignPayload {
+  readonly version: number;
+  readonly investigatorId: string;
+  readonly note: string;
+}
+
+export interface WorkspaceCaseStartPayload {
+  readonly version: number;
+  readonly note: string;
+}
+
+export interface WorkspaceCaseNotePayload {
+  readonly version: number;
+  readonly findings: string;
+  readonly transactionIds: readonly string[];
+}
+
+export interface WorkspaceCaseReportPayload {
+  readonly version: number;
+  readonly findings: string;
+  readonly proposedConclusion: WorkspaceCaseConclusion;
+}
+
+export interface WorkspaceCaseReviewPayload {
+  readonly version: number;
+  readonly approved: boolean;
+  readonly conclusion: WorkspaceCaseConclusion | null;
+  readonly note: string;
+}

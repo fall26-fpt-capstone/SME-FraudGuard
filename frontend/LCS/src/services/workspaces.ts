@@ -49,6 +49,19 @@ import type {
   WorkspaceAlertReviewEvent,
   WorkspaceAlertReviewHistoryPageResponse,
   WorkspaceAlertReviewPayload,
+  WorkspaceCaseAssignPayload,
+  WorkspaceCaseConclusion,
+  WorkspaceCaseCreatePayload,
+  WorkspaceCaseHistoryEvent,
+  WorkspaceCaseInvestigator,
+  WorkspaceCaseNotePayload,
+  WorkspaceCaseReport,
+  WorkspaceCaseReportAttachment,
+  WorkspaceCaseReportPayload,
+  WorkspaceCaseReviewPayload,
+  WorkspaceCaseStartPayload,
+  WorkspaceInvestigationCase,
+  WorkspaceInvestigationCasePageResponse,
   WorkspaceAlertRuleEvidence,
   WorkspaceBillingPeriod,
   WorkspaceDetectionAlert,
@@ -2469,7 +2482,7 @@ export async function fetchWorkspaceBridgeJson(
   url: string,
   options?: {
     readonly method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
-    readonly body?: string;
+    readonly body?: string | FormData;
     readonly csrf?: boolean;
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
@@ -2480,7 +2493,7 @@ export async function fetchWorkspaceBridgeJson(
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
-  if (options?.body !== undefined) {
+  if (typeof options?.body === "string") {
     headers["Content-Type"] = "application/json";
   }
   if (options?.csrf) {
@@ -14421,4 +14434,1459 @@ export async function recoverWorkspaceTransactionAi(
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid AI recovery receipt payload.");
   }
   return parsed;
+}
+
+export const MAX_CASE_TITLE_LENGTH = 255;
+export const MAX_CASE_NOTE_LENGTH = 2000;
+export const MAX_CASE_FINDINGS_LENGTH = 20000;
+
+function isCaseConclusion(value: unknown): value is WorkspaceCaseConclusion {
+  return (
+    value === "CONFIRMED_FRAUD" ||
+    value === "ABNORMAL_LEGITIMATE" ||
+    value === "FALSE_ALERT" ||
+    value === "INSUFFICIENT_EVIDENCE"
+  );
+}
+
+function parseWorkspaceInvestigationCase(
+  value: unknown,
+): WorkspaceInvestigationCase | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.title !== "string" ||
+    typeof r.description !== "string" ||
+    typeof r.status !== "string" ||
+    !r.status.trim() ||
+    typeof r.createdBy !== "string" ||
+    !uuidRegex.test(r.createdBy) ||
+    (r.assignedTo !== null &&
+      r.assignedTo !== undefined &&
+      (typeof r.assignedTo !== "string" || !uuidRegex.test(r.assignedTo))) ||
+    (r.conclusion !== null &&
+      r.conclusion !== undefined &&
+      !isCaseConclusion(r.conclusion)) ||
+    !Array.isArray(r.alertIds) ||
+    typeof r.createdAt !== "string" ||
+    typeof r.updatedAt !== "string"
+  ) {
+    return null;
+  }
+  const alertIds: string[] = [];
+  for (const id of r.alertIds) {
+    if (typeof id !== "string" || !uuidRegex.test(id)) return null;
+    alertIds.push(id);
+  }
+  return {
+    id: r.id,
+    version: r.version,
+    title: r.title,
+    description: r.description,
+    status: r.status,
+    createdBy: r.createdBy,
+    assignedTo: r.assignedTo ?? null,
+    conclusion: r.conclusion ?? null,
+    alertIds,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  };
+}
+
+function parseWorkspaceInvestigationCasePage(
+  value: unknown,
+): WorkspaceInvestigationCasePageResponse | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    !Array.isArray(r.items) ||
+    typeof r.page !== "number" ||
+    !Number.isSafeInteger(r.page) ||
+    r.page < 0 ||
+    typeof r.size !== "number" ||
+    !Number.isSafeInteger(r.size) ||
+    r.size < 1 ||
+    typeof r.totalElements !== "number" ||
+    !Number.isSafeInteger(r.totalElements) ||
+    r.totalElements < 0 ||
+    typeof r.totalPages !== "number" ||
+    !Number.isSafeInteger(r.totalPages) ||
+    r.totalPages < 0
+  ) {
+    return null;
+  }
+  const items: WorkspaceInvestigationCase[] = [];
+  for (const entry of r.items) {
+    const parsed = parseWorkspaceInvestigationCase(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return {
+    items,
+    page: r.page,
+    size: r.size,
+    totalElements: r.totalElements,
+    totalPages: r.totalPages,
+  };
+}
+
+export function parseWorkspaceCaseReportAttachment(
+  value: unknown,
+): WorkspaceCaseReportAttachment | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  if (
+    typeof raw.fileName !== "string" ||
+    !raw.fileName.trim() ||
+    typeof raw.byteSize !== "number" ||
+    !Number.isSafeInteger(raw.byteSize) ||
+    raw.byteSize < 0
+  ) {
+    return null;
+  }
+  return {
+    fileName: raw.fileName,
+    byteSize: raw.byteSize,
+  };
+}
+
+function parseWorkspaceCaseReport(value: unknown): WorkspaceCaseReport | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.number !== "number" ||
+    !Number.isSafeInteger(r.number) ||
+    r.number < 1 ||
+    typeof r.submittedBy !== "string" ||
+    !uuidRegex.test(r.submittedBy) ||
+    typeof r.findings !== "string" ||
+    !isCaseConclusion(r.proposedConclusion) ||
+    typeof r.submittedAt !== "string"
+  ) {
+    return null;
+  }
+  let attachment: WorkspaceCaseReportAttachment | null = null;
+  if (r.attachment !== undefined && r.attachment !== null) {
+    const parsedAttachment = parseWorkspaceCaseReportAttachment(r.attachment);
+    if (!parsedAttachment) return null;
+    attachment = parsedAttachment;
+  }
+  return {
+    id: r.id,
+    number: r.number,
+    submittedBy: r.submittedBy,
+    findings: r.findings,
+    proposedConclusion: r.proposedConclusion,
+    submittedAt: r.submittedAt,
+    attachment,
+  };
+}
+
+function parseWorkspaceCaseInvestigatorList(
+  value: unknown,
+): readonly WorkspaceCaseInvestigator[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceCaseInvestigator[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+    const raw = entry as Record<string, unknown>;
+    if (
+      typeof raw.id !== "string" ||
+      !uuidRegex.test(raw.id) ||
+      typeof raw.displayName !== "string" ||
+      !raw.displayName.trim()
+    ) {
+      return null;
+    }
+    items.push({ id: raw.id, displayName: raw.displayName });
+  }
+  return items;
+}
+
+function parseWorkspaceDetectionAlertList(
+  value: unknown,
+): readonly WorkspaceDetectionAlert[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceDetectionAlert[] = [];
+  for (const entry of value) {
+    const parsed = parseWorkspaceDetectionAlert(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return items;
+}
+
+export const MAX_CASE_REPORT_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+export const MAX_CASE_REPORT_ATTACHMENT_NAME_LENGTH = 200;
+
+export function validateWorkspaceCaseReportAttachmentFile(file: {
+  readonly name: string;
+  readonly size: number;
+}): { readonly ok: true } | { readonly ok: false; readonly status: 400 | 413; readonly detail: string } {
+  if (file.size > MAX_CASE_REPORT_ATTACHMENT_BYTES) {
+    return { ok: false, status: 413, detail: "Document exceeds 2 MiB" };
+  }
+  const name = file.name;
+  let hasControlChar = false;
+  for (let i = 0; i < name.length; i += 1) {
+    const code = name.charCodeAt(i);
+    if (code < 32 || code === 127) {
+      hasControlChar = true;
+      break;
+    }
+  }
+  if (
+    !name ||
+    name.length > MAX_CASE_REPORT_ATTACHMENT_NAME_LENGTH ||
+    name.includes("/") ||
+    name.includes("\\") ||
+    hasControlChar ||
+    !/^.+\.(pdf|docx|txt|png|jpe?g)$/i.test(name) ||
+    file.size <= 0
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      detail: "Provide a named PDF, DOCX, TXT, PNG or JPEG document up to 2 MiB",
+    };
+  }
+  return { ok: true };
+}
+
+function parseWorkspaceCaseReportList(
+  value: unknown,
+): readonly WorkspaceCaseReport[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceCaseReport[] = [];
+  for (const entry of value) {
+    const parsed = parseWorkspaceCaseReport(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return items;
+}
+
+function parseWorkspaceCaseHistoryEvent(
+  value: unknown,
+): WorkspaceCaseHistoryEvent | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.actor !== "string" ||
+    !uuidRegex.test(r.actor) ||
+    typeof r.action !== "string" ||
+    !r.action.trim() ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.note !== "string" ||
+    typeof r.occurredAt !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id: r.id,
+    actor: r.actor,
+    action: r.action,
+    version: r.version,
+    note: r.note,
+    occurredAt: r.occurredAt,
+  };
+}
+
+function parseWorkspaceCaseHistoryList(
+  value: unknown,
+): readonly WorkspaceCaseHistoryEvent[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceCaseHistoryEvent[] = [];
+  for (const entry of value) {
+    const parsed = parseWorkspaceCaseHistoryEvent(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return items;
+}
+
+function parseWorkspaceCaseCreatePayload(
+  value: unknown,
+): WorkspaceCaseCreatePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.title !== "string" ||
+    !r.title.trim() ||
+    r.title.trim().length > MAX_CASE_TITLE_LENGTH ||
+    typeof r.description !== "string" ||
+    !r.description.trim() ||
+    r.description.trim().length > MAX_CASE_NOTE_LENGTH ||
+    !Array.isArray(r.alertIds) ||
+    r.alertIds.length < 1 ||
+    r.alertIds.length > 100
+  ) {
+    return null;
+  }
+  const alertIds: string[] = [];
+  for (const id of r.alertIds) {
+    if (typeof id !== "string" || !uuidRegex.test(id)) return null;
+    alertIds.push(id);
+  }
+  return {
+    title: r.title.trim(),
+    description: r.description.trim(),
+    alertIds,
+  };
+}
+
+function parseWorkspaceCaseAssignPayload(
+  value: unknown,
+): WorkspaceCaseAssignPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.investigatorId !== "string" ||
+    !uuidRegex.test(r.investigatorId) ||
+    typeof r.note !== "string" ||
+    !r.note.trim() ||
+    r.note.trim().length > MAX_CASE_NOTE_LENGTH
+  ) {
+    return null;
+  }
+  return {
+    version: r.version,
+    investigatorId: r.investigatorId,
+    note: r.note.trim(),
+  };
+}
+
+function parseWorkspaceCaseStartPayload(
+  value: unknown,
+): WorkspaceCaseStartPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.note !== "string" ||
+    !r.note.trim() ||
+    r.note.trim().length > MAX_CASE_NOTE_LENGTH
+  ) {
+    return null;
+  }
+  return {
+    version: r.version,
+    note: r.note.trim(),
+  };
+}
+
+function parseWorkspaceCaseNotePayload(
+  value: unknown,
+): WorkspaceCaseNotePayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.findings !== "string" ||
+    !r.findings.trim() ||
+    r.findings.trim().length > MAX_CASE_FINDINGS_LENGTH ||
+    !Array.isArray(r.transactionIds) ||
+    r.transactionIds.length > 100
+  ) {
+    return null;
+  }
+  const transactionIds: string[] = [];
+  for (const id of r.transactionIds) {
+    if (typeof id !== "string" || !uuidRegex.test(id)) return null;
+    transactionIds.push(id);
+  }
+  return {
+    version: r.version,
+    findings: r.findings.trim(),
+    transactionIds,
+  };
+}
+
+function parseWorkspaceCaseReportPayload(
+  value: unknown,
+): WorkspaceCaseReportPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.findings !== "string" ||
+    !r.findings.trim() ||
+    r.findings.trim().length > MAX_CASE_FINDINGS_LENGTH ||
+    !isCaseConclusion(r.proposedConclusion)
+  ) {
+    return null;
+  }
+  return {
+    version: r.version,
+    findings: r.findings.trim(),
+    proposedConclusion: r.proposedConclusion,
+  };
+}
+
+function parseWorkspaceCaseReviewPayload(
+  value: unknown,
+): WorkspaceCaseReviewPayload | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.approved !== "boolean" ||
+    typeof r.note !== "string" ||
+    !r.note.trim() ||
+    r.note.trim().length > MAX_CASE_NOTE_LENGTH
+  ) {
+    return null;
+  }
+  if (r.approved) {
+    if (!isCaseConclusion(r.conclusion)) return null;
+  } else if (r.conclusion !== null && r.conclusion !== undefined && !isCaseConclusion(r.conclusion)) {
+    return null;
+  }
+  return {
+    version: r.version,
+    approved: r.approved,
+    conclusion: r.approved ? (r.conclusion as WorkspaceCaseConclusion) : null,
+    note: r.note.trim(),
+  };
+}
+
+export async function handleWorkspaceCaseCreateBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly readBodyText: () => Promise<string> },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => ({ ok: true, path: "/api/v1/cases" }),
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid create case response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const parsedJson: unknown = JSON.parse(rawText);
+        const payload = parseWorkspaceCaseCreatePayload(parsedJson);
+        if (!payload) throw new Error("INVALID_CASE_CREATE_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceCaseListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => resolveSubscriptionPageQuery(url, "/api/v1/cases"),
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCasePage(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid cases list response format.",
+  );
+}
+
+export async function handleWorkspaceCaseDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case detail response format.",
+  );
+}
+
+export async function handleWorkspaceCaseAssignBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}/assignment` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case assign response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const payload = parseWorkspaceCaseAssignPayload(JSON.parse(rawText));
+        if (!payload) throw new Error("INVALID_CASE_ASSIGN_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceCaseStartBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}/start` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case start response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const payload = parseWorkspaceCaseStartPayload(JSON.parse(rawText));
+        if (!payload) throw new Error("INVALID_CASE_START_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceCaseNoteBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}/notes` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case note response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const payload = parseWorkspaceCaseNotePayload(JSON.parse(rawText));
+        if (!payload) throw new Error("INVALID_CASE_NOTE_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceCaseReportSubmitBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly readBodyText: () => Promise<string>;
+    readonly readFormData?: () => Promise<FormData>;
+  },
+): Promise<BridgeResult> {
+  const contentType = options.headers.get("content-type")?.trim().toLowerCase() ?? "";
+  if (contentType.startsWith("multipart/form-data") && options.readFormData) {
+    const { method, caseId, requestUrl, headers, readFormData } = options;
+    const fetchImpl = options.fetchImpl ?? fetch;
+    const env = options.env ?? process.env;
+
+    if (method !== "POST") {
+      return workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.");
+    }
+    const { origin, secure } = resolveExpectedOrigin(headers, requestUrl);
+    const csrfCheck = verifySameOriginMutation(headers, origin);
+    if (!csrfCheck.ok) {
+      return workspaceErrorResult(403, "CSRF_REJECTED", csrfCheck.detail);
+    }
+    const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+    if (!token) {
+      return workspaceErrorResult(401, "UNAUTHENTICATED");
+    }
+    const validId = validateWorkspaceId(caseId);
+    if (!validId) {
+      return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_ID");
+    }
+
+    let incomingForm: FormData;
+    try {
+      incomingForm = await readFormData();
+    } catch {
+      return workspaceErrorResult(400, "VALIDATION_ERROR", "Multipart form data is required.");
+    }
+
+    const reportEntry = incomingForm.get("report");
+    let rawReportText = "";
+    if (typeof reportEntry === "string") {
+      rawReportText = reportEntry;
+    } else if (reportEntry && typeof (reportEntry as Blob).text === "function") {
+      rawReportText = await (reportEntry as Blob).text();
+    } else {
+      return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_REPORT_PAYLOAD");
+    }
+
+    let validatedReport: WorkspaceCaseReportPayload | null = null;
+    try {
+      validatedReport = parseWorkspaceCaseReportPayload(JSON.parse(rawReportText));
+    } catch {
+      validatedReport = null;
+    }
+    if (!validatedReport) {
+      return workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_REPORT_PAYLOAD");
+    }
+
+    const fileEntry = incomingForm.get("file");
+    if (!fileEntry || typeof fileEntry === "string") {
+      return workspaceErrorResult(400, "VALIDATION_ERROR", "Provide a file in the 'file' multipart field.");
+    }
+    const fileName = typeof (fileEntry as File).name === "string" ? (fileEntry as File).name : "";
+    const fileCheck = validateWorkspaceCaseReportAttachmentFile({
+      name: fileName,
+      size: fileEntry.size,
+    });
+    if (!fileCheck.ok) {
+      return workspaceErrorResult(
+        fileCheck.status,
+        fileCheck.status === 413 ? "PAYLOAD_TOO_LARGE" : "VALIDATION_ERROR",
+        fileCheck.detail,
+      );
+    }
+
+    let baseUrl: string;
+    try {
+      baseUrl = resolveBackendBaseUrl(env);
+    } catch (err) {
+      if (err instanceof AuthServiceError) {
+        return workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail);
+      }
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+    }
+
+    const upstreamForm = new FormData();
+    upstreamForm.append(
+      "report",
+      new Blob([JSON.stringify(validatedReport)], { type: "application/json" }),
+      "report.json",
+    );
+    upstreamForm.append("file", fileEntry, fileName);
+
+    let upstreamRes: Response;
+    try {
+      upstreamRes = await callUpstream(
+        baseUrl,
+        `/api/v1/cases/${validId}/reports`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: upstreamForm,
+        },
+        fetchImpl,
+      );
+    } catch {
+      return workspaceErrorResult(503, "BACKEND_UNAVAILABLE");
+    }
+
+    if (!upstreamRes.ok) {
+      const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+      return mapUpstreamWorkspaceError(upstreamRes.status, parsedUpstream.detail, secure);
+    }
+
+    let json: unknown;
+    try {
+      json = await upstreamRes.json();
+    } catch {
+      return workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid case report response format.");
+    }
+    const parsed = parseWorkspaceCaseReport(json);
+    if (!parsed) {
+      return workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid case report response format.");
+    }
+    return {
+      status: upstreamRes.status,
+      body: parsed as unknown as Record<string, unknown>,
+    };
+  }
+
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}/reports` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceCaseReport(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case report response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const payload = parseWorkspaceCaseReportPayload(JSON.parse(rawText));
+        if (!payload) throw new Error("INVALID_CASE_REPORT_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export type WorkspaceCaseReportsListBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly items: readonly WorkspaceCaseReport[];
+      readonly setCookie?: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export async function handleWorkspaceCaseReportsListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+): Promise<WorkspaceCaseReportsListBridgeResult> {
+  return handleWorkspaceCaseArrayGet(options, (id) => `/api/v1/cases/${id}/reports`, parseWorkspaceCaseReportList, "Invalid case reports response format.");
+}
+
+export type WorkspaceCaseHistoryBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly items: readonly WorkspaceCaseHistoryEvent[];
+      readonly setCookie?: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export async function handleWorkspaceCaseHistoryBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+): Promise<WorkspaceCaseHistoryBridgeResult> {
+  return handleWorkspaceCaseArrayGet(options, (id) => `/api/v1/cases/${id}/history`, parseWorkspaceCaseHistoryList, "Invalid case history response format.");
+}
+
+async function handleWorkspaceCaseArrayGet<T>(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+  buildPath: (validId: string) => string,
+  parser: (json: unknown) => readonly T[] | null,
+  invalidMessage: string,
+): Promise<
+  | { readonly ok: true; readonly status: 200; readonly items: readonly T[]; readonly setCookie?: string }
+  | ({ readonly ok: false } & BridgeResult)
+> {
+  const { method, caseId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return { ok: false, ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed.") };
+  }
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return { ok: false, ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected.") };
+  }
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) return { ok: false, ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_ID") };
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail) };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      buildPath(validId),
+      {
+        method: "GET",
+        headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return { ok: false, ...mapUpstreamWorkspaceError(upstreamRes.status, parsedUpstream.detail, secure) };
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = await upstreamRes.json();
+  } catch {
+    return { ok: false, ...workspaceErrorResult(502, "UPSTREAM_ERROR", invalidMessage) };
+  }
+
+  const items = parser(rawJson);
+  if (!items) {
+    return { ok: false, ...workspaceErrorResult(502, "UPSTREAM_ERROR", invalidMessage) };
+  }
+  return { ok: true, status: 200, items };
+}
+
+export async function handleWorkspaceCaseReviewBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validId = validateWorkspaceId(options.caseId);
+      if (!validId) return { ok: false, detail: "INVALID_CASE_ID" };
+      return { ok: true, path: `/api/v1/cases/${validId}/review` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceInvestigationCase(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case review response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const rawText = await options.readBodyText();
+        const payload = parseWorkspaceCaseReviewPayload(JSON.parse(rawText));
+        if (!payload) throw new Error("INVALID_CASE_REVIEW_PAYLOAD");
+        return JSON.stringify(payload);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceCaseTransactionDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly transactionId: string;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validCaseId = validateWorkspaceId(options.caseId);
+      const validTxId = validateWorkspaceId(options.transactionId);
+      if (!validCaseId || !validTxId) return { ok: false, detail: "INVALID_CASE_OR_TX_ID" };
+      return { ok: true, path: `/api/v1/cases/${validCaseId}/transactions/${validTxId}` };
+    },
+    (json) => {
+      const parsed = parseWorkspaceTransactionDetail(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid case transaction detail response format.",
+  );
+}
+
+export async function createWorkspaceCase(
+  payload: WorkspaceCaseCreatePayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validated = parseWorkspaceCaseCreatePayload(payload);
+  if (!validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid create case payload.");
+  const data = await fetchWorkspaceBridgeJson("/api/cases", {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid create case response payload.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCases(
+  page = 0,
+  size = 20,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCasePageResponse> {
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/cases?page=${page}&size=${size}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCasePage(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid cases list payload.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCaseDetail(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case detail payload.");
+  return parsed;
+}
+
+export async function assignWorkspaceCase(
+  caseId: string,
+  payload: WorkspaceCaseAssignPayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validId = validateWorkspaceId(caseId);
+  const validated = parseWorkspaceCaseAssignPayload(payload);
+  if (!validId || !validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid assign case payload.");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/assignment`, {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid assign case payload.");
+  return parsed;
+}
+
+export async function startWorkspaceCase(
+  caseId: string,
+  payload: WorkspaceCaseStartPayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validId = validateWorkspaceId(caseId);
+  const validated = parseWorkspaceCaseStartPayload(payload);
+  if (!validId || !validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid start case payload.");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/start`, {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid start case payload.");
+  return parsed;
+}
+
+export async function saveWorkspaceCaseNote(
+  caseId: string,
+  payload: WorkspaceCaseNotePayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validId = validateWorkspaceId(caseId);
+  const validated = parseWorkspaceCaseNotePayload(payload);
+  if (!validId || !validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid case note payload.");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/notes`, {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case note response.");
+  return parsed;
+}
+
+export async function submitWorkspaceCaseReport(
+  caseId: string,
+  payload: WorkspaceCaseReportPayload,
+  options?: {
+    readonly file?: File | null;
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<WorkspaceCaseReport> {
+  const validId = validateWorkspaceId(caseId);
+  const validated = parseWorkspaceCaseReportPayload(payload);
+  if (!validId || !validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid case report payload.");
+  let body: string | FormData = JSON.stringify(validated);
+  if (options?.file) {
+    const fileCheck = validateWorkspaceCaseReportAttachmentFile(options.file);
+    if (!fileCheck.ok) {
+      throw new WorkspaceServiceError(
+        fileCheck.status === 413 ? "PAYLOAD_TOO_LARGE" : "VALIDATION_ERROR",
+        fileCheck.status,
+        fileCheck.detail,
+      );
+    }
+    const form = new FormData();
+    form.append(
+      "report",
+      new Blob([JSON.stringify(validated)], { type: "application/json" }),
+      "report.json",
+    );
+    form.append("file", options.file, options.file.name);
+    body = form;
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/reports`, {
+    method: "POST",
+    csrf: true,
+    body,
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceCaseReport(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case report response.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCaseReports(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<readonly WorkspaceCaseReport[]> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/reports`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceCaseReportList(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case reports payload.");
+  return parsed;
+}
+
+export async function reviewWorkspaceCase(
+  caseId: string,
+  payload: WorkspaceCaseReviewPayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceInvestigationCase> {
+  const validId = validateWorkspaceId(caseId);
+  const validated = parseWorkspaceCaseReviewPayload(payload);
+  if (!validId || !validated) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid case review payload.");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/review`, {
+    method: "POST",
+    csrf: true,
+    body: JSON.stringify(validated),
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceInvestigationCase(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case review response.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCaseHistory(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<readonly WorkspaceCaseHistoryEvent[]> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/history`, {
+    signal: options?.signal,
+    fetchImpl: options?.fetchImpl,
+  });
+  const parsed = parseWorkspaceCaseHistoryList(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case history payload.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCaseTransactionDetail(
+  caseId: string,
+  transactionId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceTransactionDetail> {
+  const validCaseId = validateWorkspaceId(caseId);
+  const validTxId = validateWorkspaceId(transactionId);
+  if (!validCaseId || !validTxId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_OR_TX_ID");
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/cases/${encodeURIComponent(validCaseId)}/transactions/${encodeURIComponent(validTxId)}`,
+    { signal: options?.signal, fetchImpl: options?.fetchImpl },
+  );
+  const parsed = parseWorkspaceTransactionDetail(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case transaction detail payload.");
+  return parsed;
+}
+
+export async function handleWorkspaceCaseInvestigatorsBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+) {
+  return handleWorkspaceCaseArrayGet(
+    options,
+    (id) => `/api/v1/cases/${id}/investigators`,
+    parseWorkspaceCaseInvestigatorList,
+    "Invalid case investigators response format.",
+  );
+}
+
+export async function handleWorkspaceCaseAlertsBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+) {
+  return handleWorkspaceCaseArrayGet(
+    options,
+    (id) => `/api/v1/cases/${id}/alerts`,
+    parseWorkspaceDetectionAlertList,
+    "Invalid case alerts response format.",
+  );
+}
+
+export async function handleWorkspaceCaseTransactionRevealBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly transactionId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validCaseId = validateWorkspaceId(options.caseId);
+      const validTxId = validateWorkspaceId(options.transactionId);
+      if (!validCaseId || !validTxId) return { ok: false, detail: "INVALID_CASE_OR_TX_ID" };
+      return {
+        ok: true,
+        path: `/api/v1/cases/${encodeURIComponent(validCaseId)}/transactions/${encodeURIComponent(validTxId)}/reveal`,
+      };
+    },
+    (json) => {
+      if (!json || typeof json !== "object" || Array.isArray(json)) return null;
+      return json;
+    },
+    "Invalid case transaction reveal response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const raw = JSON.parse(await options.readBodyText());
+        const validated = parseTransactionRevealPayload(raw);
+        if (!validated) throw new Error("INVALID_REVEAL_PAYLOAD");
+        return JSON.stringify(validated);
+      },
+    },
+  );
+}
+
+async function handleWorkspaceAuthenticatedBinaryGet(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly upstreamPath: string;
+    readonly defaultContentType: string;
+    readonly acceptHeader: string;
+    readonly contentDisposition: string;
+    readonly readErrorMessage: string;
+    readonly preserveCsvContentType?: boolean;
+  },
+): Promise<WorkspaceDocumentDownloadBridgeResult> {
+  const { method, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      options.upstreamPath,
+      {
+        method: "GET",
+        headers: {
+          Accept: options.acceptHeader,
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(upstreamRes.status, parsedUpstream.detail, secure),
+    };
+  }
+
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await upstreamRes.arrayBuffer();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", options.readErrorMessage),
+    };
+  }
+
+  const rawContentType = upstreamRes.headers.get("content-type")?.trim() || "";
+  const contentType =
+    options.preserveCsvContentType && rawContentType.toLowerCase().startsWith("text/csv")
+      ? rawContentType
+      : options.defaultContentType;
+
+  return {
+    ok: true,
+    status: 200,
+    bytes,
+    contentType,
+    contentDisposition: options.contentDisposition,
+    contentTypeOptions: "nosniff",
+  };
+}
+
+export async function handleWorkspaceCaseCsvExportBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly caseId: string },
+): Promise<WorkspaceDocumentDownloadBridgeResult> {
+  const validCaseId = validateWorkspaceId(options.caseId);
+  if (!validCaseId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_ID"),
+    };
+  }
+  return handleWorkspaceAuthenticatedBinaryGet({
+    ...options,
+    upstreamPath: `/api/v1/reporting/cases/${encodeURIComponent(validCaseId)}/export.csv`,
+    acceptHeader: "text/csv, application/json",
+    defaultContentType: "text/csv; charset=utf-8",
+    preserveCsvContentType: true,
+    contentDisposition: `attachment; filename="case-${validCaseId}.csv"`,
+    readErrorMessage: "Unable to read case CSV export bytes.",
+  });
+}
+
+export async function handleWorkspaceCaseReportAttachmentDownloadBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly caseId: string;
+    readonly reportId: string;
+  },
+): Promise<WorkspaceDocumentDownloadBridgeResult> {
+  const validCaseId = validateWorkspaceId(options.caseId);
+  const validReportId = validateWorkspaceId(options.reportId);
+  if (!validCaseId || !validReportId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_CASE_OR_REPORT_ID"),
+    };
+  }
+  return handleWorkspaceAuthenticatedBinaryGet({
+    ...options,
+    upstreamPath: `/api/v1/cases/${encodeURIComponent(validCaseId)}/reports/${encodeURIComponent(validReportId)}/attachment/content`,
+    acceptHeader: "application/octet-stream, application/json",
+    defaultContentType: "application/octet-stream",
+    contentDisposition: `attachment; filename="report-${validReportId}"`,
+    readErrorMessage: "Unable to read report attachment bytes.",
+  });
+}
+
+export async function fetchWorkspaceCaseInvestigators(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<readonly WorkspaceCaseInvestigator[]> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/cases/${encodeURIComponent(validId)}/investigators`,
+    { signal: options?.signal, fetchImpl: options?.fetchImpl },
+  );
+  const parsed = parseWorkspaceCaseInvestigatorList(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case investigators payload.");
+  return parsed;
+}
+
+export async function fetchWorkspaceCaseAlerts(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<readonly WorkspaceDetectionAlert[]> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/cases/${encodeURIComponent(validId)}/alerts`,
+    { signal: options?.signal, fetchImpl: options?.fetchImpl },
+  );
+  const parsed = parseWorkspaceDetectionAlertList(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case alerts payload.");
+  return parsed;
+}
+
+export async function revealWorkspaceCaseTransactionFields(
+  caseId: string,
+  transactionId: string,
+  payload: WorkspaceTransactionRevealPayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<Readonly<Record<string, unknown>>> {
+  const validCaseId = validateWorkspaceId(caseId);
+  const validTxId = validateWorkspaceId(transactionId);
+  const validated = parseTransactionRevealPayload(payload);
+  if (!validCaseId || !validTxId || !validated) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid case transaction reveal payload.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/cases/${encodeURIComponent(validCaseId)}/transactions/${encodeURIComponent(validTxId)}/reveal`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid case transaction reveal response.");
+  }
+  return data;
+}
+
+export async function downloadWorkspaceCaseCsv(
+  caseId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<{ readonly blob: Blob; readonly filename: string }> {
+  const validId = validateWorkspaceId(caseId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(`/api/reporting/cases/${encodeURIComponent(validId)}/export.csv`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503, "Network error while exporting case CSV.");
+  }
+  if (!response.ok) {
+    let body: WorkspaceApiErrorBody | null = null;
+    try {
+      const text = await response.text();
+      body = text ? (JSON.parse(text) as WorkspaceApiErrorBody) : null;
+    } catch {
+      body = null;
+    }
+    throw new WorkspaceServiceError(
+      body?.errorCode ?? (response.status === 404 ? "NOT_FOUND" : "UPSTREAM_ERROR"),
+      response.status,
+      body?.detail ?? `Case CSV export failed (${response.status}).`,
+    );
+  }
+  const blob = await response.blob();
+  return { blob, filename: `case-${validId}.csv` };
+}
+
+export async function downloadWorkspaceCaseReportAttachment(
+  caseId: string,
+  reportId: string,
+  preferredFileName?: string | null,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<{ readonly blob: Blob; readonly filename: string }> {
+  const validCaseId = validateWorkspaceId(caseId);
+  const validReportId = validateWorkspaceId(reportId);
+  if (!validCaseId || !validReportId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_OR_REPORT_ID");
+  }
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `/api/cases/${encodeURIComponent(validCaseId)}/reports/${encodeURIComponent(validReportId)}/attachment/content`,
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503, "Network error while downloading report attachment.");
+  }
+  if (!response.ok) {
+    let body: WorkspaceApiErrorBody | null = null;
+    try {
+      const text = await response.text();
+      body = text ? (JSON.parse(text) as WorkspaceApiErrorBody) : null;
+    } catch {
+      body = null;
+    }
+    throw new WorkspaceServiceError(
+      body?.errorCode ?? (response.status === 404 ? "NOT_FOUND" : "UPSTREAM_ERROR"),
+      response.status,
+      body?.detail ?? `Attachment download failed (${response.status}).`,
+    );
+  }
+  const blob = await response.blob();
+  const safeName = preferredFileName?.trim()
+    ? preferredFileName.trim().replace(/[/\\]/g, "_")
+    : `report-${validReportId}`;
+  return { blob, filename: safeName };
 }

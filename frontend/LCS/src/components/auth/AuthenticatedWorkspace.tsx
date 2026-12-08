@@ -9,6 +9,7 @@ import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView
 import { OperatorDataImportView } from "../fraudguard-dashboard/OperatorDataImportView";
 import { OperatorTransactionsView } from "../fraudguard-dashboard/OperatorTransactionsView";
 import { WorkspaceAlertsView } from "../fraudguard-dashboard/WorkspaceAlertsView";
+import { WorkspaceCasesView } from "../fraudguard-dashboard/WorkspaceCasesView";
 import { WorkspaceNotificationCenter } from "../fraudguard-dashboard/WorkspaceNotificationCenter";
 import { WorkspaceReportingOverviewView } from "../fraudguard-dashboard/WorkspaceReportingOverviewView";
 import { WorkspaceReportsView } from "../fraudguard-dashboard/WorkspaceReportsView";
@@ -820,6 +821,7 @@ export function AuthenticatedWorkspaceContent({
     [session, t],
   );
 
+  const [createdCaseIdToOpen, setCreatedCaseIdToOpen] = useState<string | null>(null);
   const [createdAlertIdToOpen, setCreatedAlertIdToOpen] = useState<string | null>(null);
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
@@ -1198,6 +1200,24 @@ export function AuthenticatedWorkspaceContent({
             <WorkspaceAlertsView
               viewerRole={session.account.role}
               initialSelectedAlertId={createdAlertIdToOpen}
+              onCaseCreated={(created) => {
+                setCreatedCaseIdToOpen(created.id);
+                if (role) {
+                  router.push(getDashboardPath(role, "active-cases"));
+                }
+              }}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : (session.account.role === "OPERATOR" ||
+              session.account.role === "INVESTIGATOR" ||
+              session.account.role === "SME_ADMIN") &&
+            (activeNavItem === "active-cases" || activeNavItem === "my-cases") ? (
+            <WorkspaceCasesView
+              workspaceId={session.account.workspaceId ?? null}
+              currentAccountId={session.account.accountId}
+              viewerRole={session.account.role}
+              initialSelectedCaseId={createdCaseIdToOpen}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
