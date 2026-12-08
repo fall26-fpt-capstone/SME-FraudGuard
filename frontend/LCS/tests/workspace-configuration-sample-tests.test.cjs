@@ -345,15 +345,19 @@ test('WorkspaceConfigurationSampleTestSection handles preview without history gr
       ],
     };
   };
-  const loadHistory = async (wsId) => {
+  const historyRequests = [];
+  const loadHistory = async (wsId, query = {}) => {
     historyCalls += 1;
+    historyRequests.push({ wsId, page: query.page ?? 0, size: query.size });
     if (wsId === WS_A && delayHistoryA) {
       return new Promise((resolve) => {
         slowHistoryResolveA = resolve;
       });
     }
     const items = wsId === WS_A ? receiptsWsA : [];
-    return { items, page: 0, size: 20, totalElements: items.length, totalPages: items.length ? 1 : 0 };
+    const reqPage = query.page ?? 0;
+    const reqSize = query.size ?? 10;
+    return { items, page: reqPage, size: reqSize, totalElements: items.length, totalPages: items.length ? 1 : 0 };
   };
   const loadReceipt = async () => RECEIPT_1;
 
@@ -425,7 +429,7 @@ test('WorkspaceConfigurationSampleTestSection handles preview without history gr
   assert.match(txt, /Expected decimal/);
   assert.equal(historyCalls, initialHistoryCalls);
 
-  // 4) Run test: double-click triggers once, shows receipt.passed + rules, refreshes history
+  // 4) Run test: double-click triggers once, shows receipt.passed + rules, refreshes history with size=10 and STT
   const runBtn = findNodes(tree, (n) => n.type === 'button' && collectText(n).includes('Chạy thử quy tắc'))[0];
   runBtn.props.onClick();
   runBtn.props.onClick();
@@ -435,6 +439,14 @@ test('WorkspaceConfigurationSampleTestSection handles preview without history gr
   assert.match(txt, /Đạt/);
   assert.match(txt, /Large payment/);
   assert.ok(historyCalls > initialHistoryCalls);
+  assert.ok(historyRequests.length > 0 && historyRequests.every((r) => r.size === 10));
+  const tables = findNodes(tree, (n) => n.type === 'table');
+  const historyTable = tables[tables.length - 1];
+  const historyHeaders = findNodes(historyTable, (n) => n.type === 'th').map((th) => collectText(th));
+  assert.equal(historyHeaders[0], 'STT');
+  const historyRows = findNodes(historyTable, (n) => n.type === 'tr' && n.key === RECEIPT_1.id);
+  assert.equal(historyRows.length, 1);
+  assert.equal(collectText(findNodes(historyRows[0], (n) => n.type === 'td')[0]).trim(), '1');
 
   // 5) Open Receipt detail via DetailAction ("Chi tiết")
   findNodes(tree, (n) => (n.type === 'button' && collectText(n).includes('Chi tiết')) || (n.props && typeof n.props.ariaLabel === 'string' && n.props.ariaLabel.includes('biên nhận')))[0].props.onClick();

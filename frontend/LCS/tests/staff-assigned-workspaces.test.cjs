@@ -887,10 +887,13 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
     assert.ok(staffDialog, 'Expected Staff enterprise detail dialog');
     const staffDialogHtml = renderNodeHtml(staffDialog);
 
-    // Verify Enterprise A detail fields and strictly Staff-allowed actions only
+    // Verify Enterprise A general/admin detail fields ONLY on Assigned Enterprises page
     assert.equal(staffDialogHtml.includes('Nguyễn Minh Alpha'), true);
     assert.equal(staffDialogHtml.includes('alpha@enterprise.vn'), true);
-    assert.equal(staffDialogHtml.includes('Đặc tả nghiệp vụ'), true);
+    assert.equal(staffDialogHtml.includes('Đặc tả nghiệp vụ'), false);
+    assert.equal(staffDialogHtml.includes('Tài liệu đính kèm'), false);
+    assert.equal(staffDialogHtml.includes('Cấu hình dữ liệu &amp; quy tắc'), false);
+    assert.equal(staffDialogHtml.includes('Kết nối WooCommerce'), false);
     assert.equal(staffDialogHtml.includes('Đóng'), true);
 
     // Admin-only actions MUST NOT appear in Staff view
@@ -1271,7 +1274,15 @@ test('2. Luồng đọc của Staff: tải đặc tả theo nhu cầu, quay lạ
 
     let emptyTree = renderEmptyStaff();
     await router.flush();
-    emptyTree = renderEmptyStaff();
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      emptyTree = renderEmptyStaff();
+      const html = renderNodeHtml(emptyTree);
+      if (!html.includes('Đang tải danh sách doanh nghiệp')) {
+        break;
+      }
+      await router.flush();
+      await new Promise((r) => setImmediate(r));
+    }
     assert.equal(
       renderNodeHtml(emptyTree).includes('Bạn chưa được phân công phụ trách doanh nghiệp nào.'),
       true

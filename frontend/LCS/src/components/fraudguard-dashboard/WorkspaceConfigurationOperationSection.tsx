@@ -1005,6 +1005,7 @@ export function WorkspaceConfigurationOperationSection({
                   <table className={styles.table}>
                     <thead>
                       <tr>
+                        <th>{vi ? "STT" : "#"}</th>
                         <th>{vi ? "Bản ứng viên" : "Candidate"}</th>
                         <th>{vi ? "Bản gốc" : "Base release"}</th>
                         <th>{vi ? "Trạng thái" : "Status"}</th>
@@ -1013,8 +1014,11 @@ export function WorkspaceConfigurationOperationSection({
                       </tr>
                     </thead>
                     <tbody>
-                      {appsData.items.map((app) => (
+                      {appsData.items.map((app, idx) => (
                         <tr key={app.id}>
+                          <td>
+                            {appsData.page * (appsData.size || 10) + idx + 1}
+                          </td>
                           <td className={styles.mono} title={app.releaseId}>
                             {shortId(app.releaseId)}
                           </td>

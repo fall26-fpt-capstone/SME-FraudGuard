@@ -750,6 +750,7 @@ export function WorkspaceAlertsView({
             <table className={draftStyles.table}>
               <thead>
                 <tr>
+                  <th>{vi ? "STT" : "#"}</th>
                   {viewerRole === "OPERATOR" ? <th>{vi ? "Chọn AI" : "AI"}</th> : null}
                   <th>{vi ? "Thời điểm" : "Detected at"}</th>
                   <th>{vi ? "Nguồn" : "Source"}</th>
@@ -760,8 +761,18 @@ export function WorkspaceAlertsView({
                 </tr>
               </thead>
               <tbody>
-                {visibleItems.map((alert) => (
+                {visibleItems.map((alert, idx) => (
                   <tr key={alert.id}>
+                    <td>
+                      {sourceFilter !== "ALL" ||
+                      flaggedFilter !== "ALL" ||
+                      sortOrder !== "DESC"
+                        ? idx + 1
+                        : (alertsData?.page ?? 0) *
+                            (alertsData?.size || ALERTS_PAGE_SIZE) +
+                          idx +
+                          1}
+                    </td>
                     {viewerRole === "OPERATOR" ? (
                       <td>
                         {alert.source === "AI" ? (

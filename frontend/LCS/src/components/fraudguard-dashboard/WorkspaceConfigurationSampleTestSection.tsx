@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, Play, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import {
-  DEFAULT_WORKSPACE_PAGE_SIZE,
   fetchWorkspaceConfigurationReceipt,
   fetchWorkspaceConfigurationTests,
   isWorkspaceServiceError,
@@ -57,6 +56,8 @@ export interface WorkspaceConfigurationSampleTestSectionProps {
   readonly onSelectedTestIdChange?: (testId: string | null) => void;
   readonly onTestCompleted?: () => void;
 }
+
+const SAMPLE_TEST_HISTORY_PAGE_SIZE = 10;
 
 function formatDateTime(iso: string, vi: boolean): string {
   const d = new Date(iso);
@@ -201,6 +202,7 @@ export function WorkspaceConfigurationSampleTestSection({
     setHistoryPage(0);
     setHistoryData(null);
     setHistoryError("");
+    setSelectedTestId(null);
     setReceiptDetail(null);
     setReceiptError("");
     setReceiptLoading(false);
@@ -219,7 +221,7 @@ export function WorkspaceConfigurationSampleTestSection({
 
     loadHistory(
       targetWs,
-      { page: historyPage, size: DEFAULT_WORKSPACE_PAGE_SIZE },
+      { page: historyPage, size: SAMPLE_TEST_HISTORY_PAGE_SIZE },
       { signal: controller.signal },
     )
       .then((res) => {
@@ -855,6 +857,7 @@ export function WorkspaceConfigurationSampleTestSection({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th>{vi ? "STT" : "#"}</th>
                     <th>{vi ? "Thời điểm" : "Time"}</th>
                     <th>{vi ? "Kênh" : "Channel"}</th>
                     <th>{vi ? "Bản nháp" : "Draft"}</th>
@@ -865,8 +868,14 @@ export function WorkspaceConfigurationSampleTestSection({
                   </tr>
                 </thead>
                 <tbody>
-                  {historyData.items.map((item) => (
+                  {historyData.items.map((item, idx) => (
                     <tr key={item.id}>
+                      <td>
+                        {historyData.page *
+                          (historyData.size || SAMPLE_TEST_HISTORY_PAGE_SIZE) +
+                          idx +
+                          1}
+                      </td>
                       <td>{formatDateTime(item.createdAt, vi)}</td>
                       <td className={styles.mono}>{item.channel}</td>
                       <td>v{item.draftVersion}</td>

@@ -889,6 +889,7 @@ export function WorkspaceWooCommerceConnectionsPanel({
             <table className={draftStyles.table}>
               <thead>
                 <tr>
+                  <th>{vi ? "STT" : "#"}</th>
                   <th>{vi ? "Tên kết nối" : "Label"}</th>
                   <th>{vi ? "URL cửa hàng" : "Shop URL"}</th>
                   <th>{vi ? "Bật / tắt" : "Enabled"}</th>
@@ -898,8 +899,9 @@ export function WorkspaceWooCommerceConnectionsPanel({
                 </tr>
               </thead>
               <tbody>
-                {items.map((conn) => (
+                {items.map((conn, idx) => (
                   <tr key={conn.id}>
+                    <td>{page * PAGE_SIZE + idx + 1}</td>
                     <td>{conn.label}</td>
                     <td className={draftStyles.mono}>{conn.sourceUrl}</td>
                     <td>

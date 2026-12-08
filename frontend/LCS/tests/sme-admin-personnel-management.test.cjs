@@ -1001,8 +1001,9 @@ test('EnterpriseMembersView shows displayName + loginName on initial render, han
   // 1) Initial render: Member column header + search placeholder + displayName & loginName on both rows
   let tree = await settle();
   const headers = findNodes(tree, (n) => n.type === 'th').map((th) => collectText(th).trim());
-  assert.equal(headers[0], 'Thành viên');
-  assert.equal(headers[3], 'Thao tác');
+  assert.equal(headers[0], 'STT');
+  assert.equal(headers[1], 'Thành viên');
+  assert.equal(headers[4], 'Thao tác');
 
   const searchInput = findNodes(tree, (n) => n.type === 'input' && n.props.id === 'enterprise-member-search')[0];
   assert.match(searchInput.props.placeholder, /Tìm theo tên đăng nhập/);

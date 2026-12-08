@@ -1165,6 +1165,7 @@ export function EnterpriseMembersView({
                 <table className={styles.table}>
                   <thead>
                     <tr>
+                      <th scope="col">{vi ? "STT" : "#"}</th>
                       <th scope="col">{vi ? "Thành viên" : "Member"}</th>
                       <th scope="col">{vi ? "Vai trò" : "Role"}</th>
                       <th scope="col">{vi ? "Trạng thái" : "Status"}</th>
@@ -1174,7 +1175,7 @@ export function EnterpriseMembersView({
                     </tr>
                   </thead>
                   <tbody>
-                    {result.items.map((member) => {
+                    {result.items.map((member, idx) => {
                       const identity = resolveMemberIdentity(
                         member,
                         personnelById,
@@ -1182,6 +1183,7 @@ export function EnterpriseMembersView({
                       );
                       return (
                         <tr key={member.id}>
+                          <td>{result.page * (result.size || 20) + idx + 1}</td>
                           <td className={styles.loginCell}>
                             <div className={styles.memberIdentityStack}>
                               <span className={styles.memberPrimaryName}>

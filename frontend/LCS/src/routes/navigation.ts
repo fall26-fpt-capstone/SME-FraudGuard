@@ -12,10 +12,14 @@ import {
   FileText,
   History,
   Server,
+  ShieldCheck,
   CreditCard,
   MessageSquare,
   Upload,
   FileSpreadsheet,
+  Paperclip,
+  Sliders,
+  Globe,
 } from "lucide-react";
 
 export function getOperatorAlertSources(plan?: string): ScoringSource[] {
@@ -76,6 +80,11 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
             label: nav?.items.platformHealth || (vi ? "Tình trạng hệ thống" : "Platform health"),
             icon: Server,
           },
+          {
+            id: "permissions",
+            label: vi ? "Phân quyền" : "Permissions",
+            icon: ShieldCheck,
+          },
         ],
       },
     ];
@@ -90,6 +99,31 @@ function roleSections(role?: string, t?: TranslationKey): NavSection[] {
             id: "projects",
             label: nav?.items.assignedWorkspaces || (vi ? "Doanh nghiệp được phân công" : "Assigned enterprises"),
             icon: Building2,
+          },
+          {
+            id: "staff-specifications",
+            label: vi ? "Đặc tả nghiệp vụ" : "Business specifications",
+            icon: FileText,
+          },
+          {
+            id: "staff-documents",
+            label: vi ? "Tài liệu đính kèm" : "Attached documents",
+            icon: Paperclip,
+          },
+          {
+            id: "staff-configuration",
+            label: vi ? "Cấu hình dữ liệu & quy tắc" : "Data & rule configuration",
+            icon: Sliders,
+          },
+          {
+            id: "staff-woocommerce",
+            label: vi ? "Kết nối WooCommerce" : "WooCommerce connections",
+            icon: Globe,
+          },
+          {
+            id: "staff-personnel",
+            label: vi ? "Nhân sự doanh nghiệp" : "Enterprise personnel",
+            icon: Users,
           },
         ],
       },

@@ -593,6 +593,7 @@ export function PlatformConsultationRequestsView({
               <table className={styles.table}>
                 <thead>
                   <tr>
+                    <th scope="col">{language === "vi" ? "STT" : "#"}</th>
                     <th scope="col">{copy.columns.enterprise}</th>
                     <th scope="col">{copy.columns.contactName}</th>
                     <th scope="col">{copy.columns.contactChannel}</th>
@@ -605,7 +606,7 @@ export function PlatformConsultationRequestsView({
                 <tbody>
                   {isLoading && (
                     <tr>
-                      <td colSpan={7} className={styles.workspaceStateCell}>
+                      <td colSpan={8} className={styles.workspaceStateCell}>
                         <div
                           className={styles.workspaceStateBox}
                           role="status"
@@ -623,10 +624,11 @@ export function PlatformConsultationRequestsView({
                   )}
 
                   {!isLoading &&
-                    items.map((item) => {
+                    items.map((item, idx) => {
                       const isRowMarking = markingId === item.id;
                       return (
                         <tr key={item.id}>
+                          <td>{currentZeroBasedPage * currentPageSize + idx + 1}</td>
                           <td className={styles.workspaceWrapCell}>
                             <button
                               type="button"
@@ -696,7 +698,7 @@ export function PlatformConsultationRequestsView({
 
                   {!isLoading && items.length === 0 && query.status === "ALL" && (
                     <tr>
-                      <td colSpan={7} className={styles.workspaceStateCell}>
+                      <td colSpan={8} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.emptyTitle}
@@ -711,7 +713,7 @@ export function PlatformConsultationRequestsView({
 
                   {!isLoading && items.length === 0 && query.status !== "ALL" && (
                     <tr>
-                      <td colSpan={7} className={styles.workspaceStateCell}>
+                      <td colSpan={8} className={styles.workspaceStateCell}>
                         <div className={styles.workspaceStateBox}>
                           <strong className={styles.workspaceStateTitle}>
                             {copy.states.noFilterMatchesTitle}

@@ -1132,10 +1132,10 @@ test('2. Nghiệm thu #1 & #2: Mở đặc tả chưa gọi lịch sử; tạo �
       'Must call /specification/history directly, NEVER general /history'
     );
 
-    // Verify 3-column table headers: Sự kiện | Thực hiện bởi | Ngày/giờ
+    // Verify 4-column table headers: STT | Sự kiện | Thực hiện bởi | Ngày/giờ
     dialog = findNodes(tree, (n) => n.props?.role === 'dialog')[0];
     const thTexts = findNodes(dialog, (n) => n.type === 'th').map(flattenText);
-    assert.deepEqual(thTexts, ['Sự kiện', 'Thực hiện bởi', 'Ngày/giờ']);
+    assert.deepEqual(thTexts, ['STT', 'Sự kiện', 'Thực hiện bởi', 'Ngày/giờ']);
 
     // Verify Update event is above Create event, and each row shows its exact event.actorId UUID (Staff 2 on row 0, Staff 1 on row 1)
     const mainRows = findNodes(

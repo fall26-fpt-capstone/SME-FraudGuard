@@ -173,9 +173,15 @@ export type SecondaryView =
   | "rule-sets"
   | "onboarding"
   | "projects"
+  | "staff-specifications"
+  | "staff-documents"
+  | "staff-configuration"
+  | "staff-woocommerce"
+  | "staff-personnel"
   | "reports"
   | "audit-trail"
   | "platform-health"
+  | "permissions"
   | "data-import"
   | "transactions";
 
