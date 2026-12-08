@@ -11,7 +11,7 @@ if (wp_get_environment_type() === 'local') {
             && ($parts['port'] ?? 0) === 8080
             && !isset($parts['user']) && !isset($parts['pass'])
             && !isset($parts['query']) && !isset($parts['fragment'])
-            && preg_match('~^/api/v1/sandbox/webhooks/woocommerce/[0-9a-f-]{36}$~D', $parts['path'] ?? '');
+            && preg_match('~^/api/v1/ingestion/woocommerce/[0-9a-f-]{36}$~D', $parts['path'] ?? '');
     }
     // wp_safe_remote_post otherwise rejects WooCommerce's native setup ping to the Docker host.
     add_filter('http_request_host_is_external', function ($external, $host, $url) {

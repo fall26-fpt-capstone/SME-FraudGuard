@@ -864,8 +864,26 @@ transport before onboarding activation. Paid events still require activation and
 mapping. This trusts the signed shop's payment timestamp; COD status alone is not payment proof and
 VNPay payments for FraudGuard subscriptions do not establish shop-order payment.
 
-The allowlisted payload is `{total, currency, paymentMethod}`. Declare/map the fields needed by
-the accepted configuration, e.g. `amount` from `/total`. Names, addresses, billing/contact details,
+The base allowlisted payload is `{total, currency, paymentMethod}`. Declare/map the fields needed by
+the accepted configuration, e.g. `amount` from `/total`. Native paid orders additionally expose:
+
+| Mapping path | Signed shop data / calculation |
+| --- | --- |
+| `/gross_amount`, `/discount_amount` | Sum of line subtotals; gross minus sum of line totals, excluding tax. |
+| `/shipping_amount`, `/tax_amount`, `/fees_amount` | Shipping total, total tax (including shipping tax once), and sum of signed fee totals. |
+| `/total_qty`, `/max_sku_qty` | Positive integer quantities summed across lines; largest quantity grouped by exact SKU, falling back to product/variation IDs. |
+| `/discount_pct` | Discount / gross * 100, rounded to eight decimal places; zero when gross is zero. |
+| `/abs_total_delta` | Absolute difference between order total and gross - discount + shipping + fees + tax. |
+| `/customer_type` | `guest` for `customer_id=0`, otherwise `registered`. |
+| `/recipient_mismatch` | Billing/shipping first and last names differ after Unicode, case and whitespace normalization. Missing, null or blank name parts omit this value. |
+| `/wholesale_approved`, `/promo_approved`, `/gift_confirmed` | Boolean or `yes`/`no` order metadata `_fraudguard_wholesale_approved`, `_fraudguard_promo_approved`, `_fraudguard_gift_confirmed`. Missing means `false`; malformed/duplicate approvals are rejected. |
+
+Numeric context uses plain decimal strings. Native line items require valid amounts, quantities,
+shipping, tax and fee arrays; malformed context is rejected rather than filled with invented zeros.
+Three-field payloads without line items remain supported for three-field mappings. Protect approval
+metadata in the merchant backend so only authorized shop staff can set it; never copy customer notes
+or checkout input into approvals. A valid shop signature does not prove who authored its metadata.
+No checkout approval controls are added by this change. Raw names, addresses, billing/contact details,
 unmapped order fields and raw order bodies are discarded. `date_paid_gmt` is interpreted as UTC;
 amount, currency, payment method and positive order ID are validated before ingestion. The response
 is `{status, transaction}` with `PROCESSED`/`DUPLICATE` and the existing safe receipt, or
@@ -907,10 +925,11 @@ Migration V29 adds the connection table; earlier migrations and retained sandbox
 V28 is reserved by the separate local subscription change: coordinate that migration before deploying
 V29 to a shared database; do not later renumber or edit migrations that have already been applied.
 The removed `/api/v1/sandbox/webhooks/woocommerce/*` routes and `WOOCOMMERCE_*`/`sandbox.woocommerce.*`
-settings are no longer supported. The old local shop helper scripts/guard were outside this
-backend-only change; do not use sandbox helper scripts against this API. A local WordPress setup
-that blocks private addresses must explicitly permit the new receiver URL before its native ping
-can work. The backend does not modify remote shop settings or bypass its network policies.
+settings are no longer supported. The local [shop helpers](../infra/woocommerce/README.md#local-webhook-connection) now configure both
+native order topics against this receiver and permit only its Docker-host URL in the local guard.
+Use an API-issued connection URL/secret, not legacy sandbox environment settings. Replay checks
+require a paid synthetic order and may create a real local transaction/detection result; they never
+mark a shop order paid. The backend does not modify remote shop settings or bypass network policies.
 
 ### Cloudinary local demo: onboarding and investigation report files
 

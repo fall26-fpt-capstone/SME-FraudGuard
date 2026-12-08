@@ -112,6 +112,7 @@ public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionServ
                         .put("total", total)
                         .put("currency", currency)
                         .put("paymentMethod", method);
+        WooCommerceOrderContext.enrich(order, payload);
         var receipt =
                 ingestion.submitMerchant(
                         configured.getWorkspaceId(),

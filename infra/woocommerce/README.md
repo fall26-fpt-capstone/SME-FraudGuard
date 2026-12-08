@@ -1,6 +1,6 @@
 # Miu Mart: local WooCommerce cat-food shop
 
-This isolated WordPress/WooCommerce store is the external ecommerce source for FraudGuard integration testing. It uses the Miu Mart child theme on the official Storefront parent and standard WooCommerce products, cart, checkout, orders, inventory and customer accounts. An optional native webhook connects to the backend's local transport-test receiver; production ingestion and detection remain separate work.
+This isolated WordPress/WooCommerce store is the external ecommerce source for FraudGuard integration testing. It uses the Miu Mart child theme on the official Storefront parent and standard WooCommerce products, cart, checkout, orders, inventory and customer accounts. Optional native webhooks connect to an enterprise-scoped FraudGuard receiver; eligible signed paid orders use the enterprise's accepted mapping and detection path.
 
 The initial milestone is a customer placing a COD order through the storefront, followed by checking the order and stock in WooCommerce. All eight products, prices, contacts and orders are synthetic. The hero and eight original packaging photographs were generated with ImageGen for this fictional brand, optimized to WebP and stored under `theme/assets/images/`. This is a local test store, not a live merchant; no shipment, real payment or fraud-detection result is produced.
 
@@ -92,30 +92,42 @@ Official references: [WordPress Docker image](https://hub.docker.com/_/wordpress
 
 ## Local webhook connection
 
-Start the backend with its opt-in [local receiver configuration](../../backend/README.md#local-woocommerce-webhook-transport-test) on port 8080. In Admin, open **WooCommerce > Settings > Advanced > Webhooks**, or [open the webhook list](http://localhost:8088/wp-admin/admin.php?page=wc-settings&tab=advanced&section=webhooks). Use the existing admin credentials from ignored `.env` privately.
+Use the backend's [enterprise WooCommerce connections](../../backend/README.md#enterprise-woocommerce-connections-backend-contract), not the removed sandbox receiver or old `WOOCOMMERCE_*` settings. Assigned Staff creates the connection through FraudGuard and privately supplies its returned `webhookUrl` and one-time secret. The source URL must match this shop's actual base URL, including its trailing slash. For WordPress in Docker calling the backend on Windows, configure backend `INGESTION_PUBLIC_BASE_URL=http://host.docker.internal:8080` before issuing the URL.
 
-The UI can create a webhook named `FraudGuard local transport test`, status **Active**, topic **Order created**, URL `http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/<connection UUID>`, identical backend secret, and API version **WP REST API Integration v3**. The save-time unsigned ping proves reachability only. Delivery failures can disable native webhooks; inspect **WooCommerce > Status > Logs > webhooks-delivery** and fix the receiver before reactivating it.
+In **WooCommerce > Settings > Advanced > Webhooks**, create both **Order created** and **Order updated**, API **WP REST API Integration v3**, with the same issued URL and secret. The local delivery URL must be `http://host.docker.internal:8080/api/v1/ingestion/woocommerce/<connection UUID>`. Saving sends an unsigned ping: it proves reachability only, never payment or a verified shop identity. A successful signed delivery verifies the connection. Native failures can disable a webhook; inspect **WooCommerce > Status > Logs > webhooks-delivery** before reactivating it.
 
-Alternatively, from this directory, configure the same native connection through the CLI:
+Alternatively, run the helper from this directory. Enter only a local demo connection's API-issued values; do not paste secrets into logs or Git:
 
 ```powershell
-$privateConfig = Get-Content '../../backend/.env' -Raw | ConvertFrom-StringData
-$env:MIU_WEBHOOK_SECRET = $privateConfig['sandbox.woocommerce.secret']
-$env:MIU_WEBHOOK_URL = 'http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/' + $privateConfig['sandbox.woocommerce.connection-id']
+$env:MIU_WEBHOOK_URL = Read-Host 'API-issued local webhook URL'
+$miuWebhookSecret = Read-Host 'One-time webhook secret' -AsSecureString
 try {
+    $env:MIU_WEBHOOK_SECRET = [System.Net.NetworkCredential]::new('', $miuWebhookSecret).Password
     docker compose run --rm -T -e MIU_WEBHOOK_SECRET -e MIU_WEBHOOK_URL cli wp eval-file /workspace/connect-webhook.php
 } finally {
-    Remove-Item Env:MIU_WEBHOOK_SECRET
-    Remove-Item Env:MIU_WEBHOOK_URL
+    Remove-Item Env:MIU_WEBHOOK_SECRET -ErrorAction SilentlyContinue
+    Remove-Item Env:MIU_WEBHOOK_URL -ErrorAction SilentlyContinue
+    $miuWebhookSecret.Dispose()
 }
 ```
 
-`connect-webhook.php` creates/reuses its saved webhook ID, assigns the existing shop administrator as owner so WooCommerce can serialize orders, and sends the native ping. It pauses the connection if ping fails. It never prints the secret, creates orders or resets stock. Edit this entry in the UI rather than creating an additional connection.
+`connect-webhook.php` creates/reuses one webhook per topic, assigns the existing shop administrator as owner, applies the URL/secret and sends native pings. It reuses the legacy saved created-hook ID without creating another copy; the old option name is retained only for that continuity. Repeated setup preserves shop orders and inventory. A failed ping pauses that webhook. No secret is printed and no transaction is created by setup. After secret rotation, rerun with the new secret to update both entries. Other manually created webhook entries require manual review.
 
-To check signed delivery, supply an existing synthetic order ID (replace `27` for another local store):
+Only paid `processing`/`completed` orders with `date_paid_gmt` enter FraudGuard; a newly placed unpaid COD order returns `IGNORED_NOT_PAID`. Native payment handling or an authorized shop action must establish actual payment; these helpers never fabricate it. Paid ingestion also requires enterprise activation, entitlement and the accepted mapping. Map the documented [order context fields](../../backend/README.md#enterprise-woocommerce-connections-backend-contract) before expecting quantity/discount/recipient rules to use them. Missing recipient name parts omit the mismatch value rather than rejecting the order; malformed supplied data is still rejected. Approval metadata must be controlled by shop staff, never checkout input.
+
+To replay an existing **paid synthetic** order twice (replace `27`):
 
 ```powershell
 docker compose run --rm -T cli wp eval-file /workspace/verify-webhook.php 27
 ```
 
-This replays that order twice with native `WC_Webhook::deliver`, checks HTTP 200 test receipts and verifies that the second response returns the same receipt ID with `duplicate=true`. It does not change orders, stock or payments. It does not prove a new browser checkout triggered the asynchronous queue; record that as a separate test. FraudGuard stores transport metadata only and does not create production transactions or execute Rules. `local-safety.php` permits only this Docker-host endpoint pattern for setup pings and retains the mail guard.
+This uses native signed delivery and expects a `PROCESSED`/`DUPLICATE` receipt with the same transaction ID and a duplicate second receipt. It can create a FraudGuard transaction, detection result and alert on the first delivery; it does not modify shop orders, stock or payment status. It is a replay test, not proof of a browser checkout's asynchronous delivery queue. Record browser checkout and payment evidence separately.
+
+Pure PHP regression checks need no WordPress/database or outgoing HTTP:
+
+```powershell
+php test-local-safety.php
+php test-webhook-helpers.php
+```
+
+With the shop running, use `docker compose run --rm cli php /workspace/test-local-safety.php` and `docker compose run --rm cli php /workspace/test-webhook-helpers.php`. The local guard permits only the ingestion endpoint on Docker host port 8080 and keeps email suppression. PHP checks use synthetic stubs; real WordPress delivery remains a separate integration check.
