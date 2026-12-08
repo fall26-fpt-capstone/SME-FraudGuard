@@ -53,6 +53,7 @@ export interface WorkspaceCasesViewProps {
   readonly currentAccountId: string;
   readonly viewerRole: "OPERATOR" | "INVESTIGATOR" | "SME_ADMIN";
   readonly initialSelectedCaseId?: string | null;
+  readonly initialSelectedCaseNonce?: number;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadCases?: (
@@ -239,6 +240,7 @@ export function WorkspaceCasesView({
   currentAccountId,
   viewerRole,
   initialSelectedCaseId = null,
+  initialSelectedCaseNonce = 0,
   onSessionExpired = () => {},
   onUnauthenticated = () => {},
   loadCases = fetchWorkspaceCases,
@@ -415,11 +417,25 @@ export function WorkspaceCasesView({
   );
   const txDrawerRef = useDialogFocus(Boolean(txDrawerId), closeTxDrawer);
 
+  const lastHandledOpenRef = useRef<{ id: string | null; nonce: number }>({
+    id: initialSelectedCaseId,
+    nonce: initialSelectedCaseNonce,
+  });
+
   useEffect(() => {
-    if (initialSelectedCaseId) {
+    if (!initialSelectedCaseId) return;
+    const prev = lastHandledOpenRef.current;
+    if (
+      prev.id !== initialSelectedCaseId ||
+      prev.nonce !== initialSelectedCaseNonce
+    ) {
+      lastHandledOpenRef.current = {
+        id: initialSelectedCaseId,
+        nonce: initialSelectedCaseNonce,
+      };
       setSelectedCaseId(initialSelectedCaseId);
     }
-  }, [initialSelectedCaseId]);
+  }, [initialSelectedCaseId, initialSelectedCaseNonce]);
 
   useEffect(() => {
     // Clear memory-only revealed values and drafts when switching account.

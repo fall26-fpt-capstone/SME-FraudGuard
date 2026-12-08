@@ -357,6 +357,7 @@ test('WorkspaceNotificationCenter handles pagination, honest unread count, mark-
     onNavigateToAlert: (id) => {
       navigatedAlertId = id;
     },
+    onNavigateToCase: () => {},
     loadNotifications: async (page) => {
       currentPage = page;
       if (page === 0) {
@@ -461,14 +462,15 @@ test('WorkspaceNotificationCenter handles pagination, honest unread count, mark-
   tree = await h.settle();
   assert.ok(collectText(tree).includes('Đã đưa yêu cầu gửi lại email vào hàng đợi'));
 
-  // Select NOTIF_B -> SUBMITTED clarifies SMTP only; case kind shows no fake route
+  // Select NOTIF_B -> SUBMITTED clarifies SMTP only; case kind shows Open related case button
   const detailBtnB = findNodes(tree, (n) => n.type === 'button' && String(n.props?.['aria-label'] || '').includes(NOTIF_B))[0];
   detailBtnB.props.onClick();
   tree = await h.settle();
   const txtB = collectText(tree);
   assert.ok(txtB.includes('Đã bàn giao cho máy chủ email (SMTP)'));
   assert.ok(txtB.includes('không bảo đảm hộp thư đến'));
-  assert.ok(txtB.includes('Màn hình hồ sơ điều tra chưa được nối trên nhánh hiện tại'));
+  assert.ok(txtB.includes('Mở hồ sơ liên quan'));
+  assert.equal(txtB.includes('Màn hình hồ sơ điều tra chưa được nối trên nhánh hiện tại'), false);
 
   // Paginate to page 2 -> NOTIF_C has unknown kind & 404 missing email record
   findNodes(tree, (n) => n.type === 'button' && collectText(n).includes('Trang sau'))[0].props.onClick();
@@ -544,4 +546,163 @@ test('Stale email response on rapid A -> B switch and account switch are discard
   tree = await h.settle();
   assert.equal(findNodes(tree, (n) => n.props?.role === 'dialog').length, 0);
   h.cleanupAll();
+});
+
+test('Case notifications navigate to role-scoped case page without extra mutations, reject invalid referenceId, and reopen same case cleanly', async () => {
+  const { getDashboardPath } = loadLcs('src/routes/role-home.ts');
+  assert.equal(getDashboardPath('Operator', 'active-cases'), '/fraud/active-cases');
+  assert.equal(getDashboardPath('Investigator', 'active-cases'), '/fraud/active-cases');
+  assert.equal(getDashboardPath('SME Admin', 'active-cases'), '/fraud/active-cases');
+
+  // 1. Investigator opens unread case notification -> closes modal, calls onNavigateToCase(REF_CASE), does NOT call markRead
+  let markReadCalls = 0;
+  let navigatedCaseId = null;
+  const hNotif = createHarness('vi');
+  hNotif.render({
+    accountId: ACC_1,
+    viewerRole: 'INVESTIGATOR',
+    onNavigateToCase: (cid) => {
+      navigatedCaseId = cid;
+    },
+    loadNotifications: async () => ({
+      items: [
+        makeNotif({ id: NOTIF_A, kind: 'INVESTIGATOR_ASSIGNED', referenceId: REF_CASE, readAt: null }),
+        makeNotif({ id: NOTIF_B, kind: 'REPORT_SUBMITTED', referenceId: 'not-a-valid-uuid', readAt: '2026-12-07T10:00:00Z' }),
+      ],
+      page: 0,
+      size: 20,
+      totalElements: 2,
+      totalPages: 1,
+    }),
+    markRead: async () => {
+      markReadCalls += 1;
+      return makeNotif({ id: NOTIF_A, kind: 'INVESTIGATOR_ASSIGNED', referenceId: REF_CASE, readAt: '2026-12-07T11:00:00Z' });
+    },
+    loadEmailDelivery: async () => makeDelivery(),
+    retryEmailDelivery: async () => makeDelivery(),
+  });
+  let nTree = await hNotif.settle();
+  findNodes(nTree, (n) => n.type === 'button' && String(n.props?.['aria-label'] || '').includes('Thông báo'))[0].props.onClick();
+  nTree = await hNotif.settle();
+  findNodes(nTree, (n) => n.type === 'button' && String(n.props?.['aria-label'] || '').includes(NOTIF_A))[0].props.onClick();
+  nTree = await hNotif.settle();
+  const openCaseBtn = findNodes(nTree, (n) => n.type === 'button' && collectText(n).includes('Mở hồ sơ liên quan'))[0];
+  assert.ok(openCaseBtn);
+  const callsBeforeNavigate = markReadCalls;
+  openCaseBtn.props.onClick();
+  nTree = await hNotif.settle();
+  assert.equal(navigatedCaseId, REF_CASE);
+  assert.equal(markReadCalls, callsBeforeNavigate, 'Case navigation must not trigger markRead or other mutations');
+  assert.equal(findNodes(nTree, (n) => n.props?.role === 'dialog').length, 0, 'Notification modal must close so it does not cover case modal');
+
+  // 2. Invalid referenceId -> no Open related case button, no navigation callback
+  navigatedCaseId = null;
+  findNodes(nTree, (n) => n.type === 'button' && String(n.props?.['aria-label'] || '').includes('Thông báo'))[0].props.onClick();
+  nTree = await hNotif.settle();
+  findNodes(nTree, (n) => n.type === 'button' && String(n.props?.['aria-label'] || '').includes(NOTIF_B))[0].props.onClick();
+  nTree = await hNotif.settle();
+  assert.equal(findNodes(nTree, (n) => n.type === 'button' && collectText(n).includes('Mở hồ sơ liên quan')).length, 0);
+  assert.ok(collectText(nTree).includes('Mã hồ sơ đính kèm thông báo không hợp lệ'));
+  assert.equal(navigatedCaseId, null);
+  hNotif.cleanupAll();
+
+  // 3. WorkspaceCasesView re-opens the same caseId after closing detail modal when initialSelectedCaseNonce increments, and handles 403/404 cleanly
+  const svc = loadLcs('src/services/workspaces.ts');
+  const { WorkspaceServiceError } = svc;
+  const casesStates = [];
+  const casesRefs = [];
+  const casesEffects = [];
+  let cStateIdx = 0;
+  let cRefIdx = 0;
+  let cEffIdx = 0;
+  let cProps = null;
+  const mockCasesReact = {
+    ...React,
+    useState(init) {
+      const idx = cStateIdx++;
+      if (!(idx in casesStates)) casesStates[idx] = typeof init === 'function' ? init() : init;
+      return [casesStates[idx], (v) => { casesStates[idx] = typeof v === 'function' ? v(casesStates[idx]) : v; }];
+    },
+    useRef(init) {
+      const idx = cRefIdx++;
+      if (!(idx in casesRefs)) casesRefs[idx] = { current: init };
+      return casesRefs[idx];
+    },
+    useCallback(fn) { return fn; },
+    useMemo(fn) { return fn(); },
+    useEffect(fn, deps) {
+      const idx = cEffIdx++;
+      const prev = casesEffects[idx];
+      const changed = !prev || !deps || deps.length !== prev.deps.length || deps.some((d, i) => !Object.is(d, prev.deps[i]));
+      if (changed) {
+        if (prev && typeof prev.cleanup === 'function') prev.cleanup();
+        casesEffects[idx] = { deps, cleanup: fn() };
+      }
+    },
+  };
+  const CasesCompMod = loadLcs('src/components/fraudguard-dashboard/WorkspaceCasesView.tsx', {
+    react: mockCasesReact,
+    '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi', setLanguage: () => {} }) },
+    '@/hooks/useDialogFocus': { useDialogFocus: () => ({ current: null }) },
+    '@/services/workspaces': svc,
+    'lucide-react': new Proxy({}, { get: (_, name) => () => React.createElement('svg', { 'data-icon': String(name) }) }),
+  });
+  const CasesView = CasesCompMod.WorkspaceCasesView;
+  let shouldFail404 = false;
+  const renderCases = async (p) => {
+    cProps = p;
+    for (let i = 0; i < 6; i++) {
+      cStateIdx = 0;
+      cRefIdx = 0;
+      cEffIdx = 0;
+      const t = CasesView(cProps);
+      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+      if (i === 5) return t;
+    }
+  };
+  const baseCasesProps = {
+    workspaceId: '11111111-1111-4111-8111-111111111111',
+    currentAccountId: ACC_1,
+    viewerRole: 'INVESTIGATOR',
+    initialSelectedCaseId: REF_CASE,
+    initialSelectedCaseNonce: 1,
+    loadCases: async () => ({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+    loadCaseDetail: async () => {
+      if (shouldFail404) throw new WorkspaceServiceError('NOT_FOUND', 404, 'Case not found');
+      return {
+        id: REF_CASE,
+        version: 1,
+        title: 'Case From Notification',
+        description: 'Opened via bell',
+        status: 'INVESTIGATING',
+        createdBy: ACC_1,
+        assignedTo: ACC_1,
+        conclusion: null,
+        alertIds: [REF_ALERT],
+        createdAt: '2026-12-08T00:00:00Z',
+        updatedAt: '2026-12-08T00:00:00Z',
+      };
+    },
+    loadCaseReports: async () => [],
+    loadCaseHistory: async () => [],
+    loadCaseAlerts: async () => [],
+  };
+  let cTree = await renderCases(baseCasesProps);
+  assert.ok(collectText(cTree).includes('Case From Notification'));
+  // Close detail modal
+  const closeCaseBtn = findNodes(cTree, (n) => n.type === 'button' && collectText(n).includes('Đóng'))[0];
+  closeCaseBtn.props.onClick();
+  cTree = await renderCases(baseCasesProps);
+  assert.equal(collectText(cTree).includes('Case From Notification'), false);
+  // Re-open same REF_CASE via incremented initialSelectedCaseNonce (e.g. clicking notification again on same page)
+  cTree = await renderCases({ ...baseCasesProps, initialSelectedCaseNonce: 2 });
+  assert.ok(collectText(cTree).includes('Case From Notification'));
+  // BE returns 404 when opening reassigned/deleted case -> clean error banner
+  shouldFail404 = true;
+  cTree = await renderCases({ ...baseCasesProps, initialSelectedCaseNonce: 3 });
+  assert.ok(collectText(cTree).includes('Hồ sơ không tồn tại hoặc bạn không còn quyền truy cập'));
+  for (const eff of casesEffects) {
+    if (eff && typeof eff.cleanup === 'function') eff.cleanup();
+  }
 });
