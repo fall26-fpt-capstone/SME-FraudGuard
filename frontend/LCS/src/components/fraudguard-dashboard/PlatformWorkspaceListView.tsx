@@ -1639,9 +1639,6 @@ export function PlatformWorkspaceListView({
 
   const loadEnterprisePersonnel = useCallback(
     async (workspaceId: string) => {
-      if (isAdminViewer) {
-        return;
-      }
       personnelAbortRef.current?.abort();
       const controller = new AbortController();
       personnelAbortRef.current = controller;
@@ -1690,12 +1687,11 @@ export function PlatformWorkspaceListView({
         setEnterprisePersonnelState({ status: "error", items: [] });
       }
     },
-    [isAdminViewer, triggerAuthRedirect],
+    [triggerAuthRedirect],
   );
 
   const handleOpenEnterprisePersonnel = () => {
     if (
-      isAdminViewer ||
       !detailState.open ||
       detailState.status !== "ready" ||
       !detailState.detail
