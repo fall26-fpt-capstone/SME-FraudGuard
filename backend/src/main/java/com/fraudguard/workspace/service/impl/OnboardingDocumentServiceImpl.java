@@ -3,6 +3,8 @@ package com.fraudguard.workspace.service.impl;
 import com.fasterxml.jackson.databind.*;
 import com.fraudguard.audit.service.AuditService;
 import com.fraudguard.integration.storage.service.PayloadProtector;
+import com.fraudguard.integration.storage.service.ProtectedFileStorage;
+import com.fraudguard.integration.storage.service.DocumentFiles;
 import com.fraudguard.workspace.dto.response.DocumentResponse;
 import com.fraudguard.workspace.entity.OnboardingDocument;
 import com.fraudguard.workspace.repository.*;
@@ -24,6 +26,7 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
     private final WorkspaceRepository workspaces;
     private final OnboardingDocumentRepository documents;
     private final PayloadProtector protector;
+    private final ProtectedFileStorage files;
     private final AuditService audit;
     private final ObjectMapper json;
     private final Clock clock;
@@ -33,6 +36,7 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
             WorkspaceRepository workspaces,
             OnboardingDocumentRepository documents,
             PayloadProtector protector,
+            ProtectedFileStorage files,
             AuditService audit,
             ObjectMapper json,
             Clock clock) {
@@ -40,6 +44,7 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
         this.workspaces = workspaces;
         this.documents = documents;
         this.protector = protector;
+        this.files = files;
         this.audit = audit;
         this.json = json;
         this.clock = clock;
@@ -50,17 +55,7 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
         access.requireConfigurationAccess(actor, session, workspace, false);
         workspaces.findForUpdate(workspace).orElseThrow(this::missing);
         access.requireConfigurationAccess(actor, session, workspace, false);
-        if (name == null
-                || name.length() > 200
-                || name.contains("/")
-                || name.contains("\\")
-                || name.chars().anyMatch(c -> c < 32)
-                || !name.toLowerCase(Locale.ROOT).matches(".+\\.(pdf|docx|txt|png|jpe?g)")
-                || bytes.length == 0
-                || bytes.length > 2097152)
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Provide a named PDF, DOCX, TXT, PNG or JPEG document up to 2 MiB");
+        DocumentFiles.validate(name, bytes);
         UUID id = UUID.randomUUID();
         String envelope;
         try {
@@ -69,8 +64,10 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
                             Map.of(
                                     "name",
                                     name,
-                                    "content",
-                                    Base64.getEncoder().encodeToString(bytes)));
+                                    "storage",
+                                    files.store(context(workspace, id), bytes)));
+        } catch (ResponseStatusException unavailable) {
+            throw unavailable;
         } catch (Exception e) {
             throw new IllegalStateException("Document could not be encoded");
         }
@@ -104,7 +101,10 @@ public class OnboardingDocumentServiceImpl implements OnboardingDocumentService 
         access.requireConfigurationAccess(actor, session, workspace, false);
         var document = documents.findByIdAndWorkspaceId(id, workspace).orElseThrow(this::missing);
         audit.record(workspace, actor, "ONBOARDING_DOCUMENT_DOWNLOADED", id);
-        return Base64.getDecoder().decode(read(document).path("content").asText());
+        var details = read(document);
+        if (details.has("storage"))
+            return files.read(context(workspace, id), details.path("storage").asText());
+        return Base64.getDecoder().decode(details.path("content").asText());
     }
 
     private DocumentResponse view(OnboardingDocument d) {

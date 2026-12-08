@@ -1,6 +1,7 @@
 package com.fraudguard.investigation.controller;
 
 import com.fraudguard.investigation.dto.request.CaseRequests;
+import com.fraudguard.detection.dto.response.DetectionResponses.Alert;
 import com.fraudguard.investigation.dto.response.CaseResponses.*;
 import com.fraudguard.investigation.service.InvestigationService;
 
@@ -12,6 +13,10 @@ import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
 
 import java.util.*;
 
@@ -46,6 +51,18 @@ public class InvestigationController {
         return response(service.get(actor(jwt), session(jwt), id));
     }
 
+    @GetMapping("/{id}/investigators")
+    public ResponseEntity<List<Investigator>> investigators(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return response(service.investigators(actor(jwt), session(jwt), id));
+    }
+
+    @GetMapping("/{id}/alerts")
+    public ResponseEntity<List<Alert>> alerts(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return response(service.alerts(actor(jwt), session(jwt), id));
+    }
+
     @PostMapping("/{id}/assignment")
     public ResponseEntity<Case> assign(
             @AuthenticationPrincipal Jwt jwt,
@@ -70,12 +87,34 @@ public class InvestigationController {
         return response(service.note(actor(jwt), session(jwt), id, request));
     }
 
-    @PostMapping("/{id}/reports")
+    @PostMapping(value = "/{id}/reports", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Report> report(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id,
             @Valid @RequestBody CaseRequests.Report request) {
         return response(service.submit(actor(jwt), session(jwt), id, request));
+    }
+
+    @PostMapping(value = "/{id}/reports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Report> reportWithAttachment(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID id,
+            @Valid @RequestPart("report") CaseRequests.Report request,
+            @RequestPart("file") MultipartFile file) throws IOException {
+        if (file.getSize() > 2097152)
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Document exceeds 2 MiB");
+        return response(service.submitWithAttachment(actor(jwt), session(jwt), id, request,
+                file.getOriginalFilename(), file.getBytes()));
+    }
+
+    @GetMapping("/{id}/reports/{reportId}/attachment/content")
+    public ResponseEntity<byte[]> reportAttachment(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID reportId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("Content-Disposition", "attachment; filename=report-" + reportId)
+                .header("X-Content-Type-Options", "nosniff")
+                .body(service.reportAttachment(actor(jwt), session(jwt), id, reportId));
     }
 
     @GetMapping("/{id}/reports")

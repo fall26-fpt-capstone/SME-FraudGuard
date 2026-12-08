@@ -8,6 +8,8 @@ import java.util.*;
 public final class CaseResponses {
     private CaseResponses() {}
 
+    public record Investigator(UUID id, String displayName) {}
+
     public record Case(
             UUID id,
             long version,
@@ -23,6 +25,8 @@ public final class CaseResponses {
 
     public record Cases(List<Case> items, int page, int size, long totalElements, int totalPages) {}
 
+    public record Attachment(String fileName, long byteSize) {}
+
     @io.swagger.v3.oas.annotations.media.Schema(name = "InvestigationReportResponse")
     public record Report(
             UUID id,
@@ -30,7 +34,8 @@ public final class CaseResponses {
             UUID submittedBy,
             String findings,
             Conclusion proposedConclusion,
-            Instant submittedAt) {}
+            Instant submittedAt,
+            Attachment attachment) {}
 
     @io.swagger.v3.oas.annotations.media.Schema(name = "CaseHistoryEvent")
     public record Event(

@@ -5,7 +5,10 @@ import com.fraudguard.audit.service.AuditService;
 import com.fraudguard.auth.dto.response.*;
 import com.fraudguard.auth.service.*;
 import com.fraudguard.detection.service.DetectionService;
+import com.fraudguard.detection.dto.response.DetectionResponses.Alert;
 import com.fraudguard.integration.storage.service.PayloadProtector;
+import com.fraudguard.integration.storage.service.ProtectedFileStorage;
+import com.fraudguard.integration.storage.service.DocumentFiles;
 import com.fraudguard.investigation.dto.request.CaseRequests;
 import com.fraudguard.investigation.dto.response.CaseResponses.*;
 import com.fraudguard.investigation.entity.*;
@@ -43,6 +46,7 @@ public class InvestigationServiceImpl implements InvestigationService {
     private final SubscriptionService subscriptions;
     private final DetectionService detection;
     private final PayloadProtector protector;
+    private final ProtectedFileStorage files;
     private final InvestigationCaseRepository cases;
     private final CaseAlertRepository links;
     private final InvestigationReportRepository reports;
@@ -59,6 +63,7 @@ public class InvestigationServiceImpl implements InvestigationService {
             SubscriptionService subscriptions,
             DetectionService detection,
             PayloadProtector protector,
+            ProtectedFileStorage files,
             InvestigationCaseRepository cases,
             CaseAlertRepository links,
             InvestigationReportRepository reports,
@@ -73,6 +78,7 @@ public class InvestigationServiceImpl implements InvestigationService {
         this.subscriptions = subscriptions;
         this.detection = detection;
         this.protector = protector;
+        this.files = files;
         this.cases = cases;
         this.links = links;
         this.reports = reports;
@@ -142,6 +148,22 @@ public class InvestigationServiceImpl implements InvestigationService {
         return view(access(reader(actor, session), id));
     }
 
+    public List<Investigator> investigators(UUID actor, UUID session, UUID id) {
+        var a = operator(actor, session);
+        access(a, id);
+        return accounts.list(a.workspaceId()).stream()
+                .filter(this::eligibleInvestigator)
+                .map(target -> new Investigator(target.id(), target.displayName()))
+                .toList();
+    }
+
+    public List<Alert> alerts(UUID actor, UUID session, UUID id) {
+        var c = access(reader(actor, session), id);
+        return links.findByCaseId(c.getId()).stream()
+                .map(link -> detection.eligibleAlert(c.getWorkspaceId(), link.getAlertId()))
+                .toList();
+    }
+
     public Case assign(UUID actor, UUID session, UUID id, CaseRequests.Assign request) {
         var a = operator(actor, session);
         lock(a);
@@ -149,7 +171,7 @@ public class InvestigationServiceImpl implements InvestigationService {
         version(c, request.version());
         editable(c);
         var target = accounts.get(a.workspaceId(), request.investigatorId());
-        if (!target.enabled() || target.setupPending() || target.role() != Role.INVESTIGATOR)
+        if (!eligibleInvestigator(target))
             throw bad("Select an enabled password-ready Investigator");
         c.assign(target.id(), clock.instant());
         cases.saveAndFlush(c);
@@ -208,6 +230,16 @@ public class InvestigationServiceImpl implements InvestigationService {
     }
 
     public Report submit(UUID actor, UUID session, UUID id, CaseRequests.Report request) {
+        return submitReport(actor, session, id, request, null, null);
+    }
+
+    public Report submitWithAttachment(UUID actor, UUID session, UUID id, CaseRequests.Report request,
+            String fileName, byte[] content) {
+        return submitReport(actor, session, id, request, fileName, content);
+    }
+
+    private Report submitReport(UUID actor, UUID session, UUID id, CaseRequests.Report request,
+            String fileName, byte[] content) {
         var a = reader(actor, session);
         if (a.role() == Role.SME_ADMIN) throw forbidden();
         lock(a);
@@ -220,15 +252,18 @@ public class InvestigationServiceImpl implements InvestigationService {
                         .findFirst()
                         .map(r -> r.getNumber() + 1)
                         .orElse(1L);
+        var details = new LinkedHashMap<String, Object>();
+        details.put("findings", request.findings().strip());
+        details.put("proposedConclusion", request.proposedConclusion());
+        if (content != null || fileName != null) {
+            DocumentFiles.validate(fileName, content);
+            details.put("attachment", Map.of("fileName", fileName, "byteSize", content.length,
+                    "storage", files.store(reportFileContext(c, number), content)));
+        }
         String protectedReport =
                 protector.encrypt(
                         context(a.workspaceId(), id) + ":report:" + number,
-                        write(
-                                Map.of(
-                                        "findings",
-                                        request.findings().strip(),
-                                        "proposedConclusion",
-                                        request.proposedConclusion())));
+                        write(details));
         var report =
                 reports.saveAndFlush(
                         new InvestigationReport(
@@ -237,6 +272,22 @@ public class InvestigationServiceImpl implements InvestigationService {
         cases.saveAndFlush(c);
         event(c, actor, "REPORT_SUBMITTED", "Submitted report " + number);
         return view(c, report);
+    }
+
+    public byte[] reportAttachment(UUID actor, UUID session, UUID id, UUID reportId) {
+        var c = access(reader(actor, session), id);
+        var report = reports.findByIdAndCaseId(reportId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Report not found"));
+        var attachment = reportDetails(c, report).path("attachment");
+        if (!attachment.has("storage"))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Report attachment not found");
+        byte[] content = files.read(reportFileContext(c, report.getNumber()), attachment.path("storage").asText());
+        audit.record(c.getWorkspaceId(), actor, "REPORT_ATTACHMENT_DOWNLOADED", reportId);
+        return content;
+    }
+
+    private String reportFileContext(InvestigationCase c, long number) {
+        return context(c.getWorkspaceId(), c.getId()) + ":report:" + number + ":attachment";
     }
 
     public Case review(UUID actor, UUID session, UUID id, CaseRequests.Review request) {
@@ -313,6 +364,11 @@ public class InvestigationServiceImpl implements InvestigationService {
                 cases.countByWorkspaceIdAndStatus(workspace, "CLOSED"));
     }
 
+    private boolean eligibleInvestigator(PersonnelResponse target) {
+        return target.enabled() && !target.setupPending() && target.deletedAt() == null
+                && target.role() == Role.INVESTIGATOR;
+    }
+
     private SessionResponse reader(UUID actor, UUID session) {
         var a = auth.resolveSession(actor, session);
         if (a.mustChangePassword()
@@ -371,18 +427,23 @@ public class InvestigationServiceImpl implements InvestigationService {
     }
 
     private Report view(InvestigationCase c, InvestigationReport r) {
-        var details =
-                read(
-                        protector.decrypt(
-                                context(c.getWorkspaceId(), c.getId()) + ":report:" + r.getNumber(),
-                                r.getProtectedReport()));
+        var details = reportDetails(c, r);
+        var attachment = details.path("attachment");
         return new Report(
                 r.getId(),
                 r.getNumber(),
                 r.getSubmittedBy(),
                 details.path("findings").asText(),
                 CaseRequests.Conclusion.valueOf(details.path("proposedConclusion").asText()),
-                r.getSubmittedAt());
+                r.getSubmittedAt(),
+                attachment.isObject()
+                        ? new Attachment(attachment.path("fileName").asText(), attachment.path("byteSize").asLong())
+                        : null);
+    }
+
+    private JsonNode reportDetails(InvestigationCase c, InvestigationReport r) {
+        return read(protector.decrypt(context(c.getWorkspaceId(), c.getId()) + ":report:" + r.getNumber(),
+                r.getProtectedReport()));
     }
 
     private void event(InvestigationCase c, UUID actor, String action, String note) {
