@@ -45,6 +45,8 @@ The root stack does not configure business workspaces, subscriptions or WooComme
 
 Validation: `docker compose ... config --quiet` checks configuration without revealing secrets; the helper's `up` waits for health checks. Validate real model behavior with `docker compose ... exec ai python -m unittest test_power -v`. The supplied checkpoint passes hash validation and HTTP inference checks, but the current upstream-output regression test fails with the checked-in adapter (also with MKLDNN disabled); do not claim model equivalence or change the expected values to hide that failure. Backend packaging uses `-DskipTests`; image builds do not replace `backend` integration tests, dashboard regression tests or authenticated browser QA. Retain backups and compare table counts before bringing up the migrated backend.
 
+The `webhook-worker` service starts with the stack and processes pending WooCommerce webhook deliveries in batches, pausing five seconds between batches. After updating the checkout, rerun the launcher with `-Action up` once to create the service. Use `-Action logs -Service webhook-worker` to inspect runner errors. Webhooks still require an active connection with the correct event topic, URL and secret.
+
 ## Backend
 
 See [`backend/README.md`](backend/README.md) for backend architecture, setup, local development, build, and test instructions.

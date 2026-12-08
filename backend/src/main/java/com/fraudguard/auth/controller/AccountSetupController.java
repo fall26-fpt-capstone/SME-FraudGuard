@@ -1,6 +1,7 @@
 package com.fraudguard.auth.controller;
 
 import com.fraudguard.auth.dto.request.AccountSetupRequest;
+import com.fraudguard.auth.dto.response.AccountSetupResponse;
 import com.fraudguard.auth.service.AccountProvisioningService;
 
 import jakarta.validation.Valid;
@@ -18,8 +19,7 @@ public class AccountSetupController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> setup(@Valid @RequestBody AccountSetupRequest request) {
-        service.completeSetup(request);
-        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    public ResponseEntity<AccountSetupResponse> setup(@Valid @RequestBody AccountSetupRequest request) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.completeSetup(request));
     }
 }

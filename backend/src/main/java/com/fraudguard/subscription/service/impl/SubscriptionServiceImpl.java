@@ -131,11 +131,17 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         catch (ResponseStatusException e) { return e.getStatusCode().value()==503?ipn("99"):ipn("97"); }
         return apply(verified,null);
     }
-    @Transactional(readOnly=true)
     public PaymentReturn paymentReturn(Map<String,List<String>> parameters) {
         var verified=gateway.verify(parameters);
+        // Return and IPN authenticate the same signed result and share one atomic effect.
+        var result=apply(verified,null);
+        switch (result.code()) {
+            case "00", "02" -> { }
+            case "01" -> throw missing("Purchase not found");
+            case "04", "97" -> throw bad("Payment does not match the stored quote");
+            default -> throw conflict("Verified payment conflicts with the stored purchase");
+        }
         var p=purchases.findByReference(verified.reference()).orElseThrow(()->missing("Purchase not found"));
-        if (!matches(p,verified)) throw bad("Payment does not match the stored quote");
         return new PaymentReturn(p.getId(),p.getStatus(),p.getStatus().equals("PAID"));
     }
     @Transactional(propagation=Propagation.NOT_SUPPORTED)

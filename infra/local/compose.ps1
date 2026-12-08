@@ -2,7 +2,7 @@ param(
     [ValidateSet('up', 'stop', 'status', 'build', 'logs')]
     [string]$Action = 'up',
     [string]$RuntimeEnv = (Join-Path $env:LOCALAPPDATA 'FraudGuard\compose-local\compose.env'),
-    [ValidateSet('postgres', 'backend', 'dashboard', 'landing', 'shop-db', 'miumart', 'ai')]
+    [ValidateSet('postgres', 'backend', 'dashboard', 'landing', 'shop-db', 'miumart', 'webhook-worker', 'ai')]
     [string[]]$Service,
     [switch]$WithoutAi,
     [switch]$Rebuild

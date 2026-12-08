@@ -137,6 +137,25 @@ services:
       retries: 30
     restart: unless-stopped
 
+  webhook-worker:
+    image: wordpress:cli-php8.3@sha256:a952446de3c7cd9401d75a89c4e73f7123f500d9a3a981a9b72a936b8c390737
+    user: "33:33"
+    working_dir: /var/www/html
+    restart: unless-stopped
+    depends_on:
+      miumart:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-env
+      HOME: /tmp
+      WP_CLI_CONFIG_PATH: /workspace/wp-cli.yml
+    command: [sh, /workspace/webhook-worker.sh]
+    volumes:
+      - shop_wordpress:/var/www/html
+      - ./infra/woocommerce:/workspace:ro
+      - ./infra/woocommerce/local-safety.php:/var/www/html/wp-content/mu-plugins/miu-local-safety.php:ro
+      - ./infra/woocommerce/theme:/var/www/html/wp-content/themes/miu-mart:ro
+
   ai:
     profiles: [ai]
     build:

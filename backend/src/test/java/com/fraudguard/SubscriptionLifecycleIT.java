@@ -127,16 +127,58 @@ class SubscriptionLifecycleIT {
         activation(sme,handover().path("version").asLong(),true).andExpect(status().isConflict());
     }
 
-    @Test void returnNeverGrantsAndVerifiedIpnAppliesExactlyOnce() throws Exception {
+    @Test void verifiedReturnAppliesWithoutIpnAndEitherCallbackReplaysSafely() throws Exception {
         active(free,null); var p=create(UUID.randomUUID(),"MONTH"); var fields=callback(p,"00","00","1234567");
-        notification("return",fields).andExpect(status().isOk()).andExpect(jsonPath("$.entitlementApplied").value(false));
-        current().andExpect(jsonPath("$.planType").value("FREE"));
-        notification("ipn",fields).andExpect(jsonPath("$.RspCode").value("00"));
+        notification("return",fields).andExpect(jsonPath("$.status").value("PAID")).andExpect(jsonPath("$.entitlementApplied").value(true));
         current().andExpect(jsonPath("$.planType").value("SUBSCRIPTION"));
         notification("ipn",fields).andExpect(jsonPath("$.RspCode").value("02"));
         notification("return",fields).andExpect(jsonPath("$.entitlementApplied").value(true));
         assertThat(terms.findAll().stream().filter(t->t.getWorkspaceId().equals(workspace.getId()))).hasSize(1);
         mvc.perform(get("/api/v1/subscription/purchases/"+p.path("id").asText()).header("Authorization","Bearer "+other)).andExpect(status().isNotFound());
+    }
+
+    @Test void returnAndIpnArrivingTogetherApplyOneTerm() throws Exception {
+        active(free,null);var p=create(UUID.randomUUID(),"MONTH");var fields=callback(p,"00","00","6234567");
+        var route=new java.util.concurrent.atomic.AtomicInteger();
+        var responses=concurrent(()->{
+            String channel=route.getAndIncrement()==0?"return":"ipn";
+            var response=body(notification(channel,fields).andReturn());
+            return channel+":"+response.path(channel.equals("return")?"status":"RspCode").asText();
+        });
+        assertThat(responses).contains("return:PAID");
+        assertThat(responses.stream().filter(x->x.startsWith("ipn:"))).allMatch(x->Set.of("ipn:00","ipn:02").contains(x));
+        assertThat(terms.findAll().stream().filter(t->t.getWorkspaceId().equals(workspace.getId()))).hasSize(1);
+    }
+
+    @Test void unsignedMismatchedAndOutOfWindowReturnsNeverGrant() throws Exception {
+        active(free,null);var p=create(UUID.randomUUID(),"MONTH");
+        mvc.perform(get("/api/v1/payments/vnpay/return").param("vnp_ResponseCode","00").param("vnp_SecureHash","bad"))
+                .andExpect(status().isBadRequest());
+        var wrongAmount=callback(p,"00","00","7234567");wrongAmount.put("vnp_Amount","100");
+        signedNotification("return",wrongAmount).andExpect(status().isBadRequest());
+        var late=callback(p,"00","00","7234567");late.put("vnp_PayDate","20280131110000");
+        signedNotification("return",late).andExpect(status().isConflict());
+        current().andExpect(jsonPath("$.planType").value("FREE"));
+        assertThat(purchases.findById(UUID.fromString(p.path("id").asText())).orElseThrow().getStatus()).isEqualTo("PENDING");
+    }
+
+    @Test void unsuccessfulReturnRecordsStatusWithoutEntitlement() throws Exception {
+        active(free,null);
+        var pending=create(UUID.randomUUID(),"MONTH");
+        notification("return",callback(pending,"00","01","0")).andExpect(jsonPath("$.status").value("PENDING"));
+        notification("return",callback(pending,"24","02","0")).andExpect(jsonPath("$.status").value("CANCELLED"));
+        var failed=create(UUID.randomUUID(),"MONTH");
+        notification("return",callback(failed,"07","02","0")).andExpect(jsonPath("$.status").value("FAILED"));
+        current().andExpect(jsonPath("$.planType").value("FREE"));
+    }
+
+    @Test void returnFailureRollsBackAndRetryCanApplyPayment() throws Exception {
+        active(free,null);var p=create(UUID.randomUUID(),"MONTH");var fields=callback(p,"00","00","8234567");
+        doThrow(new DataAccessResourceFailureException("Synthetic outage")).when(events).save(any());
+        try { signedNotification("return",fields).andExpect(status().isServiceUnavailable()); }
+        finally { reset(events); }
+        assertThat(purchases.findById(UUID.fromString(p.path("id").asText())).orElseThrow().getStatus()).isEqualTo("PENDING");
+        notification("return",fields).andExpect(jsonPath("$.entitlementApplied").value(true));
     }
 
     @Test void failedCancelledPendingTamperedUnknownAndWrongAmountDoNotGrant() throws Exception {
@@ -244,9 +286,12 @@ class SubscriptionLifecycleIT {
         fields.put("vnp_PayDate",DateTimeFormatter.ofPattern("yyyyMMddHHmmss").format(now.atZone(ZoneId.of("Asia/Ho_Chi_Minh"))));return fields;
     }
     private ResultActions notification(String route,Map<String,String> fields) throws Exception {
+        return signedNotification(route,fields).andExpect(status().isOk());
+    }
+    private ResultActions signedNotification(String route,Map<String,String> fields) throws Exception {
         String canonical=new TreeMap<>(fields).entrySet().stream().filter(e->!e.getValue().isEmpty()).map(e->encode(e.getKey())+"="+encode(e.getValue())).collect(Collectors.joining("&"));
         var mac=Mac.getInstance("HmacSHA512");mac.init(new SecretKeySpec("Synthetic-integration-secret".getBytes(StandardCharsets.UTF_8),"HmacSHA512"));
-        var builder=get("/api/v1/payments/vnpay/"+route);fields.forEach(builder::param);builder.param("vnp_SecureHash",HexFormat.of().formatHex(mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8))));return mvc.perform(builder).andExpect(status().isOk());
+        var builder=get("/api/v1/payments/vnpay/"+route);fields.forEach(builder::param);builder.param("vnp_SecureHash",HexFormat.of().formatHex(mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8))));return mvc.perform(builder);
     }
     private List<String> concurrent(Callable<String> action) throws Exception { var start=new CountDownLatch(1);try(var pool=Executors.newFixedThreadPool(2)){Callable<String> run=()->{start.await();return action.call();};var a=pool.submit(run);var b=pool.submit(run);start.countDown();return List.of(a.get(20,TimeUnit.SECONDS),b.get(20,TimeUnit.SECONDS));} }
     private String encode(String value) { return URLEncoder.encode(value,StandardCharsets.UTF_8); }

@@ -515,7 +515,9 @@ class BusinessJourneyIT {
         String token = delivered.remove(login);
         assertThat(token != null).isTrue();
         var body = Map.of("token", token, "password", PASSWORD, "confirmation", PASSWORD);
-        api("POST", "/auth/setup", null, body, 204);
+        var setup = api("POST", "/auth/setup", null, body, 200);
+        assertThat(setup.path("workspaceKey").asText()).isEqualTo(workspaceKey);
+        assertThat(setup.path("loginPath").asText()).isEqualTo("/login");
         api("POST", "/auth/setup", null, body, 400);
         return login(login, "ENTERPRISE", workspaceKey);
     }
