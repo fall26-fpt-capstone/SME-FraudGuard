@@ -41,17 +41,6 @@ test('CSV preserves Vietnamese and special characters while neutralizing spreads
   assert.ok(csv.includes('"\'=1+1","-5"'));
 });
 
-test('member role changes wait until assigned cases are reassigned or closed', () => {
-  const { canSaveMember } = loadRoles();
-  const admin = { id: 'admin', name: 'Admin', email: 'admin@example.test', role: 'SME Admin', enterpriseId: 'company' };
-  const member = { id: 'member', name: 'Member', email: 'member@example.test', role: 'Investigator', enterpriseId: 'company' };
-  const changed = { ...member, role: 'Operator' };
-  const active = { scoringSource: 'AI', caseId: 'case', assignedInvestigatorId: member.id, assignedInvestigator: 'Old name', caseStatus: 'Assigned' };
-  for (const caseStatus of ['Assigned', 'Investigating', 'Reported']) assert.equal(canSaveMember(admin, changed, [admin, member], [{ ...active, caseStatus }]), false);
-  assert.equal(canSaveMember(admin, changed, [admin, member], [{ ...active, assignedInvestigatorId: 'other' }]), true);
-  for (const caseStatus of ['Confirmed Fraud', 'False Alarm', 'Resolved']) assert.equal(canSaveMember(admin, changed, [admin, member], [{ ...active, caseStatus }]), true);
-  assert.equal(canSaveMember(admin, member, [admin, member], [active]), true);
-});
 
 test('case lifecycle keeps assignment by ID through renamed users and enterprise decisions', () => {
   const { canUpdateCase, isCaseAssignee } = load('src/utils/case-workflow.ts');
@@ -73,35 +62,10 @@ test('case lifecycle keeps assignment by ID through renamed users and enterprise
   assert.equal(canUpdateCase(closed, assigned, operator), false);
 });
 
-test('investigator report uses account ID first and supports legacy name assignments', () => {
-  const React = require('react');
-  const { renderToStaticMarkup } = require('react-dom/server');
-  const translations = load('src/config/translations.ts').translations;
-  const component = load('src/components/fraudguard-dashboard/ReportsView.tsx', {
-    '@/utils/export-csv': {},
-    './RiskLevelBadge': { RiskLevelBadge: () => null },
-    './ScoringSourceBadge': { ScoringSourceBadge: () => null },
-    '@/context/ToastProvider': { useToast: () => ({ toast() {} }) },
-    '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi', t: translations.vi }) },
-    './SecurityDashboard.module.css': { default: {} },
-  }).ReportsView;
-  const base = { scoringSource: 'AI', caseId: 'CASE', caseStatus: 'Assigned', riskLevel: 'Abnormal', processedAt: new Date().toISOString(), projectId: 'p1', projectName: 'Wallet' };
-  const html = renderToStaticMarkup(React.createElement(component, {
-    currentUser: { id: 'owner', name: 'New name', role: 'Investigator' },
-    transactions: [
-      { ...base, id: '1', transactionReference: 'ID-OWNED', assignedInvestigatorId: 'owner', assignedInvestigator: 'Old name' },
-      { ...base, id: '2', transactionReference: 'OTHER-OWNER', assignedInvestigatorId: 'other', assignedInvestigator: 'New name' },
-      { ...base, id: '3', transactionReference: 'LEGACY-OWNED', assignedInvestigator: 'New name' },
-    ],
-  }));
-  assert.match(html, /ID-OWNED/);
-  assert.match(html, /LEGACY-OWNED/);
-  assert.doesNotMatch(html, /OTHER-OWNER/);
-});
 const engine = load('src/utils/rule-sandbox.ts');
 const { evaluateSandboxRule: evaluate, nextSandboxVersion } = engine;
 const lifecycle = load('src/utils/rule-lifecycle.ts', { './rule-sandbox': engine });
-const rules = load('src/data/fraudguard-rules.ts').fraudGuardRules;
+const rules = require('./helpers/case-lifecycle-fixtures.cjs').fraudGuardRules;
 const condition = (field, operator, value) => ({ type: 'condition', id: field, field, operator, value });
 const group = (logic, children) => ({ type: 'group', id: 'group', logic, children });
 const rule = (node) => ({ ...rules[0], conditionGroup: group('AND', [node]) });
@@ -154,122 +118,6 @@ test('versions advance from the selected version and reject unsupported formats'
   assert.equal(nextSandboxVersion('draft'), null);
 });
 
-// Exercise the real component handlers without a browser; this is not a DOM/E2E test.
-function harness(initialRules = rules, withPublisher = true, extraProps = {}) {
-  const states = [], effectDeps = [], toasts = [], published = [];
-  let cursor, effects, dirty, tree, props;
-  const react = {
-    useState(initial) {
-      const slot = cursor++;
-      if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial;
-      return [states[slot], (value) => { const next = typeof value === 'function' ? value(states[slot]) : value; if (!Object.is(next, states[slot])) { states[slot] = next; dirty = true; } }];
-    },
-    useEffect(effect, deps) {
-      const slot = cursor++;
-      if (!effectDeps[slot] || deps.some((d, i) => !Object.is(d, effectDeps[slot][i]))) { effectDeps[slot] = deps; effects.push(effect); }
-    },
-  };
-  const translations = load('src/config/translations.ts').translations;
-  const component = load('src/components/fraudguard-dashboard/RuleTestingView.tsx', {
-    './ReadableConditions': load('src/components/fraudguard-dashboard/ReadableConditions.tsx', { './SecurityDashboard.module.css': { default: {} } }),
-    react, './RuleSetTestingView': { RuleSetTestingView: () => null }, '@/utils/rule-sandbox': engine, '@/utils/rule-lifecycle': lifecycle, './SecurityDashboard.module.css': { default: {} },
-    'lucide-react': { Play: 'icon', Check: 'icon', Sliders: 'icon' },
-    '@/context/ToastProvider': { useToast: () => ({ toast: (...args) => toasts.push(args) }) },
-    '@/context/LanguageContext': { useLanguage: () => ({ language: 'en', t: translations.en }) },
-  }).RuleTestingView;
-  props = { rules: initialRules, onPublishRule: withPublisher ? (r) => { published.push(r); props.rules = props.rules.map((old) => old.id === r.id ? r : old); } : undefined };
-  function render() {
-    for (let i = 0; i < 10; i++) { cursor = 0; effects = []; dirty = false; tree = component(props); effects.forEach((e) => e()); if (!dirty) return; }
-    throw Error('Render did not settle');
-  }
-  function nodes() { const result = []; function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object' && n.props) { result.push(n); walk(n.props.children); } } walk(tree); return result; }
-  const action = (name) => nodes().find((n) => n.type === 'button' && n.props.onClick?.name === name);
-  const click = (name) => { const button = action(name); assert.ok(button); if (!button.props.disabled) button.props.onClick(); render(); };
-  const change = (id, value) => { nodes().find((n) => n.props.id === id).props.onChange({ target: { value } }); render(); };
-  Object.assign(props, extraProps);
-  render();
-  nodes().find(n => n.props.id === 'sandbox-single-mode')?.props.onClick(); render();
-  return { action, click, change, nodes, toasts, published, render };
-}
-
-test('sandbox isolates the selected enterprise even when active sets reuse rule IDs', () => {
-  const activeRules = ['p1', 'p2'].map(project => ({ ...rules[0], appliesTo: { ...rules[0].appliesTo, projects: [project] } }));
-  const ui = harness(rules, true, { activeRules, enterprises: [
-    { id: 'e1', name: 'First', projectIds: ['p1'] },
-    { id: 'e2', name: 'Second', projectIds: ['p2'] },
-  ] });
-  ui.nodes().find(n => n.type === 'button' && n.props.children === 'Rule set test').props.onClick(); ui.render();
-  let sandbox = ui.nodes().find(n => n.props.enterpriseLabel === 'First');
-  assert.equal(sandbox.props.rules.length, 1);
-  assert.equal(sandbox.props.rules[0].appliesTo.projects[0], 'p1');
-  ui.nodes().find(n => n.type === 'select' && n.props.value === 'e1').props.onChange({ target: { value: 'e2' } }); ui.render();
-  sandbox = ui.nodes().find(n => n.props.enterpriseLabel === 'Second');
-  assert.equal(sandbox.props.rules.length, 1);
-  assert.equal(sandbox.props.rules[0].appliesTo.projects[0], 'p2');
-});
-
-test('deployment sandbox directs publication to the enterprise draft instead of individual rules', () => {
- let opened;
- const ui = harness(rules, false, { enterprises: [{ id: 'e1', name: 'First', projectIds: ['p1'] }], onOpenDraft: id => { opened = id; } });
- assert.equal(ui.nodes().some(n => n.props.id === 'sandbox-single-mode'), false);
- assert.equal(ui.action('handlePublishVersion'), undefined);
- ui.nodes().find(n => n.type === 'button' && n.props.children === 'Open rule set to test the draft').props.onClick();
- assert.equal(opened, 'e1');
-});
-
-test('publish requires a passing current test; changing rules invalidates even if reverted', () => {
-  const ui = harness(rules.map(r => lifecycle.saveRuleDraft(r, { ...r, description: r.description + " revised" })));
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-  ui.click('handleRunSandboxTest');
-  assert.match(ui.toasts.at(-1)[1], /5\/5/);
-  assert.equal(ui.action('handlePublishVersion').props.disabled, false);
-  ui.change('sandbox-rule', 'rule-cod-002');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-  ui.change('sandbox-rule', 'rule-cod-001');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-  ui.click('handleRunSandboxTest');
-  ui.click('handlePublishVersion');
-  assert.equal(ui.published[0].version, 'v1.1');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-});
-
-test('changed conditions fail independent labels and missing fields block publishing', () => {
-  const changed = {...rules[0], conditionGroup: group('AND', [condition('amount', '>', 15000000)])};
-  const ui = harness([changed, ...rules.slice(1)]);
-  ui.click('handleRunSandboxTest');
-  assert.match(ui.toasts.at(-1)[1], /4\/5/);
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-  ui.change('sandbox-rule', 'rule-cod-004');
-  ui.click('handleRunSandboxTest');
-  assert.match(ui.toasts.at(-1)[1], /5\/5/);
-  ui.change('sandbox-rule', 'rule-001');
-  ui.click('handleRunSandboxTest');
-  assert.ok(ui.nodes().some((n) => n.props.role === 'alert' && JSON.stringify(n.props.children).includes('velocity.tx_count.1h')));
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-});
-
-test('no rules or no publish callback cannot report a successful publication', () => {
-  assert.equal(harness([]).action('handleRunSandboxTest').props.disabled, true);
-  const ui = harness(rules, false);
-  ui.click('handleRunSandboxTest');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-});
-
-test('demo rule and fallback transactions agree with triggered rules and alerts', () => {
-  const transactions = load('src/data/fraudguard-transactions.ts').fraudGuardTransactions;
-  for (const tx of transactions) {
-    assert.equal('riskScore' in tx, false);
-    assert.ok(['Normal', 'Abnormal'].includes(tx.riskLevel));
-    if (tx.scoringSource !== 'AI') {
-      assert.equal(tx.riskLevel === 'Abnormal', tx.triggeredRules.length > 0, tx.id);
-      if (tx.riskLevel === 'Abnormal') assert.ok(tx.alertId, tx.id);
-    }
-  }
-  for (const rule of rules) {
-    assert.equal('riskPoints' in rule, false);
-    assert.equal('threshold' in rule, false);
-  }
-});
 
 test('CSV exports classification, source and explanation without a score', async () => {
   let blob;
@@ -314,10 +162,6 @@ test('new rule first publication is v1.0 and disabled; forged lifecycle fields a
   assert.equal(published.version, 'v1.0');
   assert.equal(published.enabled, false);
 });
-test('unchanged published rule cannot be republished after a passing sandbox run', () => {
-  const ui = harness(); ui.click('handleRunSandboxTest');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-});
 
 const ingestion = load('src/utils/ingestion-validation.ts');
 test('CSV and JSON validation reads content and rejects incomplete transactions', () => {
@@ -331,18 +175,6 @@ test('CSV and JSON validation reads content and rejects incomplete transactions'
 });
 test('saving an unchanged published definition does not create a publishable draft', () => {
   assert.equal(lifecycle.saveRuleDraft(rules[0], { ...rules[0] }).draft, undefined);
-});
-
-test('custom dataset supports new rules, rejects out-of-scope samples, and edits invalidate publication', () => {
-  const draft = lifecycle.saveRuleDraft(undefined, { ...rules[0], id: 'custom-qa', appliesTo: { projects: ['qa'], transactionTypes: ['payment'] }, conditionGroup: group('AND', [condition('amount', '>', 10)]) });
-  const ui = harness([draft]);
-  const sample = { id: 'one', ref: 'QA-1', projectId: 'qa', transactionType: 'payment', fields: { amount: 11 }, expectedAnomaly: true };
-  ui.change('sandbox-dataset', JSON.stringify([sample])); ui.click('handleRunSandboxTest');
-  assert.equal(ui.action('handlePublishVersion').props.disabled, false);
-  ui.change('sandbox-dataset', JSON.stringify([{ ...sample, projectId: 'wrong' }]));
-  assert.equal(ui.action('handlePublishVersion').props.disabled, true);
-  ui.click('handleRunSandboxTest');
-  assert.ok(ui.nodes().some(n => n.props.role === 'alert' && JSON.stringify(n.props.children).includes('scope')));
 });
 
 const cases = load('src/utils/case-workflow.ts');
@@ -406,9 +238,12 @@ test('dataset parser accepts unlabeled samples but rejects duplicate IDs and inv
   assert.throws(() => ruleSet.parseRuleSetSamples(JSON.stringify([{ ...sample, fields: { amount: null } }])), /fields/);
 });
 
+function loadEnterprises() {
+  return { ...load('src/utils/enterprise.ts'), demoEnterprises: require('./helpers/case-lifecycle-fixtures.cjs').demoEnterprises };
+}
 const enterpriseData = loadEnterprises();
 test('SME transaction scope excludes foreign projects and fails closed without an enterprise', () => {
- const data = load('src/data/fraudguard-transactions.ts').fraudGuardTransactions;
+ const data = require('./helpers/case-lifecycle-fixtures.cjs').fraudGuardTransactions;
  for (const role of ['SME Admin', 'Operator']) {
    const abc = enterpriseData.transactionsForEnterprise(data, { role, enterpriseId: 'tenant-abc' }, enterpriseData.demoEnterprises);
    assert.ok(abc.length > 0);
@@ -421,7 +256,7 @@ test('SME transaction scope excludes foreign projects and fails closed without a
  assert.equal(enterpriseData.transactionsForEnterprise(data, { role: 'SME Admin' }, enterpriseData.demoEnterprises).length, 0);
  assert.equal(enterpriseData.transactionsForEnterprise(data, { role: 'SME Admin', enterpriseId: 'unknown' }, enterpriseData.demoEnterprises).length, 0);
 });
-const roleData = loadRoles();
+const roleData = load('src/utils/permissions.ts');
 
 test('route access follows each role and rejects legacy or unknown roles', () => {
  assert.equal(roleData.canAccessView('Investigator', 'reports'), true);
@@ -527,35 +362,6 @@ test('draft and publication preserve the current handover until an atomic releas
  assert.throws(() => managed.handoverSet(corrupted, 2, 'Staff'));
 });
 
-test('rule set UI creates, tests, reviews, publishes and activates a version', () => {
- const states = []; let cursor, tree;
- const react = { useState(initial) { const slot = cursor++; if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial; return [states[slot], value => { states[slot] = typeof value === 'function' ? value(states[slot]) : value; }]; } };
- const Tester = () => null;
- const component = load('src/components/fraudguard-dashboard/RuleSetsView.tsx', {
-  './ReadableConditions': load('src/components/fraudguard-dashboard/ReadableConditions.tsx', { './SecurityDashboard.module.css': { default: {} } }),
-  react, './EnterpriseRulesView': { EnterpriseRulesView: () => null }, '@/utils/enterprise': enterpriseData, '@/data/fraudguard-roles': roleData, '@/utils/rule-set': ruleSet, '@/utils/rule-set-lifecycle': managed, './RuleSetTestingView': { RuleSetTestingView: Tester }, '@/utils/rule-lifecycle': lifecycle,
-  '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) }, './SecurityDashboard.module.css': { default: {} },
-  './DetailAction': { DetailAction: (p) => require('react').createElement('button', { type: 'button', onClick: p.onClick }, 'Chi tiết') }
- }).RuleSetsView;
- const s = draftSet();
- const props = { sets: [s], rules: s.draft.rules, projects: [{ id: 'p1', name: 'Wallet' }], enterprises: [{ id: 'e1', name: 'Enterprise', projectIds: ['p1'], deploymentStaffId: 'staff' }], currentUser: { id: 'staff', role: 'Implementation Staff' }, onAssign() {}, reviewer: 'Admin', onOpenLibrary() {}, onChange(next) { props.sets = next; } };
- function render() { cursor = 0; tree = component(props); }
- function nodes() { const out = []; function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { out.push(n); walk(n.props.children); } } walk(tree); return out; }
- function button(text) { return nodes().find(n => (n.type === 'button' && (Array.isArray(n.props.children) ? n.props.children.filter(child => typeof child === 'string').join('') : n.props.children) === text) || (text === 'Chi tiết' && typeof n.type === 'function' && n.type.name === 'DetailAction')); }
- function click(text) { const b = button(text); assert.ok(b, text); assert.ok(!b.props.disabled, text); b.props.onClick(); render(); }
- render(); click('Chi tiết');
- assert.equal(button('Phát hành phiên bản tập rule').props.disabled, true);
- nodes().find(n => n.type === Tester).props.onTestCompleted([labeledSample]); render();
- assert.equal(button('Phát hành phiên bản tập rule').props.disabled, true);
- nodes().find(n => n.type === 'textarea').props.onChange({ target: { value: 'Verified the business specification.' } }); render();
- nodes().filter(n => n.type === 'input' && n.props.type === 'checkbox').at(-1).props.onChange({ target: { checked: true } }); render();
- click('Phát hành phiên bản tập rule');
- assert.equal(props.sets[0].versions.length, 1); assert.equal(props.sets[0].activeVersion, undefined);
- click('Áp dụng và bàn giao'); assert.equal(props.sets[0].activeVersion, 1);
- assert.equal(props.sets[0].handover.version, 1);
- click('Tạo phiên bản nháp mới');
- assert.equal(props.sets[0].activeVersion, 1); assert.equal(button('Phát hành phiên bản tập rule').props.disabled, true);
-});
 
 test('enterprise roles separate platform administration from assigned deployment', () => {
  const admin = { id: 'admin', role: 'Platform Admin' }, staff = { id: 'staff', role: 'Implementation Staff' };
@@ -594,9 +400,7 @@ test('legacy migration preserves single releases, archives ambiguous project set
  assert.equal(original.projectId,'p1');
 });
 
-const React = require('react');
-const { renderToStaticMarkup } = require('react-dom/server');
-const readable = load('src/components/fraudguard-dashboard/ReadableConditions.tsx', { './SecurityDashboard.module.css': { default: {} } });
+
 test('duplicate rule IDs cannot be snapshotted, tested or published as a set',()=>{
  const duplicateRules=[rules[0],structuredClone(rules[0])];
  assert.throws(()=>managed.snapshotRules(duplicateRules,['proj-abc-cod']),/Trùng mã/);
@@ -615,61 +419,6 @@ test('legacy duplicate active rules are reported as errors instead of inflated s
   assert.equal(result.result, 'Undetermined');
   assert.match(result.rules[0].error, /Trùng mã/);
 });
-const businessView = load('src/components/fraudguard-dashboard/EnterpriseRulesView.tsx', {
- './ReadableConditions': readable,
- '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) },
- './SecurityDashboard.module.css': { default: {} }
-}).EnterpriseRulesView;
-const business = { id: 'e1', name: 'Enterprise', projectIds: ['p1'], deploymentStaffId: 'staff' };
-function businessHtml(set) { return renderToStaticMarkup(React.createElement(businessView, { set, enterprise: business, projects: [{ id: 'p1', name: 'Wallet' }] })); }
-function handedOverSet() {
- const draft = draftSet(); draft.draft.test = managed.testDraft(draft, [labeledSample]);
- const published = managed.publishSet(draft, 'Reviewer', 'INTERNAL_REVIEW_ONLY');
- return { ...published, activeVersion: 1, handover: { version: 1, by: 'Reviewer', at: '2026-10-15T00:00:00Z' } };
-}
-test('SME pending view explains handover without a dead details button or draft exposure', () => {
- const set = draftSet(); set.draft.rules[0].name = 'SECRET_DRAFT';
- const html = businessHtml(set);
- assert.match(html, /Đội triển khai đang chuẩn bị/);
- assert.doesNotMatch(html, /SECRET_DRAFT|Xem chi tiết|disabled|conditionGroup/);
-});
-test('SME sees readable handed-over conditions, never draft definitions or review evidence', () => {
- const set = handedOverSet(); set.draft = { rules: [{ ...set.versions[0].rules[0], name: 'SECRET_DRAFT' }] };
- const html = businessHtml(set);
- assert.match(html, /Xem chi tiết/); assert.match(html, /Số tiền giao dịch/); assert.match(html, /lớn hơn/); assert.match(html, /Đang áp dụng/);
- assert.doesNotMatch(html, /SECRET_DRAFT|INTERNAL_REVIEW_ONLY|conditionGroup|<pre/);
-});
-test('activation keeps last handover visible but marks it as no longer active until new handover', () => {
- const set = handedOverSet(); set.versions.push({ ...structuredClone(set.versions[0]), version: 2, rules: [{ ...set.versions[0].rules[0], name: 'UNDELIVERED_VERSION' }] });
- const next = managed.activateSet([set], set.id, 2)[0];
- assert.equal(next.handover.version, 1);
- const html = businessHtml(next);
- assert.match(html, /Đang cập nhật/); assert.match(html, /không phải phiên bản đang được kích hoạt/);
- assert.doesNotMatch(html, /UNDELIVERED_VERSION/);
-});
-test('readable conditions preserve nested AND/OR and strict versus inclusive comparisons', () => {
- const node = group('OR', [condition('amount', '>', 10), group('AND', [condition('amount', '>=', 20), condition('device.is_new', '==', false)])]);
- const html = renderToStaticMarkup(React.createElement(readable.ReadableConditions, { node, vi: true }));
- assert.match(html, /ít nhất một/); assert.match(html, /tất cả điều kiện/);
- assert.match(html, /lớn hơn/); assert.match(html, /từ/); assert.match(html, /Không/);
-});
-
-
-test('initial and switched demo accounts land on their role homepage', () => {
-  const { DEFAULT_DEMO_USER, DEMO_USERS, getRoleHomeView } = loadRoles();
-  assert.equal(DEFAULT_DEMO_USER.id, 'usr-deployment');
-  assert.equal(getRoleHomeView(DEFAULT_DEMO_USER.role), 'rule-sets');
-  const expected = {
-    'Platform Admin': 'platform-health',
-    'Implementation Staff': 'rule-sets',
-    'Operator': 'active-cases',
-    'Investigator': 'active-cases',
-    'SME Admin': 'risk-overview',
-    'Viewer': 'risk-overview',
-  };
-  for (const user of DEMO_USERS) assert.equal(getRoleHomeView(user.role), expected[user.role]);
-});
-
  test('rule and fallback alerts cannot enter investigation', () => {
  for (const scoringSource of ['RULE','RULE_FALLBACK']) {
  const tx = { id: 'tx', scoringSource, riskLevel: 'Abnormal' };
@@ -686,54 +435,6 @@ test('initial and switched demo accounts land on their role homepage', () => {
  assert.equal(cases.canUpdateCase(started,{...started,caseStatus:'Reported',investigationReport:{notes:' ',submittedBy:'Owner'}},actor),false);
  assert.equal(cases.canUpdateCase(started,{...started,caseStatus:'Reported',investigationReport:{notes:'Evidence',submittedBy:'Other'}},{...actor,name:'Other'}),false);
  });
-
-function caseDrawerHarness(source, role = 'Operator') {
- const states=[]; let cursor=0, tree;
- const translations=load('src/config/translations.ts').translations;
- const props={open:true,currentRole:role,currentUserName:'Owner',onClose:()=>{},transaction:{id:'tx',transactionReference:'TX',scoringSource:source,riskLevel:'Abnormal',triggeredRules:[],processedAt:new Date().toISOString(),caseId:'case',caseStatus:'Open'},onUpdateTransaction(next){assert.equal(cases.canUpdateCase(props.transaction,next,{role,name:'Owner'}),true);props.transaction=next;}};
- const component=load('src/components/fraudguard-dashboard/AlertCaseDrawer.tsx',{
- react:{useState(initial){const slot=cursor++;if(!(slot in states))states[slot]=initial;return [states[slot],v=>states[slot]=v];},useEffect(){}},
- './ReadableConditions':readable, '@/hooks/useDialogFocus':{useDialogFocus:()=>null}, './RuleEvaluationDetails':{RuleEvaluationDetails:()=>null}, './RiskLevelBadge':{RiskLevelBadge:()=>null}, './ScoringSourceBadge':{ScoringSourceBadge:()=>null}, '@/context/ToastProvider':{useToast:()=>({toast(){}})}, '@/context/LanguageContext':{useLanguage:()=>({language:'en',t:translations.en})}, './SecurityDashboard.module.css':{default:{}}
- }).AlertCaseDrawer;
- function render(){cursor=0;tree=component(props);}
- function nodes(){const result=[];function walk(n){if(Array.isArray(n))n.forEach(walk);else if(n?.props){result.push(n);walk(n.props.children);}}walk(tree);return result;}
- function click(name){const b=nodes().find(n=>n.type==='button'&&n.props.onClick?.name===name);assert.ok(b,name);assert.ok(!b.props.disabled);b.props.onClick();render();}
- render();return {props,nodes,click,render};
-}
-test('rule and fallback detail UI hides case creation, assignment and self-investigation',()=>{
- for(const source of ['RULE','RULE_FALLBACK']){
- const ui=caseDrawerHarness(source);
- const actions=ui.nodes().filter(n=>n.type==='button').map(n=>n.props.onClick?.name);
- for(const action of ['handleCreateCase','handleAssignInvestigator','handleSelfInvestigate','handleSubmitInvestigationReport'])assert.ok(!actions.includes(action),action);
- }
-});
-test('operator detail UI supports self-investigation, notes and report submission end to end',()=>{
- const ui=caseDrawerHarness('AI');ui.click('handleSelfInvestigate');
- assert.equal(ui.props.transaction.assignedInvestigator,'Owner');
- const inputs=ui.nodes().filter(n=>n.type==='textarea'||n.type==='input'&&!n.props.type);
- assert.ok(inputs.length>=2);
- for(const input of inputs) input.props.onChange({target:{value:'Evidence reviewed'}});
- ui.render();ui.click('handleAddInvestigatorNote');
- assert.ok(ui.props.transaction.investigationNotes.some(n=>n.text==='Evidence reviewed'));
- ui.click('handleSubmitInvestigationReport');
- assert.equal(ui.props.transaction.caseStatus,'Reported');
- assert.equal(ui.props.transaction.investigationReport.submittedBy,'Owner');
-});
-
-test('demo membership enforces enterprise boundary, role restrictions and unique identity',()=>{
- const {canSaveMember,DEMO_USERS}=loadRoles();
- assert.equal(new Set(DEMO_USERS.map(u=>u.role)).size,5);
- assert.ok(!DEMO_USERS.some(u=>['Viewer','Operation','Deployment Staff'].includes(u.role)));
- const admin=DEMO_USERS.find(u=>u.id==='usr-sme-admin');
- const member={...admin,id:'new',name:'New person',email:'new@example.com',role:'Operator'};
- assert.equal(canSaveMember(admin,member,DEMO_USERS),true);
- assert.equal(canSaveMember({...admin,role:'Operator'},member,DEMO_USERS),false);
- assert.equal(canSaveMember(admin,{...member,enterpriseId:'tenant-techpay'},DEMO_USERS),false);
- assert.equal(canSaveMember(admin,{...member,role:'Platform Admin'},DEMO_USERS),false);
- assert.equal(canSaveMember(admin,{...member,id:admin.id},DEMO_USERS),false);
- assert.equal(canSaveMember(admin,{...member,email:admin.email},DEMO_USERS),false);
- assert.equal(canSaveMember(admin,{...member,email:'bad'},DEMO_USERS),false);
-});
 
 test('unconfirmed onboarding permits drafts but blocks publishing, activation and handover',()=>{
  const owner={id:'e1',name:'Business',projectIds:['p1'],deploymentStaffId:'staff',specification:{requirements:'',fields:'',conditions:'',sampleJson:'',updatedAt:'now'}};
@@ -804,24 +505,6 @@ test('ingestion blocks cross-scope data, missing rule fields, duplicate referenc
  assert.throws(()=>importPipeline.previewTransactionImport('','data.xlsx','p1','Wallet',rules,[]));
 });
 
-test('import dialog requires preview and saves only after explicit confirmation',async()=>{
- const states=[];let cursor=0,tree,saves=0;
- const component=load('src/components/fraudguard-dashboard/DataIngestionModal.tsx',{ '@/utils/transaction-file': load('src/utils/transaction-file.ts'),
- react:{useState(initial){const slot=cursor++;if(!(slot in states))states[slot]=initial;return [states[slot],v=>states[slot]=v];}},
- '@/hooks/useDialogFocus':{useDialogFocus:()=>null},'@/context/LanguageContext':{useLanguage:()=>({language:'vi'})},'./SecurityDashboard.module.css':{default:{}}
- }).DataIngestionModal;
- const rules=[active('import-rule',condition('amount','>',10))];
- const preview=(text,name,project)=>importPipeline.previewTransactionImport(text,name,project,'Wallet',rules,[]);
- const props={open:true,onClose(){},projects:[{id:'p1',name:'Wallet'}],actions:{preview,save(text,name,project){saves++;const rows=preview(text,name,project);assert.ok(rows.every(r=>!r.error));return rows.length;}}};
- const render=()=>{cursor=0;tree=component(props);};
- const nodes=()=>{const result=[];function walk(n){if(Array.isArray(n))n.forEach(walk);else if(n?.props){result.push(n);walk(n.props.children);}}walk(tree);return result;};
- const button=text=>nodes().find(n=>n.type==='button'&&n.props.children===text);
- render();assert.ok(button('Kiểm tra và xem trước').props.disabled);assert.equal(button('Lưu vào danh sách giao dịch'),undefined);
- const input=nodes().find(n=>n.type==='input'&&n.props.type==='file');
- await input.props.onChange({currentTarget:{files:[{size:100,name:'test.csv',text:async()=>'transaction_reference,transaction_type,amount\nA,payment,20'}],value:'file'}});
- render();assert.equal(saves,0);button('Kiểm tra và xem trước').props.onClick();render();assert.equal(saves,0);
- assert.ok(!button('Lưu vào danh sách giao dịch').props.disabled);button('Lưu vào danh sách giao dịch').props.onClick();render();assert.equal(saves,1);assert.ok(button('Lưu vào danh sách giao dịch').props.disabled);
-});
 test('file import preserves text identifiers and rejects object metadata',()=>{
  const rules=[active('import-rule',condition('amount','>',10))];
  const result=importPipeline.previewTransactionImport('transaction_reference,transaction_type,amount,user_hash\nA,payment,20,true','test.csv','p1','Wallet',rules,[]);
@@ -838,18 +521,6 @@ test('enterprise usage separates AI, rules and fallback and respects enterprise 
  assert.equal(enterpriseData.enterprisePlan(owner),undefined);
  assert.equal(enterpriseData.enterprisePlan({...owner,id:'tenant-greenmart'}),'Free');
  assert.equal(enterpriseData.enterprisePlan({...owner,id:'tenant-greenmart',plan:'Subscription'}),'Subscription');
-});
-test('platform view uses shared enterprises and shows no Free allowance',()=>{
- const component=load('src/components/fraudguard-dashboard/PlatformHealthView.tsx',{
- '@/utils/platform-summary':load('src/utils/platform-summary.ts'),
- '@/utils/enterprise':enterpriseData,
- '../../data/fraudguard-platform':load('src/data/fraudguard-platform.ts'),
- '@/hooks/useDialogFocus':{useDialogFocus:()=>null},'@/context/ToastProvider':{useToast:()=>({toast(){}})},
- '@/context/LanguageContext':{useLanguage:()=>({language:'vi',t:load('src/config/translations.ts').translations.vi})},
- './SecurityDashboard.module.css':{default:{}}
- }).PlatformHealthView;
- const html=renderToStaticMarkup(React.createElement(component,{enterprises:[{id:'new-company',name:'Shared Company',plan:'Free',projectIds:['p1'],deploymentStaffId:'staff'}],transactions:[],onPlanChange(){}}));
- assert.match(html,/Shared Company/);assert.match(html,/Không áp dụng/);assert.doesNotMatch(html,/TechPay|12[.,]850|20[.,]000/);
 });
 
 test('only platform staff can provision the first enterprise administrator with a unique email',()=>{
@@ -937,588 +608,12 @@ test('a sandbox reference does not block a real import but an existing import do
  assert.match(duplicate[0].error,/trùng/);
 });
 
-test('saved draft results remain visible after reopening and stale results are hidden',()=>{
- const targetRules=[{...rules[0],appliesTo:{projects:['p1'],transactionTypes:['payment']},conditionGroup:group('AND',[condition('amount','>',10)])}];
- const samples=[{id:'saved-1',ref:'saved-1',projectId:'p1',transactionType:'payment',fields:{amount:20},expected:'Abnormal'}];
- const saved=managed.testDraft({projectIds:['p1'],draft:{rules:targetRules},versions:[]},samples);
- const component=load('src/components/fraudguard-dashboard/RuleSetTestingView.tsx',{
- '@/utils/ingestion-validation':load('src/utils/ingestion-validation.ts'),'@/utils/rule-set':ruleSet,
- './RuleEvaluationDetails':{RuleEvaluationDetails:()=>null},'./RiskLevelBadge':{RiskLevelBadge:({riskLevel})=>React.createElement('span',null,riskLevel)},
- '@/context/LanguageContext':{useLanguage:()=>({language:'vi'})},'./SecurityDashboard.module.css':{default:{}}
- }).RuleSetTestingView;
- const props={rules:targetRules,initialSamples:samples,initialTest:saved,allowedProjectIds:['p1'],draftMode:true};
- const render=extra=>renderToStaticMarkup(React.createElement(component,{...props,...extra}));
- assert.match(render({}),/Khớp kỳ vọng/);assert.doesNotMatch(render({}),/Chờ chạy/);
- assert.match(render({initialSamples:[{...samples[0],fields:{amount:5}}]}),/Chờ chạy/);
- assert.match(render({rules:[{...targetRules[0],conditionGroup:group('AND',[condition('amount','>',30)])}]}),/Chờ chạy/);
-});
 
-function onboardingHarness(staffId = 'usr-deployment', customEnterprises) {
- const states = [], effectDeps = [], openedRules = [], audits = [];
- let cursor = 0, effects = [], dirty = false, tree;
- const react = {
-  useState(initial) {
-   const slot = cursor++;
-   if (!(slot in states)) states[slot] = typeof initial === 'function' ? initial() : initial;
-   return [states[slot], (value) => { const next = typeof value === 'function' ? value(states[slot]) : value; if (!Object.is(next, states[slot])) { states[slot] = next; dirty = true; } }];
-  },
-  useEffect(effect, deps) {
-   const slot = cursor++;
-   if (!effectDeps[slot] || deps.some((d, i) => !Object.is(d, effectDeps[slot][i]))) { effectDeps[slot] = deps; effects.push(effect); }
-  },
- };
- const lucideStub = new Proxy({}, { get: () => () => null });
- const enterpriseUtils = loadEnterprises();
- const { OnboardingView } = load('src/components/fraudguard-dashboard/OnboardingView.tsx', {
-  react,
-  'lucide-react': lucideStub,
-  '@/utils/enterprise': enterpriseUtils,
-  '@/utils/ingestion-validation': load('src/utils/ingestion-validation.ts'),
-  '@/utils/transaction-file': load('src/utils/transaction-file.ts'),
-  '@/hooks/useDialogFocus': { useDialogFocus: () => null },
-  '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) },
-  './SecurityDashboard.module.css': { default: {} },
- });
- const defaultEnterprises = structuredClone(enterpriseUtils.demoEnterprises);
- const props = {
-  enterprises: customEnterprises || defaultEnterprises,
-  users: loadRoles().DEMO_USERS,
-  currentUser: { id: staffId, name: 'Nhân sự triển khai', email: 'deployment@fraudguard.vn', role: 'Implementation Staff' },
-  sets: [],
-  onCreate: () => true,
-  onProvisionWorkspace(enterpriseId) {
-   const target = props.enterprises.find((e) => e.id === enterpriseId);
-   if (props.currentUser.role !== 'Platform Admin' || !target || target.projectIds.length > 0) return false;
-   const projectId = 'workspace-' + enterpriseId;
-   props.enterprises = props.enterprises.map((e) => {
-    if (e.id !== enterpriseId) return e;
-    const updated = { ...e, projectIds: [projectId] };
-    if (updated.specification) {
-     const readiness = enterpriseUtils.evaluateSetupReadiness(updated.specification, true, updated);
-     updated.specification = {
-      ...updated.specification,
-      confirmedAt: readiness.ready
-       ? updated.specification.confirmedAt || updated.specification.enterpriseConfirmation?.confirmedAt || new Date().toISOString()
-       : undefined,
-      confirmedBy: readiness.ready
-       ? updated.specification.enterpriseConfirmation?.confirmedBy || updated.specification.confirmedBy || props.currentUser.name
-       : undefined,
-     };
-    }
-    return updated;
-   });
-   audits.push({ enterpriseId, auditDetail: 'Khởi tạo phạm vi workspace: ' + projectId });
-   dirty = true;
-   return true;
-  },
-  onSave(enterpriseId, specification, auditDetail) {
-   const owner = props.enterprises.find((e) => e.id === enterpriseId);
-   const check = enterpriseUtils.validateOnboardingSave(owner, props.currentUser, specification, true);
-   if (!check.ok || !check.specification) return false;
-   audits.push({ enterpriseId, auditDetail });
-   props.enterprises = props.enterprises.map((e) => e.id === enterpriseId ? { ...e, specification: check.specification } : e);
-   dirty = true;
-   return true;
-  },
-  onOpenRules(enterpriseId) { openedRules.push(enterpriseId); },
- };
- function expandTree(n) {
-  if (Array.isArray(n)) return n.map(expandTree);
-  if (!n || typeof n !== 'object') return n;
-  if (typeof n.type === 'function') return expandTree(n.type(n.props || {}));
-  if (n.props && 'children' in n.props) return { ...n, props: { ...n.props, children: expandTree(n.props.children) } };
-  return n;
- }
- function render() {
-  for (let i = 0; i < 10; i++) { cursor = 0; effects = []; dirty = false; tree = expandTree(OnboardingView(props)); effects.forEach((e) => e()); if (!dirty) return; }
-  throw Error('OnboardingView render did not settle');
- }
- function nodes() {
-  const result = [];
-  function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object' && n.props) { result.push(n); walk(n.props.children); } }
-  walk(tree);
-  return result;
- }
- function textOf(node) {
-  if (typeof node === 'string' || typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join('');
-  if (node && typeof node === 'object' && nOrProps(node)) return textOf(node.props.children);
-  return '';
- }
- function nOrProps(node) { return Boolean(node && node.props); }
- function button(labelSubstring) {
-  return nodes().find((n) => n.type === 'button' && textOf(n).includes(labelSubstring));
- }
- function click(labelSubstring) {
-  const b = button(labelSubstring);
-  assert.ok(b, `Expected button containing "${labelSubstring}"`);
-  assert.ok(!b.props.disabled, `Expected button "${labelSubstring}" to be enabled`);
-  b.props.onClick();
-  render();
- }
- render();
- return { props, nodes, textOf, button, click, render, openedRules, audits };
-}
 
-test('Part A & B: supplement request closes modal into supplement_pending and received supplement returns to intake without jumping to confirmation', () => {
- const { resolveOnboardingStage } = loadEnterprises();
- const ui = onboardingHarness('usr-deployment');
- // Select FastRetail (tenant-fastretail, initial stage: intake)
- const fastRetailRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('FastRetail'));
- assert.ok(fastRetailRow);
- const openProfileBtn = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') openProfileBtn.push(n); walk(n.props.children); } })(fastRetailRow);
- openProfileBtn[0].props.onClick();
- ui.render();
 
- let fastRetail = ui.props.enterprises.find((e) => e.id === 'tenant-fastretail');
- assert.equal(resolveOnboardingStage(fastRetail), 'intake');
 
- // Open supplement request modal
- ui.click('Yêu cầu bổ sung thông tin');
- // Submit supplement request
- ui.click('Ghi nhận yêu cầu bổ sung');
- fastRetail = ui.props.enterprises.find((e) => e.id === 'tenant-fastretail');
- assert.equal(fastRetail.specification.stage, 'supplement_pending');
- assert.equal(resolveOnboardingStage(fastRetail), 'supplement_pending');
- assert.equal(fastRetail.specification.supplementRequests[0].guidanceFileName, undefined);
- assert.equal(fastRetail.specification.confirmedAt, undefined);
 
- // Record received supplement info -> returns to intake so Staff can continue reviewing
- ui.click('Ghi nhận đã nhận thông tin bổ sung');
- const noteTextarea = ui.nodes().find((n) => n.type === 'textarea');
- noteTextarea.props.onChange({ target: { value: 'Doanh nghiệp đã gửi bổ sung bảng mã kho và quy định hoàn tiền.' } });
- ui.render();
- // Click modal confirm button (the second button with that label inside the modal footer)
- const receiveBtns = ui.nodes().filter((n) => n.type === 'button' && ui.textOf(n).includes('Ghi nhận đã nhận thông tin bổ sung'));
- receiveBtns.at(-1).props.onClick();
- ui.render();
 
- fastRetail = ui.props.enterprises.find((e) => e.id === 'tenant-fastretail');
- assert.equal(fastRetail.specification.stage, 'intake');
- assert.equal(resolveOnboardingStage(fastRetail), 'intake');
- assert.match(fastRetail.specification.supplementRequests[0].receivedNote, /bảng mã kho/);
-});
 
-test('Part C: draft save, cancel restore, dynamic version increment, and snapshot isolation work per enterprise', () => {
- const ui = onboardingHarness('usr-deployment-2');
- // Open TechPay (tenant-techpay, initial stage: clarifying, assigned to usr-deployment-2)
- const techPayRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('TechPay'));
- const rowBtns = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') rowBtns.push(n); walk(n.props.children); } })(techPayRow);
- rowBtns[0].props.onClick();
- ui.render();
-
- // Save initial draft
- ui.click('Lưu bản nháp');
- let techPay = ui.props.enterprises.find((e) => e.id === 'tenant-techpay');
- const savedCondCount = techPay.specification.savedDraft.conditionsList.length;
- assert.equal(savedCondCount, 1);
-
- // Add a second condition in working state without saving, then cancel changes -> restores savedDraft
- ui.click('Thêm điều kiện');
- const condNameInput = ui.nodes().find((n) => n.type === 'input' && n.props.placeholder?.includes('Giao dịch vượt hạn mức'));
- condNameInput.props.onChange({ target: { value: 'Điều kiện nháp tạm thời' } });
- const condCriteriaInput = ui.nodes().find((n) => n.type === 'input' && n.props.placeholder?.includes('amount > 15000000'));
- condCriteriaInput.props.onChange({ target: { value: 'amount > 99999999' } });
- ui.render();
- ui.click('Lưu điều kiện');
- assert.ok(ui.textOf({ props: { children: ui.nodes() } }).includes('Điều kiện nháp tạm thời'));
-
- // Cancel changes -> restores saved draft without the temporary condition
- ui.click('Hủy thay đổi');
- assert.ok(!ui.textOf({ props: { children: ui.nodes() } }).includes('Điều kiện nháp tạm thời'));
-
- // Send draft -> creates immutable sentSnapshot v1.0 and moves to waiting_confirmation
- ui.click('Ghi nhận đã gửi dự thảo');
- techPay = ui.props.enterprises.find((e) => e.id === 'tenant-techpay');
- assert.equal(techPay.specification.stage, 'waiting_confirmation');
- assert.equal(techPay.specification.sentSnapshot.version, 'v1.0');
- assert.equal(techPay.specification.sentSnapshot.conditionsList.length, 1);
-});
-
-test('Part D: waiting_reconfirmation (Screen 4B) provides two branches, preserves snapshot isolation, and readiness gate requires both confirmation and technical clarification', () => {
- const { evaluateSetupReadiness, nextSpecificationVersion } = loadEnterprises();
- assert.equal(nextSpecificationVersion(undefined), 'v1.0');
- assert.equal(nextSpecificationVersion('v1.0'), 'v1.1');
- assert.equal(nextSpecificationVersion('v2.3'), 'v2.4');
-
- const ui = onboardingHarness('usr-deployment-2');
- // Open EduLearn (tenant-edulearn, initial stage: waiting_reconfirmation, sent version v1.2, assigned to usr-deployment-2)
- const eduRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('EduLearn'));
- const rowBtns = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') rowBtns.push(n); walk(n.props.children); } })(eduRow);
- rowBtns[0].props.onClick();
- ui.render();
-
- // Verify Screen 4B does NOT allow jumping directly to rule setup and exposes both branches
- assert.equal(ui.button('Chuyển sang thiết lập quy tắc'), undefined);
- assert.ok(ui.button('Ghi nhận phản hồi & Chuyển sang chỉnh sửa'));
- assert.ok(ui.button('Mở hộp thoại ghi nhận doanh nghiệp đã xác nhận'));
-
- // Branch 1: Record feedback -> transitions to revising
- const feedbackArea = ui.nodes().find((n) => n.type === 'textarea');
- feedbackArea.props.onChange({ target: { value: 'Đề nghị làm rõ thêm trường coupon_code trước khi chốt.' } });
- ui.render();
- ui.click('Ghi nhận phản hồi & Chuyển sang chỉnh sửa');
- let edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.stage, 'revising');
- assert.equal(edu.specification.sentSnapshot.version, 'v1.2');
-
- // Modify draft and save -> sentSnapshot v1.2 remains untouched
- ui.click('Thêm điều kiện');
- const condNameInput = ui.nodes().find((n) => n.type === 'input' && n.props.placeholder?.includes('Giao dịch vượt hạn mức'));
- condNameInput.props.onChange({ target: { value: 'Lạm dụng mã giảm giá' } });
- const condCriteriaInput = ui.nodes().find((n) => n.type === 'input' && n.props.placeholder?.includes('amount > 15000000'));
- condCriteriaInput.props.onChange({ target: { value: 'coupon_reuse_count > 3' } });
- ui.render();
- ui.click('Lưu điều kiện');
- ui.click('Lưu bản nháp');
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.sentSnapshot.conditionsList.length, 1);
- assert.equal(edu.specification.savedDraft.conditionsList.length, 2);
-
- // Send updated draft -> increments version dynamically from v1.2 to v1.3 and enters waiting_reconfirmation
- ui.click('Ghi nhận đã gửi bản cập nhật');
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.stage, 'waiting_reconfirmation');
- assert.equal(edu.specification.sentSnapshot.version, 'v1.3');
-
- // Branch 2: Open confirmation modal and record confirmation while sampleJson is still "[]"
- ui.click('Mở hộp thoại ghi nhận doanh nghiệp đã xác nhận');
- const confirmNoteArea = ui.nodes().filter((n) => n.type === 'textarea').at(-1);
- confirmNoteArea.props.onChange({ target: { value: 'Doanh nghiệp đồng ý các điều kiện phát hiện của bản v1.3.' } });
- ui.render();
- ui.click('Hoàn tất ghi nhận xác nhận');
-
- // Enterprise business confirmation succeeds and is saved, while setup readiness remains blocked due to empty sampleJson
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.stage, 'confirmed');
- assert.ok(edu.specification.enterpriseConfirmation.confirmedAt);
- assert.equal(edu.specification.confirmedSnapshot.version, 'v1.3');
- assert.equal(edu.specification.confirmedAt, undefined);
- const missingSampleReadiness = evaluateSetupReadiness(edu.specification, true, edu);
- assert.equal(missingSampleReadiness.enterpriseConfirmed, true);
- assert.equal(missingSampleReadiness.ready, false);
- assert.ok(missingSampleReadiness.missingItems.some((m) => m.includes('sampleJson')));
- assert.equal(ui.button('Chuyển sang thiết lập quy tắc').props.disabled, true);
-
- // Provide valid sampleJson matching schema & projectIds in Step 2 and save draft -> unlocks rule setup
- ui.click('Soạn bản nháp cập nhật mới');
- const sampleArea = ui.nodes().filter((n) => n.type === 'textarea').at(-1);
- sampleArea.props.onChange({
-  target: {
-   value: JSON.stringify([
-    {
-     id: 'el-sample-1',
-     ref: 'EL-TX-01',
-     projectId: 'proj-edtech',
-     transactionType: 'refund',
-     fields: { amount: 12000000, user_hash: 'student_01', course_pack: 'COMBO_YEAR' },
-     expected: 'Abnormal',
-    },
-   ]),
-  },
- });
- ui.render();
- ui.click('Lưu bản nháp');
- ui.click('Phản hồi & Xác nhận đặc tả');
-
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.ok(edu.specification.confirmedAt);
- assert.equal(evaluateSetupReadiness(edu.specification, true, edu).ready, true);
-
- // Uncheck technical readiness checkbox -> disables "Chuyển sang thiết lập quy tắc" and lists missingItems
- const techCheckbox = ui.nodes().find((n) => n.type === 'input' && n.props.type === 'checkbox');
- techCheckbox.props.onChange({ target: { checked: false } });
- ui.render();
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.dataAndEvaluationClarified, false);
- assert.equal(edu.specification.confirmedAt, undefined);
- const incompleteReadiness = evaluateSetupReadiness(edu.specification, true, edu);
- assert.equal(incompleteReadiness.ready, false);
- assert.ok(incompleteReadiness.missingItems.length > 0);
- assert.equal(ui.button('Chuyển sang thiết lập quy tắc').props.disabled, true);
-
- // Re-check technical readiness checkbox -> enables "Chuyển sang thiết lập quy tắc"
- const techCheckbox2 = ui.nodes().find((n) => n.type === 'input' && n.props.type === 'checkbox');
- techCheckbox2.props.onChange({ target: { checked: true } });
- ui.render();
- edu = ui.props.enterprises.find((e) => e.id === 'tenant-edulearn');
- assert.equal(edu.specification.dataAndEvaluationClarified, true);
- assert.ok(edu.specification.confirmedAt);
- assert.equal(evaluateSetupReadiness(edu.specification, true, edu).ready, true);
- ui.click('Chuyển sang thiết lập quy tắc');
- assert.deepEqual(ui.openedRules, ['tenant-edulearn']);
-});
-
-test('confirmation modal surfaces specific failure reason while preserving user input and separates business confirmation from sample/project readiness', () => {
- const { demoEnterprises, evaluateSetupReadiness } = loadEnterprises();
- // Simulate existing localStorage state where GreenMart has projectIds: [] while sampleJson has projectId: 'proj-market'
- const custom = structuredClone(demoEnterprises).map((e) =>
-  e.id === 'tenant-greenmart' ? { ...e, projectIds: [] } : e
- );
- const ui = onboardingHarness('usr-deployment', custom);
- const gmRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('GreenMart'));
- const rowBtns = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') rowBtns.push(n); walk(n.props.children); } })(gmRow);
- rowBtns[0].props.onClick();
- ui.render();
-
- // Open confirmation modal (Modal 5B)
- ui.click('Mở hộp thoại ghi nhận doanh nghiệp đã xác nhận');
-
- // 1. Failure case: empty confirmation note -> shows specific error inside modal and preserves representative input
- const modalInputs = ui.nodes().filter((n) => n.type === 'input' && n.props.type === 'text');
- const repInput = modalInputs.at(-2);
- repInput.props.onChange({ target: { value: 'Nguyễn Văn Kiên (Giám đốc Chuỗi GreenMart)' } });
- ui.render();
- ui.click('Hoàn tất ghi nhận xác nhận');
- const alertNodes1 = ui.nodes().filter((n) => n.props?.role === 'alert');
- assert.ok(alertNodes1.some((n) => ui.textOf(n).includes('Ghi chú nội dung xác nhận')));
- // User input must be preserved and modal must remain open
- assert.equal(
-  ui.nodes().filter((n) => n.type === 'input' && n.props.type === 'text').at(-2).props.value,
-  'Nguyễn Văn Kiên (Giám đốc Chuỗi GreenMart)'
- );
-
- // 2. Failure case: real dashboard onSave rejects when schema in snapshot has duplicate field names -> shows specific schema reason inside modal & preserves input
- const noteArea = ui.nodes().filter((n) => n.type === 'textarea').at(-1);
- noteArea.props.onChange({ target: { value: 'Xác nhận qua email biên bản ngày 25/10/2026.' } });
- const originalSentSchema = structuredClone(
-  ui.props.enterprises.find((e) => e.id === 'tenant-greenmart').specification.sentSnapshot.schema
- );
- ui.props.enterprises = ui.props.enterprises.map((e) =>
-  e.id === 'tenant-greenmart'
-   ? {
-      ...e,
-      specification: {
-       ...e.specification,
-       sentSnapshot: {
-        ...e.specification.sentSnapshot,
-        schema: [
-         ...originalSentSchema,
-         { name: originalSentSchema[0].name, type: 'string', required: true, description: 'Trùng tên trường' },
-        ],
-       },
-      },
-     }
-   : e
- );
- ui.render();
- ui.click('Hoàn tất ghi nhận xác nhận');
- const alertNodes2 = ui.nodes().filter((n) => n.props?.role === 'alert');
- assert.ok(alertNodes2.some((n) => ui.textOf(n).includes('Danh mục trường dữ liệu (schema) không hợp lệ')));
- // Both representative and note inputs must still be preserved inside the open modal
- assert.equal(
-  ui.nodes().filter((n) => n.type === 'input' && n.props.type === 'text').at(-2).props.value,
-  'Nguyễn Văn Kiên (Giám đốc Chuỗi GreenMart)'
- );
- assert.equal(
-  ui.nodes().filter((n) => n.type === 'textarea').at(-1).props.value,
-  'Xác nhận qua email biên bản ngày 25/10/2026.'
- );
-
- // 3. Restore valid schema and submit -> saves enterpriseConfirmation even though projectIds is [], while blocking rule setup
- ui.props.enterprises = ui.props.enterprises.map((e) =>
-  e.id === 'tenant-greenmart'
-   ? {
-      ...e,
-      specification: {
-       ...e.specification,
-       sentSnapshot: {
-        ...e.specification.sentSnapshot,
-        schema: originalSentSchema,
-       },
-      },
-     }
-   : e
- );
- ui.render();
- ui.click('Hoàn tất ghi nhận xác nhận');
- const gm = ui.props.enterprises.find((e) => e.id === 'tenant-greenmart');
- assert.equal(gm.specification.stage, 'confirmed');
- assert.equal(gm.specification.enterpriseConfirmation.confirmedBy, 'Nguyễn Văn Kiên (Giám đốc Chuỗi GreenMart)');
- assert.equal(gm.specification.confirmedAt, undefined);
- const readiness = evaluateSetupReadiness(gm.specification, true, gm);
- assert.equal(readiness.enterpriseConfirmed, true);
- assert.equal(readiness.ready, false);
- assert.ok(readiness.missingItems.some((m) => m.includes('projectIds')));
- assert.equal(ui.button('Chuyển sang thiết lập quy tắc').props.disabled, true);
-});
-
-test('reconcileEnterpriseProjects restores true enterprise project links without cross-tenant attachment and Platform Admin workspace provisioning preserves saved specs', () => {
- const { demoEnterprises, reconcileEnterpriseProjects, evaluateSetupReadiness } = loadEnterprises();
- const { initialProjects } = load('src/data/fraudguard-projects.ts');
- const initialRuleSets = [
-  { enterpriseId: 'tenant-techpay', rules: [{ projectId: 'proj-checkout' }, { projectId: 'proj-wallet' }] },
- ];
-
- // Simulate stale localStorage where:
- // - FastRetail had guessed projectIds ['proj-pos'] or []
- // - EduLearn had guessed projectIds ['proj-edu'] or []
- // - GreenMart had foreign projectIds ['proj-market'] (which belongs to FastRetail) or [] and a saved confirmation/draft
- const staleSaved = structuredClone(demoEnterprises).map((e) => {
-  if (e.id === 'tenant-fastretail') return { ...e, projectIds: ['proj-pos'] };
-  if (e.id === 'tenant-edulearn') return { ...e, projectIds: [] };
-  if (e.id === 'tenant-greenmart') {
-   return {
-    ...e,
-    projectIds: ['proj-market'],
-    specification: {
-     ...e.specification,
-     stage: 'confirmed',
-     confirmedSnapshot: structuredClone(e.specification.sentSnapshot),
-     enterpriseConfirmation: {
-      confirmedAt: '03/11/2026, 17:00:00',
-      confirmedBy: 'Lê Thanh Tùng (Quản lý Vận hành Chuỗi)',
-      channel: 'Email xác nhận',
-      note: 'Đã xác nhận đặc tả GreenMart v1.0.',
-      version: 'v1.0',
-     },
-    },
-   };
-  }
-  return e;
- });
-
- const reconciled = reconcileEnterpriseProjects(staleSaved, demoEnterprises, initialProjects, initialRuleSets);
- const fastRetail = reconciled.find((e) => e.id === 'tenant-fastretail');
- const eduLearn = reconciled.find((e) => e.id === 'tenant-edulearn');
- const greenMart = reconciled.find((e) => e.id === 'tenant-greenmart');
-
- // FastRetail and EduLearn recover their true canonical projectIds from initialProjects
- assert.deepEqual(Array.from(fastRetail.projectIds), ['proj-market']);
- assert.deepEqual(Array.from(eduLearn.projectIds), ['proj-edtech']);
- // GreenMart does NOT attach FastRetail's proj-market and keeps its saved specification/confirmation intact
- assert.deepEqual(Array.from(greenMart.projectIds), []);
- assert.equal(greenMart.specification.stage, 'confirmed');
- assert.equal(greenMart.specification.enterpriseConfirmation.confirmedBy, 'Lê Thanh Tùng (Quản lý Vận hành Chuỗi)');
- assert.equal(greenMart.specification.confirmedAt, undefined);
-
- // Open GreenMart in OnboardingView: verify Platform Admin guidance is shown when projectIds is empty
- const ui = onboardingHarness('usr-deployment', reconciled);
- const gmRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('GreenMart'));
- const rowBtns = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') rowBtns.push(n); walk(n.props.children); } })(gmRow);
- rowBtns[0].props.onClick();
- ui.render();
-
- const screenText = ui.textOf({ props: { children: ui.nodes() } });
- assert.ok(screenText.includes('Platform Admin'));
- assert.ok(screenText.includes('workspace-tenant-greenmart'));
- assert.equal(ui.button('Chuyển sang thiết lập quy tắc').props.disabled, true);
-
- // Switch to Platform Admin and click "Khởi tạo workspace triển khai" -> links workspace-tenant-greenmart while preserving saved spec
- ui.props.currentUser = { id: 'usr-admin', name: 'Lê Hoàng Phúc', email: 'admin@fraudguard.vn', role: 'Platform Admin' };
- ui.render();
- ui.click('Khởi tạo workspace triển khai (workspace-tenant-greenmart)');
-
- const provisionedGm = ui.props.enterprises.find((e) => e.id === 'tenant-greenmart');
- assert.deepEqual(Array.from(provisionedGm.projectIds), ['workspace-tenant-greenmart']);
- assert.equal(provisionedGm.specification.enterpriseConfirmation.confirmedBy, 'Lê Thanh Tùng (Quản lý Vận hành Chuỗi)');
- assert.equal(provisionedGm.specification.confirmedSnapshot.version, 'v1.0');
-
- // Reload simulation with provisioned workspace project in projects list -> workspace-tenant-greenmart stays linked
- const projectsAfterProvision = [
-  ...initialProjects,
-  {
-   id: 'workspace-tenant-greenmart',
-   name: provisionedGm.name,
-   code: 'tenant-greenmart',
-   description: 'Phạm vi triển khai chính',
-   environment: 'Staging',
-   apiKey: '',
-   quota: { used: 0, total: 0, resetDate: '' },
-   status: 'Inactive',
-   createdAt: new Date().toISOString(),
-  },
- ];
- const reloaded = reconcileEnterpriseProjects(ui.props.enterprises, demoEnterprises, projectsAfterProvision, initialRuleSets);
- const reloadedGm = reloaded.find((e) => e.id === 'tenant-greenmart');
- assert.deepEqual(Array.from(reloadedGm.projectIds), ['workspace-tenant-greenmart']);
- assert.equal(reloadedGm.specification.enterpriseConfirmation.confirmedBy, 'Lê Thanh Tùng (Quản lý Vận hành Chuỗi)');
- assert.equal( evaluateSetupReadiness(reloadedGm.specification, true, reloadedGm).enterpriseConfirmed, true );
-});
-
-test('document handling accepts .docx/.xlsx without file.text(), preserves exact binary bytes for download, shows honest preview notice, and surfaces storage failures', async () => {
- const {
-  readOnboardingAttachment,
-  resolveDocumentDownloadBytes,
-  isDocumentPreviewSupported,
- } = loadEnterprises();
-
- // 1. Build a real OpenXML (.docx) binary payload (starts with PK\x03\x04) and make file.text() throw if called
- const docxBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00, 0x08, 0x00, 0xde, 0xad, 0xbe, 0xef]);
- const docxFile = {
-  name: 'Mo_ta_nghiep_vu_doanh_nghiep.docx',
-  size: docxBytes.byteLength,
-  arrayBuffer: async () => docxBytes.buffer.slice(docxBytes.byteOffset, docxBytes.byteOffset + docxBytes.byteLength),
-  text: async () => { throw new Error('file.text() must NEVER be called on .docx or .xlsx'); },
- };
-
- const parsedDocx = await readOnboardingAttachment(docxFile, true);
- assert.equal(parsedDocx.format, 'DOCX');
- assert.equal(parsedDocx.previewSupported, false);
- assert.equal(parsedDocx.content, '');
- assert.ok(parsedDocx.dataUrl.startsWith('data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'));
- assert.equal(isDocumentPreviewSupported(parsedDocx), false);
-
- // Round-trip download payload must match original bytes 100%
- const downloadPayload = resolveDocumentDownloadBytes(parsedDocx);
- assert.ok(downloadPayload);
- assert.equal(downloadPayload.filename, 'Mo_ta_nghiep_vu_doanh_nghiep.docx');
- assert.deepEqual(Array.from(downloadPayload.bytes), Array.from(docxBytes));
-
- // 2. Corrupted/fake text renamed to .docx or .xlsx must be rejected
- const fakeDocx = {
-  name: 'fake.docx',
-  size: 12,
-  arrayBuffer: async () => new Uint8Array([0x48, 0x65, 0x6c, 0x6c, 0x6f]).buffer,
- };
- await assert.rejects(readOnboardingAttachment(fakeDocx, true), /OpenXML/);
-
- // 3. Upload .docx into FastRetail profile via OnboardingView, open preview modal -> shows unsupported preview notice (not fake text)
- const ui = onboardingHarness('usr-deployment');
- const fastRetailRow = ui.nodes().find((n) => n.type === 'tr' && ui.textOf(n).includes('FastRetail'));
- const openBtns = [];
- (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n?.props) { if (n.type === 'button') openBtns.push(n); walk(n.props.children); } })(fastRetailRow);
- openBtns[0].props.onClick();
- ui.render();
-
- const fileInput = ui.nodes().find((n) => n.type === 'input' && n.props.type === 'file' && n.props.accept.includes('.docx'));
- assert.ok(fileInput, 'Intake file input must accept .docx');
- await fileInput.props.onChange({ target: { files: [docxFile], value: 'Mo_ta_nghiep_vu_doanh_nghiep.docx' } });
- ui.render();
-
- const fr = ui.props.enterprises.find((e) => e.id === 'tenant-fastretail');
- const savedDocx = fr.specification.intakeDocuments.find((d) => d.name === 'Mo_ta_nghiep_vu_doanh_nghiep.docx');
- assert.ok(savedDocx);
- assert.equal(savedDocx.previewSupported, false);
- assert.equal(savedDocx.content, '');
-
- // Click "Xem nội dung" on the .docx row -> modal explicitly explains inline preview is not supported and offers download
- const viewButtons = ui.nodes().filter((n) => n.type === 'button' && ui.textOf(n).includes('Xem nội dung'));
- viewButtons.at(-1).props.onClick();
- ui.render();
- const dialogText = ui.textOf({ props: { children: ui.nodes() } });
- assert.ok(dialogText.includes('Định dạng .DOCX hiện chưa hỗ trợ xem trước trực tiếp trên trình duyệt'));
- assert.ok(dialogText.includes('không tạo nội dung xem trước giả'));
- ui.click('Đóng');
-
- // 4. Simulate storage failure (QuotaExceededError -> onSave returns false) when saving draft -> shows error and never reports success
- ui.click('Bắt đầu làm rõ đặc tả');
- const origOnSave = ui.props.onSave;
- ui.props.onSave = () => false;
- ui.render();
- ui.click('Lưu bản nháp');
- const alerts = ui.nodes().filter((n) => n.props?.role === 'alert');
- assert.ok(alerts.some((n) => ui.textOf(n).includes('localStorage')));
- const statuses = ui.nodes().filter((n) => n.props?.role === 'status');
- assert.ok(!statuses.some((n) => ui.textOf(n).includes('Đã lưu bản nháp')));
- ui.props.onSave = origOnSave;
-});
 
 // Compose fixtures and helpers for existing regression scenarios after the module split.
-function loadRoles() { return { ...load('src/data/fraudguard-roles.ts'), ...load('src/utils/permissions.ts'), ...load('src/routes/role-home.ts') }; }
-function loadEnterprises() { return { ...load('src/data/fraudguard-enterprises.ts'), ...load('src/utils/enterprise.ts') }; }

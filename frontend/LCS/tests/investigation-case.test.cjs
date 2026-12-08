@@ -53,9 +53,7 @@ function load(relative, imports = {}) {
 const caseMod = load('src/utils/investigation-case.ts');
 const lifecycleMod = load('src/utils/enterprise-lifecycle.ts');
 const ruleSetLifecycleMod = load('src/utils/rule-set-lifecycle.ts');
-const rulesData = load('src/data/fraudguard-rules.ts').fraudGuardRules;
-const demoEnterprises = load('src/data/fraudguard-enterprises.ts').demoEnterprises;
-const demoTransactions = load('src/data/fraudguard-transactions.ts').fraudGuardTransactions;
+const { fraudGuardRules: rulesData, demoEnterprises, fraudGuardTransactions: demoTransactions } = require('./helpers/case-lifecycle-fixtures.cjs');
 
 function deepFreeze(value) {
   if (value === null || typeof value !== 'object') return value;

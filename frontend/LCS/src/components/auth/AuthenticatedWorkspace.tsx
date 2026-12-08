@@ -74,7 +74,7 @@ export type AuthenticatedWorkspaceInitialState =
 
 export interface AuthenticatedWorkspaceProps {
   readonly initialState: AuthenticatedWorkspaceInitialState;
-  readonly showDemoLink?: boolean;
+
   readonly enterpriseDomain?: string | null;
 }
 
@@ -525,7 +525,7 @@ export function DisplayNameForm({
 
 export function AuthenticatedWorkspaceContent({
   initialState,
-  showDemoLink = false,
+
   enterpriseDomain = null,
   pathname = "/fraud",
 }: AuthenticatedWorkspaceProps & { pathname?: string }) {
@@ -1114,7 +1114,7 @@ export function AuthenticatedWorkspaceContent({
         />
 
         <main className={styles.main}>
-          {showDemoLink && <a className={styles.button} href="/demo">{language === "vi" ? "Thử dashboard theo vai trò" : "Preview role dashboards"}</a>}
+
           {session.account.role === "PLATFORM_ADMIN" && activeNavItem === "platform-health" ? (
             <PlatformOperationsView
               accountId={session.account.accountId}

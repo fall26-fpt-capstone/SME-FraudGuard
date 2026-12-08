@@ -2,25 +2,15 @@
 
 import { Sun, Moon, Globe, Menu, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { type Enterprise } from "@/types/enterprise";
-import { getSectionsForRole } from "@/routes/navigation";
-import { AlertNavigationGroup, type AlertNavigationProps } from "./AlertNavigationGroup";
-import { useDialogFocus } from "@/hooks/useDialogFocus";
-import type { SecondaryView, TransactionRisk, UserProfile } from "@/types/fraudguard";
-import { NotificationCenter } from "@/components/fraudguard-dashboard/NotificationCenter";
-import type { InvestigationCase } from "@/types/investigation-case";
-import type { LegacyCaseArchiveLike } from "@/utils/permissions";
+import type { SecondaryView, UserProfile } from "@/types/fraudguard";
 import { UserProfileMenu } from "@/components/fraudguard-dashboard/UserProfileMenu";
 import { useLanguage } from "@/context/LanguageContext";
 import styles from "@/components/fraudguard-dashboard/SecurityDashboard.module.css";
 
+import { getSectionsForRole } from "@/routes/navigation";
+import { AlertNavigationGroup, type AlertNavigationProps } from "./AlertNavigationGroup";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 interface ProductHeaderProps extends AlertNavigationProps {
-  notificationTransactions?: TransactionRisk[];
-  onOpenNotification?: (tx: TransactionRisk) => void;
-  investigationCases?: readonly InvestigationCase[];
-  legacyCaseArchive?: readonly LegacyCaseArchiveLike[];
-  onOpenInvestigationCase?: (caseId: string) => void;
-  enterprises?: Enterprise[];
   activeViewTitle?: string;
   theme?: "dark" | "light";
   onToggleTheme?: () => void;
@@ -38,12 +28,6 @@ interface ProductHeaderProps extends AlertNavigationProps {
 }
 
 export function ProductHeader({
-  notificationTransactions = [],
-  onOpenNotification,
-  investigationCases,
-  legacyCaseArchive,
-  onOpenInvestigationCase,
-  enterprises = [],
   activeViewTitle = "FraudGuard",
   theme = "light",
   onToggleTheme,
@@ -91,23 +75,6 @@ export function ProductHeader({
 
         <div className={styles.headerRight}>
           {notificationTrigger}
-          {!notificationTrigger &&
-            currentUser &&
-            onOpenNotification &&
-            ["SME Admin", "Operator", "Investigator"].includes(currentUser.role) && (
-              <NotificationCenter
-                theme={theme}
-                key={currentUser.id}
-                userId={currentUser.id}
-                transactions={notificationTransactions}
-                onOpen={onOpenNotification}
-                investigationCases={investigationCases}
-                legacyCaseArchive={legacyCaseArchive}
-                currentUser={currentUser}
-                enterprises={enterprises}
-                onOpenInvestigationCase={onOpenInvestigationCase}
-              />
-            )}
 
           <button
             className={styles.languageToggleBtn}

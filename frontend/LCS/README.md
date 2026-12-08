@@ -55,6 +55,10 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
+### Dashboard demo cleanup verification status
+
+The legacy dashboard preview and runtime demo fixtures have been removed. Pure domain and permission regression tests remain, with test-only fixtures under `tests/helpers/`. The implementation handoff reports lint, typecheck, production build and all 240 tests with `--test-concurrency=2` passing. Local review independently passed the 56 restored rule/navigation tests. The default `npm run check` run failed four existing Staff tests (two in `staff-assigned-workspaces`, one in `staff-workspace-specification-create`, and one in `staff-workspace-specification-edit`); the cause is not yet confirmed. Investigation and a repeat of the default command, plus authenticated browser QA for all five roles, are deferred at the user's request. Do not treat the default check as passing.
+
 ### Step 8C verification status
 
 Investigation case integration on `feat/investigation-case-api` incorporates `origin/main` and the latest backend contracts:
@@ -125,4 +129,4 @@ Start with `AGENTS.md`, [UI_RULES.md](docs/ui/UI_RULES.md) and [DESIGN_SYSTEM.md
 
 Before pushing, run `npm run check` and `npm run build`, then inspect `git diff` from the repository root. Commit only the intended frontend changes to a feature branch and let the team leader merge the PR.
 
-For local workflow testing, open `/demo` and choose a sample account. The selector changes the dashboard and its local fixtures. Authentication and backend permissions use the signed-in account. Development enables the preview automatically. To enable it for a local production build, start Next.js with `FRAUDGUARD_LOCAL_DEMO=1`.
+All dashboard workflows require an authenticated session backed by the API (`/login` for enterprise accounts and `/platform/login` for Platform Admin). The legacy `/demo` preview route and sample role switcher have been removed.
