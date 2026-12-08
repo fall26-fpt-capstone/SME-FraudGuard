@@ -473,78 +473,78 @@ export function PlatformOperationsView({
 
       {opsData ? (
         <section className={draftStyles.sectionCard} data-testid="platform-ops-status-section">
-          <div className={draftStyles.ruleHeader}>
+          <div className={draftStyles.sectionHeader}>
             <h2 className={draftStyles.sectionTitle}>
               {vi ? "Trạng thái dịch vụ hiện tại" : "Current service status"}
             </h2>
-            <span className={draftStyles.mutedText}>
+            <span className={draftStyles.countPill}>
               {vi ? "Quan sát lúc" : "Observed at"}: {formatDateTime(opsData.observedAt, vi)}
             </span>
           </div>
-          <div className={draftStyles.mutedText} style={{ marginBottom: 10 }}>
-            {vi
-              ? `Số liệu theo kỳ đang hiển thị cho khoảng [from, to): ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. Telemetry lỗi HTTP bắt đầu từ: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`
-              : `Period metrics below reflect [from, to): ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. In-memory error telemetry started at: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`}
-          </div>
+          <div className={draftStyles.sectionBody}>
+            <p className={draftStyles.fieldHint}>
+              {vi
+                ? `Số liệu theo kỳ đang hiển thị cho khoảng: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. Bộ đếm lỗi HTTP bắt đầu từ: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`
+                : `Period metrics reflect: ${formatDateTime(opsData.from, vi)} - ${formatDateTime(opsData.to, vi)}. In-memory error telemetry started at: ${formatDateTime(opsData.telemetryStartedAt, vi)}.`}
+            </p>
 
-          <div className={subStyles.grid}>
-            <div className={draftStyles.ruleCard}>
-              <div className={draftStyles.mutedText}>{vi ? "Cơ sở dữ liệu" : "Database"}</div>
-              <div style={{ marginTop: 6 }}>
-                <span className={draftStyles.badgeEnabled}>
-                  {getServiceStatusLabel("database", opsData.database, vi)}
+            <div className={subStyles.grid}>
+              <div className={subStyles.statCard}>
+                <span className={subStyles.statLabel}>{vi ? "Cơ sở dữ liệu" : "Database"}</span>
+                <div>
+                  <span className={draftStyles.badgeEnabled}>
+                    {getServiceStatusLabel("database", opsData.database, vi)}
+                  </span>
+                </div>
+              </div>
+              <div className={subStyles.statCard}>
+                <span className={subStyles.statLabel}>
+                  {vi ? "Thăm dò AI trực tiếp" : "Live AI probe"}
                 </span>
+                <div>
+                  <span className={draftStyles.badgeSensitive}>
+                    {getServiceStatusLabel("ai", opsData.ai, vi)}
+                  </span>
+                </div>
               </div>
-            </div>
-            <div className={draftStyles.ruleCard}>
-              <div className={draftStyles.mutedText}>
-                {vi ? "Thăm dò AI trực tiếp" : "Live AI probe"}
-              </div>
-              <div style={{ marginTop: 6 }}>
-                <span className={draftStyles.badgeSensitive}>
-                  {getServiceStatusLabel("ai", opsData.ai, vi)}
+              <div className={subStyles.statCard}>
+                <span className={subStyles.statLabel}>
+                  {vi ? "Bộ điều phối email" : "Email dispatcher"}
                 </span>
-              </div>
-            </div>
-            <div className={draftStyles.ruleCard}>
-              <div className={draftStyles.mutedText}>
-                {vi ? "Bộ điều phối email" : "Email dispatcher"}
-              </div>
-              <div style={{ marginTop: 6 }}>
-                <span
-                  className={
-                    opsData.emailDispatcher === "CONFIGURED"
-                      ? draftStyles.badgeEnabled
-                      : draftStyles.badgeDisabled
-                  }
-                >
-                  {getServiceStatusLabel("email", opsData.emailDispatcher, vi)}
-                </span>
+                <div>
+                  <span
+                    className={
+                      opsData.emailDispatcher === "CONFIGURED"
+                        ? draftStyles.badgeEnabled
+                        : draftStyles.badgeDisabled
+                    }
+                  >
+                    {getServiceStatusLabel("email", opsData.emailDispatcher, vi)}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </section>
       ) : opsLoading ? (
-        <div className={draftStyles.sectionCard}>
-          <div className={draftStyles.mutedText}>
-            {vi ? "Đang tải trạng thái hệ thống..." : "Loading platform operations..."}
-          </div>
+        <div className={draftStyles.stateBox}>
+          {vi ? "Đang tải trạng thái hệ thống..." : "Loading platform operations..."}
         </div>
       ) : null}
 
       {/* Platform AI Connection */}
       <section className={draftStyles.sectionCard} data-testid="platform-ai-connection-section">
-        <div className={draftStyles.ruleHeader}>
+        <div className={draftStyles.sectionHeader}>
           <div>
             <h2 className={draftStyles.sectionTitle}>
               <Zap size={15} aria-hidden="true" />{" "}
               {vi ? "Kết nối AI toàn nền tảng" : "Platform-wide AI connection"}
             </h2>
-            <div className={draftStyles.mutedText}>
+            <p className={draftStyles.fieldHint}>
               {vi
                 ? "Thiết lập này áp dụng cho toàn bộ nền tảng. API hiện tại chỉ điều khiển bật/tắt công tắc AI; cấu hình endpoint/token do môi trường máy chủ quản lý."
                 : "This setting applies across the entire platform. The API controls the AI enablement toggle only; URL/token settings are managed by server environment config."}
-            </div>
+            </p>
           </div>
           {aiData ? (
             <span className={getAiStateBadgeClass(aiData.state)}>
@@ -553,163 +553,171 @@ export function PlatformOperationsView({
           ) : null}
         </div>
 
-        {aiError ? (
-          <div className={draftStyles.bannerError} role="alert" style={{ marginTop: 10 }}>
-            <span>{aiError}</span>
-            <button
-              type="button"
-              className={draftStyles.secondaryButton}
-              onClick={() => setAiNonce((n) => n + 1)}
-            >
-              {vi ? "Thử lại" : "Retry"}
-            </button>
-          </div>
-        ) : aiLoading && !aiData ? (
-          <div className={draftStyles.mutedText} style={{ marginTop: 10 }}>
-            {vi ? "Đang tải trạng thái AI..." : "Loading AI connection..."}
-          </div>
-        ) : aiData ? (
-          <>
-            <div className={subStyles.grid} style={{ marginTop: 12 }}>
-              <div className={draftStyles.ruleCard}>
-                <div className={draftStyles.mutedText}>
-                  {vi ? "Đã bật sử dụng AI (enabled)" : "AI enabled"}
-                </div>
-                <strong>{aiData.enabled ? (vi ? "Có" : "Yes") : vi ? "Không" : "No"}</strong>
-              </div>
-              <div className={draftStyles.ruleCard}>
-                <div className={draftStyles.mutedText}>
-                  {vi ? "AI đã cấu hình (configured)" : "AI configured"}
-                </div>
-                <strong>
-                  {aiData.configured ? (vi ? "Đã cấu hình" : "Configured") : vi ? "Chưa cấu hình" : "Not configured"}
-                </strong>
-              </div>
-              <div className={draftStyles.ruleCard}>
-                <div className={draftStyles.mutedText}>
-                  {vi ? "AI khả dụng (available)" : "AI available"}
-                </div>
-                <strong>
-                  {aiData.available ? (vi ? "Khả dụng" : "Available") : vi ? "Không khả dụng" : "Unavailable"}
-                </strong>
-              </div>
-            </div>
-
-            <div className={draftStyles.mutedText} style={{ marginTop: 10 }}>
-              {vi ? "Phiên bản mô hình" : "Model version"}:{" "}
-              <strong>{aiData.modelVersion || "-"}</strong> ·{" "}
-              {vi ? "Cập nhật lúc" : "Updated at"}: {formatDateTime(aiData.updatedAt, vi)}
-            </div>
-
-            {aiSuccess ? (
-              <div className={draftStyles.bannerSuccess} style={{ marginTop: 10 }}>
-                {aiSuccess}
-              </div>
-            ) : null}
-
-            {aiMutationError ? (
-              <div className={draftStyles.bannerError} role="alert" style={{ marginTop: 10 }}>
-                {aiMutationError}
-              </div>
-            ) : null}
-
-            <div className={subStyles.formActions} style={{ marginTop: 12 }}>
+        <div className={draftStyles.sectionBody}>
+          {aiError ? (
+            <div className={draftStyles.bannerError} role="alert">
+              <span>{aiError}</span>
               <button
                 type="button"
-                className={aiData.enabled ? draftStyles.dangerButton : draftStyles.primaryButton}
-                disabled={aiSubmitting || aiLoading}
-                onClick={() => {
-                  setAiConflict(false);
-                  setAiMutationError("");
-                  setPendingTargetEnabled(!aiData.enabled);
-                }}
+                className={draftStyles.secondaryButton}
+                onClick={() => setAiNonce((n) => n + 1)}
               >
-                {aiData.enabled
-                  ? vi
-                    ? "Tắt sử dụng AI"
-                    : "Disable AI"
-                  : vi
-                    ? "Bật sử dụng AI"
-                    : "Enable AI"}
+                {vi ? "Thử lại" : "Retry"}
               </button>
-              {aiConflict ? (
-                <span className={draftStyles.mutedText}>
-                  {vi
-                    ? "Đã tải lại trạng thái mới nhất; bấm nút để xác nhận lại nếu vẫn muốn thay đổi."
-                    : "Reloaded latest state; click the button to confirm again if needed."}
-                </span>
-              ) : null}
             </div>
-          </>
-        ) : null}
+          ) : aiLoading && !aiData ? (
+            <div className={draftStyles.mutedText}>
+              {vi ? "Đang tải trạng thái AI..." : "Loading AI connection..."}
+            </div>
+          ) : aiData ? (
+            <>
+              <div className={subStyles.grid}>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Đã bật sử dụng AI" : "AI enabled"}
+                  </span>
+                  <strong>{aiData.enabled ? (vi ? "Có" : "Yes") : vi ? "Không" : "No"}</strong>
+                </div>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Trạng thái cấu hình" : "AI configured"}
+                  </span>
+                  <strong>
+                    {aiData.configured ? (vi ? "Đã cấu hình" : "Configured") : vi ? "Chưa cấu hình" : "Not configured"}
+                  </strong>
+                </div>
+                <div className={subStyles.statCard}>
+                  <span className={subStyles.statLabel}>
+                    {vi ? "Mức khả dụng" : "AI available"}
+                  </span>
+                  <strong>
+                    {aiData.available ? (vi ? "Khả dụng" : "Available") : vi ? "Không khả dụng" : "Unavailable"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className={draftStyles.mutedText}>
+                {vi ? "Phiên bản mô hình" : "Model version"}:{" "}
+                <strong>{aiData.modelVersion || "-"}</strong> ·{" "}
+                {vi ? "Cập nhật lúc" : "Updated at"}: {formatDateTime(aiData.updatedAt, vi)}
+              </div>
+
+              {aiSuccess ? (
+                <div className={draftStyles.bannerSuccess}>
+                  {aiSuccess}
+                </div>
+              ) : null}
+
+              {aiMutationError ? (
+                <div className={draftStyles.bannerError} role="alert">
+                  {aiMutationError}
+                </div>
+              ) : null}
+
+              <div className={subStyles.formActions}>
+                <button
+                  type="button"
+                  className={aiData.enabled ? draftStyles.dangerButton : draftStyles.primaryButton}
+                  disabled={aiSubmitting || aiLoading}
+                  onClick={() => {
+                    setAiConflict(false);
+                    setAiMutationError("");
+                    setPendingTargetEnabled(!aiData.enabled);
+                  }}
+                >
+                  {aiData.enabled
+                    ? vi
+                      ? "Tắt sử dụng AI"
+                      : "Disable AI"
+                    : vi
+                      ? "Bật sử dụng AI"
+                      : "Enable AI"}
+                </button>
+                {aiConflict ? (
+                  <span className={draftStyles.mutedText}>
+                    {vi
+                      ? "Đã tải lại trạng thái mới nhất; bấm nút để xác nhận lại nếu vẫn muốn thay đổi."
+                      : "Reloaded latest state; click the button to confirm again if needed."}
+                  </span>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </div>
       </section>
 
       {/* Period Filter for period-scoped metrics & failures */}
       <section className={draftStyles.sectionCard}>
-        <h2 className={draftStyles.sectionTitle}>
-          {vi ? "Khoảng thời gian giám sát (tối đa 31 ngày)" : "Monitoring period (max 31 days)"}
-        </h2>
-        <form onSubmit={handleApplyRange}>
-          <div className={draftStyles.editorGrid}>
-            <div className={draftStyles.formField}>
-              <label className={draftStyles.formLabel} htmlFor="ops-start-date">
-                {vi ? "Từ ngày" : "From date"}
-              </label>
-              <input
-                id="ops-start-date"
-                type="date"
-                className={draftStyles.input}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
+        <div className={draftStyles.sectionHeader}>
+          <h2 className={draftStyles.sectionTitle}>
+            {vi ? "Khoảng thời gian giám sát (tối đa 31 ngày)" : "Monitoring period (max 31 days)"}
+          </h2>
+        </div>
+        <div className={draftStyles.sectionBody}>
+          <form className={draftStyles.editorForm} onSubmit={handleApplyRange}>
+            <div className={draftStyles.editorGrid}>
+              <div className={draftStyles.formField}>
+                <label className={draftStyles.formLabel} htmlFor="ops-start-date">
+                  {vi ? "Từ ngày" : "From date"}
+                </label>
+                <input
+                  id="ops-start-date"
+                  type="date"
+                  className={draftStyles.input}
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+              <div className={draftStyles.formField}>
+                <label className={draftStyles.formLabel} htmlFor="ops-end-date">
+                  {vi ? "Đến hết ngày" : "To date (inclusive)"}
+                </label>
+                <input
+                  id="ops-end-date"
+                  type="date"
+                  className={draftStyles.input}
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+              <div className={subStyles.formActions} style={{ alignSelf: "end" }}>
+                <button
+                  type="submit"
+                  className={draftStyles.primaryButton}
+                  disabled={!parsedRange.ok || opsLoading}
+                >
+                  {vi ? "Áp dụng khoảng thời gian" : "Apply period"}
+                </button>
+              </div>
             </div>
-            <div className={draftStyles.formField}>
-              <label className={draftStyles.formLabel} htmlFor="ops-end-date">
-                {vi ? "Đến hết ngày" : "To date (inclusive)"}
-              </label>
-              <input
-                id="ops-end-date"
-                type="date"
-                className={draftStyles.input}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-            <div className={subStyles.formActions}>
-              <button
-                type="submit"
-                className={draftStyles.primaryButton}
-                disabled={!parsedRange.ok || opsLoading}
-              >
-                {vi ? "Áp dụng khoảng thời gian" : "Apply period"}
-              </button>
-            </div>
-          </div>
-          {!parsedRange.ok ? (
-            <div className={draftStyles.bannerError} style={{ marginTop: 8 }}>
-              {parsedRange.reason === "MAX_DAYS"
-                ? vi
-                  ? "Khoảng giám sát tối đa là 31 ngày."
-                  : "Monitoring period cannot exceed 31 days."
-                : parsedRange.reason === "ORDER"
+            {!parsedRange.ok ? (
+              <div className={draftStyles.bannerError}>
+                {parsedRange.reason === "MAX_DAYS"
                   ? vi
-                    ? "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu."
-                    : "End date must be on or after start date."
-                  : vi
-                    ? "Vui lòng chọn ngày hợp lệ."
-                    : "Please select valid dates."}
-            </div>
-          ) : null}
-        </form>
+                    ? "Khoảng giám sát tối đa là 31 ngày."
+                    : "Monitoring period cannot exceed 31 days."
+                  : parsedRange.reason === "ORDER"
+                    ? vi
+                      ? "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu."
+                      : "End date must be on or after start date."
+                    : vi
+                      ? "Vui lòng chọn ngày hợp lệ."
+                      : "Please select valid dates."}
+              </div>
+            ) : null}
+          </form>
+        </div>
       </section>
 
       {/* Operational Counts & Coverage */}
       {opsData ? (
         <>
           <section className={draftStyles.sectionCard}>
-            <h2 className={draftStyles.sectionTitle}>
-              {vi ? "Số liệu vận hành & phạm vi" : "Operational metrics & coverage"}
-            </h2>
+            <div className={draftStyles.sectionHeader}>
+              <h2 className={draftStyles.sectionTitle}>
+                {vi ? "Số liệu vận hành & phạm vi" : "Operational metrics & coverage"}
+              </h2>
+            </div>
             <div className={draftStyles.tableWrap}>
               <table className={draftStyles.table}>
                 <thead>
@@ -736,26 +744,30 @@ export function PlatformOperationsView({
               </table>
             </div>
 
-            <details style={{ marginTop: 12 }}>
-              <summary className={draftStyles.mutedText}>
-                {vi ? "Giải thích phạm vi (coverage từ máy chủ)" : "Server coverage notes"}
-              </summary>
-              <ul className={draftStyles.rulesList} style={{ marginTop: 8 }}>
-                {Object.entries(opsData.coverage).map(([k, v]) => (
-                  <li key={k} className={draftStyles.mutedText}>
-                    <strong>{k}</strong>: {v}
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <div className={draftStyles.sectionBody}>
+              <details>
+                <summary className={draftStyles.mutedText}>
+                  {vi ? "Giải thích phạm vi (coverage từ máy chủ)" : "Server coverage notes"}
+                </summary>
+                <ul className={draftStyles.rulesList} style={{ marginTop: 8 }}>
+                  {Object.entries(opsData.coverage).map(([k, v]) => (
+                    <li key={k} className={draftStyles.mutedText}>
+                      <strong>{k}</strong>: {v}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
           </section>
 
           <section className={draftStyles.sectionCard}>
-            <h2 className={draftStyles.sectionTitle}>
-              {vi ? "Sự cố vận hành gần đây" : "Recent operational failures"}
-            </h2>
+            <div className={draftStyles.sectionHeader}>
+              <h2 className={draftStyles.sectionTitle}>
+                {vi ? "Sự cố vận hành gần đây" : "Recent operational failures"}
+              </h2>
+            </div>
             {opsData.recentFailures.length === 0 ? (
-              <div className={draftStyles.mutedText}>
+              <div className={draftStyles.stateBox}>
                 {vi
                   ? "Không có sự cố nào được ghi nhận trong khoảng chọn."
                   : "No operational failures recorded in the selected period."}

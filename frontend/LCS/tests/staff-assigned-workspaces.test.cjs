@@ -666,15 +666,15 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
     'Assigned enterprises'
   );
 
-  // SME Admin keeps "Dự án & Tích hợp" / "Projects & Integrations" on id="projects"
+  // SME Admin uses "Tài liệu doanh nghiệp" / "Enterprise documents" on id="projects"
   const smeConfigVi = getSectionsForRole('SME Admin', translations.vi)
     .flatMap((s) => s.items)
     .find((i) => i.id === 'projects');
   const smeConfigEn = getSectionsForRole('SME Admin', translations.en)
     .flatMap((s) => s.items)
     .find((i) => i.id === 'projects');
-  assert.equal(smeConfigVi?.label, 'Dự án & Tích hợp');
-  assert.equal(smeConfigEn?.label, 'Projects & Integrations');
+  assert.equal(smeConfigVi?.label, 'Tài liệu doanh nghiệp');
+  assert.equal(smeConfigEn?.label, 'Enterprise documents');
 
   // Platform Admin keeps "Thiết lập Doanh nghiệp" on id="onboarding"
   const adminNavVi = getSectionsForRole('Platform Admin', translations.vi)[0].items;
@@ -824,9 +824,9 @@ test('1. Phân tách theo vai trò & điều hướng: Staff chỉ thấy doanh 
         AuthenticatedWorkspaceContent({ initialState: staffInitialState, pathname })
       );
 
-    // Home view for Staff is rule-sets; no workspace API call yet
+    // Home view for Staff is now assigned workspaces (projects); loads workspace list immediately
     let staffTree = renderStaffApp();
-    assert.equal(staffRouter.bffRequests.length, 0);
+    assert.equal(staffRouter.bffRequests.length, 1);
 
     // Click "Doanh nghiệp được phân công" in Staff sidebar
     const assignedNavBtn = findNodes(

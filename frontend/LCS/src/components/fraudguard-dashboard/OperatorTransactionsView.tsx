@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Cpu,
   Eye,
-  FileSpreadsheet,
   RefreshCw,
   Sparkles,
   X,
@@ -32,6 +31,7 @@ import type {
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
 import styles from "./WorkspaceConfigurationDraftPanel.module.css";
+import subStyles from "./SmeSubscriptionView.module.css";
 
 const PAGE_SIZE = 20;
 
@@ -445,28 +445,29 @@ export function OperatorTransactionsView({
   };
 
   return (
-    <div className={styles.container}>
-      <div className={styles.headerRow}>
-        <div className={styles.headingBlock}>
-          <h1 className={styles.title}>
-            <FileSpreadsheet size={20} aria-hidden="true" />{" "}
+    <div className={subStyles.container}>
+      <div className={subStyles.headerRow}>
+        <div>
+          <h1 className={subStyles.title}>
             {vi ? "Giao dịch doanh nghiệp" : "Enterprise transactions"}
           </h1>
-          <p className={styles.subtitle}>
+          <p className={subStyles.subtitle}>
             {vi
               ? "Theo dõi giao dịch đã tiếp nhận, phân biệt thời điểm phát sinh/tiếp nhận/xử lý, xem trường nhạy cảm được cấp quyền và khôi phục phân tích AI khi đủ điều kiện."
               : "Review ingested transactions, distinguish occurred/accepted/evaluated times, reveal permitted sensitive fields, and trigger AI recovery when eligible."}
           </p>
         </div>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={() => setReloadNonce((n) => n + 1)}
-          disabled={status === "loading"}
-        >
-          <RefreshCw size={14} aria-hidden="true" />
-          <span>{vi ? "Làm mới" : "Refresh"}</span>
-        </button>
+        <div className={subStyles.formActions}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => setReloadNonce((n) => n + 1)}
+            disabled={status === "loading"}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>{vi ? "Làm mới" : "Refresh"}</span>
+          </button>
+        </div>
       </div>
 
       <section className={styles.sectionCard}>

@@ -196,10 +196,11 @@ export function EnterpriseAuditEventsView({
   }, [accountId, page, nonce, loadAuditEvents, loadMemberNames, handleAuth, vi]);
 
   const formatActor = useCallback(
-    (actorId: string | null): string => {
+    (actorId: string | null, compact = false): string => {
       if (!actorId) return vi ? "Hệ thống" : "System";
       const resolved = actorNames[actorId];
-      return resolved ? `${resolved} (${actorId.slice(0, 8)}...)` : actorId;
+      if (resolved) return compact ? resolved : `${resolved} (${actorId})`;
+      return compact ? `${actorId.slice(0, 8)}...` : actorId;
     },
     [actorNames, vi],
   );
@@ -261,29 +262,31 @@ export function EnterpriseAuditEventsView({
       ) : null}
 
       <section className={draftStyles.sectionCard}>
-        <div className={draftStyles.formField} style={{ marginBottom: 12 }}>
-          <label className={draftStyles.formLabel} htmlFor="audit-page-filter">
-            {vi
-              ? "Lọc nhanh trên trang hiện tại (chỉ lọc các dòng đã tải ở trang này)"
-              : "Filter current page (applies to loaded page only)"}
-          </label>
-          <input
-            id="audit-page-filter"
-            className={draftStyles.input}
-            value={pageFilter}
-            onChange={(e) => setPageFilter(e.target.value)}
-            placeholder={
-              vi ? "Nhập tên sự kiện, người thực hiện hoặc UUID..." : "Search action, actor, or UUID..."
-            }
-          />
+        <div className={draftStyles.sectionToolbar}>
+          <div className={draftStyles.formField} style={{ flex: "1 1 320px" }}>
+            <label className={draftStyles.formLabel} htmlFor="audit-page-filter">
+              {vi
+                ? "Lọc nhanh trên trang hiện tại (chỉ lọc các dòng đã tải ở trang này)"
+                : "Filter current page (applies to loaded page only)"}
+            </label>
+            <input
+              id="audit-page-filter"
+              className={draftStyles.input}
+              value={pageFilter}
+              onChange={(e) => setPageFilter(e.target.value)}
+              placeholder={
+                vi ? "Nhập tên sự kiện, người thực hiện hoặc mã đối tượng..." : "Search action, actor, or ID..."
+              }
+            />
+          </div>
         </div>
 
         {loading && !data ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Đang tải nhật ký..." : "Loading audit events..."}
           </div>
         ) : visibleItems.length === 0 ? (
-          <div className={draftStyles.mutedText}>
+          <div className={draftStyles.stateBox}>
             {vi ? "Chưa có sự kiện nào phù hợp." : "No audit events found."}
           </div>
         ) : (
@@ -305,9 +308,11 @@ export function EnterpriseAuditEventsView({
                       <div>
                         <strong>{getAuditActionLabel(item.action, vi)}</strong>
                       </div>
-                      <div className={draftStyles.mono}>{item.action}</div>
+                      <div className={draftStyles.fieldHint}>{item.action}</div>
                     </td>
-                    <td>{formatActor(item.actorId)}</td>
+                    <td title={item.actorId || undefined}>
+                      {formatActor(item.actorId, true)}
+                    </td>
                     <td className={draftStyles.mono} title={item.objectId || undefined}>
                       {item.objectId ? `${item.objectId.slice(0, 8)}...` : "-"}
                     </td>
@@ -330,7 +335,7 @@ export function EnterpriseAuditEventsView({
         )}
 
         {data && data.totalPages > 1 ? (
-          <div className={subStyles.formActions} style={{ marginTop: 12 }}>
+          <div className={draftStyles.paginationRow}>
             <button
               type="button"
               className={draftStyles.secondaryButton}
@@ -386,26 +391,32 @@ export function EnterpriseAuditEventsView({
             </div>
             <div className={draftStyles.releaseDialogBody}>
               <div className={draftStyles.sectionCard}>
-                <div>
-                  <strong>{getAuditActionLabel(selectedEvent.action, vi)}</strong>
-                </div>
-                <div className={draftStyles.mutedText}>
-                  action: <span className={draftStyles.mono}>{selectedEvent.action}</span>
-                </div>
-                <div className={draftStyles.mutedText}>
-                  eventId: <span className={draftStyles.mono}>{selectedEvent.id}</span>
-                </div>
-                <div className={draftStyles.mutedText}>
-                  {vi ? "Người thực hiện" : "Actor"}: {formatActor(selectedEvent.actorId)}
-                </div>
-                <div className={draftStyles.mutedText}>
-                  objectId:{" "}
-                  <span className={draftStyles.mono}>{selectedEvent.objectId || "-"}</span>
-                </div>
-                <div className={draftStyles.mutedText}>
-                  {vi ? "Thời gian" : "Occurred at"}:{" "}
-                  {formatDateTime(selectedEvent.occurredAt, vi)}
-                </div>
+                <dl className={draftStyles.receiptDl}>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Sự kiện" : "Event"}</dt>
+                    <dd>{getAuditActionLabel(selectedEvent.action, vi)}</dd>
+                  </div>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Mã hành động" : "Action code"}</dt>
+                    <dd className={draftStyles.mono}>{selectedEvent.action}</dd>
+                  </div>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Người thực hiện" : "Actor"}</dt>
+                    <dd>{formatActor(selectedEvent.actorId, false)}</dd>
+                  </div>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Thời gian" : "Occurred at"}</dt>
+                    <dd>{formatDateTime(selectedEvent.occurredAt, vi)}</dd>
+                  </div>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Mã sự kiện" : "Event ID"}</dt>
+                    <dd className={draftStyles.mono}>{selectedEvent.id}</dd>
+                  </div>
+                  <div className={draftStyles.receiptDlItem}>
+                    <dt>{vi ? "Mã đối tượng" : "Object ID"}</dt>
+                    <dd className={draftStyles.mono}>{selectedEvent.objectId || "-"}</dd>
+                  </div>
+                </dl>
               </div>
             </div>
           </section>

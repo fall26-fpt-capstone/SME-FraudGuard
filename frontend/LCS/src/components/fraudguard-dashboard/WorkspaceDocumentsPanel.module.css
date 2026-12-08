@@ -36,17 +36,18 @@
 .uploadCard {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 12px;
+  padding: 20px;
   border: 1px solid var(--security-border);
-  border-radius: 12px;
-  background: var(--security-panel-muted, var(--security-panel));
+  border-radius: var(--panel-radius, 14px);
+  background: var(--security-panel);
+  box-shadow: var(--shadow-card);
 }
 
 .uploadControls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -55,20 +56,21 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border: 1px dashed var(--security-border);
-  border-radius: 9px;
-  background: var(--security-panel);
+  padding: 8px 14px;
+  border: 1px dashed var(--security-border-strong);
+  border-radius: var(--control-radius, 10px);
+  background: var(--security-control);
   color: var(--security-text);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 40px;
   max-width: 100%;
 }
 
 .fileInputLabel:hover {
-  border-color: var(--security-accent, #2563eb);
+  border-color: var(--security-blue);
+  background: var(--security-control-hover);
 }
 
 .fileInputHidden {

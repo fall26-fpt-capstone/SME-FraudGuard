@@ -9,7 +9,7 @@ export function getDashboardPath(role: UserRole, view: SecondaryView): string {
 export function getRoleHomeView(role: UserRole): SecondaryView {
   switch (role) {
     case "Platform Admin": return "platform-health";
-    case "Implementation Staff": return "rule-sets";
+    case "Implementation Staff": return "projects";
     case "Operator":
     case "Investigator": return "active-cases";
     default: return "risk-overview";
