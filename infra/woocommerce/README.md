@@ -131,3 +131,7 @@ php test-webhook-helpers.php
 ```
 
 With the shop running, use `docker compose run --rm cli php /workspace/test-local-safety.php` and `docker compose run --rm cli php /workspace/test-webhook-helpers.php`. The local guard permits only the ingestion endpoint on Docker host port 8080 and keeps email suppression. PHP checks use synthetic stubs; real WordPress delivery remains a separate integration check.
+
+## Root Compose stack
+
+The root Compose reuses the existing shop volumes. Never start the standalone and root shop stacks simultaneously. Existing accounts, orders, product prices and stock must be preserved; do not rerun provisioning to reset demo inventory. See the root README for the all-service launcher.

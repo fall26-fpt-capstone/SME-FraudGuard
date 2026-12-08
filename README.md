@@ -24,6 +24,27 @@ SME-FraudGuard/
 
 Use [the business specification](docs/02_Reports/SOFTWARE_V1_BUSINESS_SPEC.md) for agreed target behavior, [the backend README](backend/README.md) for implemented API contracts and gaps, and [the frontend README](frontend/README.md) for application commands. Business-facing terminology is Enterprise / Doanh nghiệp; `workspace` remains the technical name for each enterprise's isolated scope.
 
+## Local all-service Compose
+
+The root `compose.yaml` runs the dashboard (3000), landing page (3001), backend (8080), Power Demand AI (8090), Miu Mart (8088), PostgreSQL (host 55411), and the shop's private MySQL in one project. It is a local demo stack, not production deployment. Existing Miu Mart volumes are reused as external volumes; never run the old shop Compose at the same time. AI supports electricity windows, not WooCommerce order classification.
+
+Use Docker Desktop with Linux containers. Keep the shop's existing ignored `infra/woocommerce/.env`. Supply a private runtime env (default `%LOCALAPPDATA%/FraudGuard/compose-local/compose.env`) with `FG_POSTGRES_PASSWORD`, `FG_BACKEND_ENV_FILE` (absolute path to a Docker env file containing the existing backend settings and unchanged JWT/encryption/identity keys), `FG_AI_MODEL_DIR` (absolute folder containing the supplied `best.pth` and `config.json`), `FG_AI_SERVICE_TOKEN` (32+ non-whitespace ASCII characters), and `FG_AI_CONFIGURED=true`. Use forward slashes in absolute Docker bind paths. These private files must remain outside Git. Do not print `docker compose config` without `--quiet`, since its output includes credentials.
+
+```powershell
+.\infra\local\compose.ps1 -Action build
+.\infra\local\compose.ps1 -Action up
+.\infra\local\compose.ps1 -Action status
+.\infra\local\compose.ps1 -Action stop
+```
+
+Images contain production builds; use `-Action up -Rebuild` after source changes. Stop retains all data. The AI profile is enabled by the helper; `-WithoutAi` skips it but also requires `FG_AI_CONFIGURED=false` in the private runtime env. Model files are read-only bind mounts and must match `ai-service/model-spec.json`; they are never copied into images. The existing setup-link, recovery and VNPay browser URLs must point to host-accessible local addresses, while the FE bridge uses the internal backend service name.
+
+Before switching from native services, stop application writes, create a PostgreSQL custom-format dump with the matching major-version client, and retain the original database. Restore into a fresh Compose PostgreSQL volume using `pg_restore --no-owner --no-acl`; do not import into a nonempty database or delete the original database. The local stack uses PostgreSQL 18 to match the current QA source. Credentials alone do not migrate accounts or history. Do not run `down -v`, delete external shop volumes, or automatically reseed existing orders/stock. Backend Flyway runs only the migrations in the checked-out code.
+
+The root stack does not configure business workspaces, subscriptions or WooCommerce webhooks automatically. Provision connections using the enterprise-scoped API. The local shop allowlist accepts only `http://host.docker.internal:8080/api/v1/ingestion/woocommerce/{connectionId}`; the updated shop helpers support this receiver. Never start the standalone shop stack while the root stack is running. Service availability alone does not prove end-to-end delivery.
+
+Validation: `docker compose ... config --quiet` checks configuration without revealing secrets; the helper's `up` waits for health checks. Validate real model behavior with `docker compose ... exec ai python -m unittest test_power -v`. The supplied checkpoint passes hash validation and HTTP inference checks, but the current upstream-output regression test fails with the checked-in adapter (also with MKLDNN disabled); do not claim model equivalence or change the expected values to hide that failure. Backend packaging uses `-DskipTests`; image builds do not replace `backend` integration tests, dashboard regression tests or authenticated browser QA. Retain backups and compare table counts before bringing up the migrated backend.
+
 ## Backend
 
 See [`backend/README.md`](backend/README.md) for backend architecture, setup, local development, build, and test instructions.

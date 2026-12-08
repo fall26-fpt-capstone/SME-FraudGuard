@@ -1,0 +1,166 @@
+name: fraudguard-local
+
+x-wordpress-env: &wordpress-env
+  WORDPRESS_DB_HOST: shop-db:3306
+  WORDPRESS_DB_NAME: miu_mart
+  WORDPRESS_DB_USER: miu_mart
+  WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD:?Supply the existing Miu Mart env file}
+  SHOP_URL: ${SHOP_URL:-http://localhost:8088}
+  WORDPRESS_CONFIG_EXTRA: |
+    define('WP_HOME', getenv('SHOP_URL'));
+    define('WP_SITEURL', getenv('SHOP_URL'));
+    define('WP_ENVIRONMENT_TYPE', 'local');
+    define('DISALLOW_FILE_EDIT', true);
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: qa
+      POSTGRES_PASSWORD: ${FG_POSTGRES_PASSWORD:?Supply the private local runtime env}
+      POSTGRES_DB: fraudguard
+    ports:
+      - "127.0.0.1:55411:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qa -d fraudguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: infra/local/backend.Dockerfile
+    env_file:
+      - path: ${FG_BACKEND_ENV_FILE:?Supply the private backend env path}
+        format: raw
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/fraudguard
+      DB_USER: qa
+      DB_PASSWORD: ${FG_POSTGRES_PASSWORD}
+      INGESTION_PUBLIC_BASE_URL: http://host.docker.internal:8080
+      AI_CONFIGURED: ${FG_AI_CONFIGURED:-false}
+      AI_SERVICE_URL: http://ai:8090
+      AI_SERVICE_TOKEN: ${FG_AI_SERVICE_TOKEN:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "5", "http://127.0.0.1:8080/v3/api-docs"]
+      interval: 10s
+      timeout: 7s
+      retries: 18
+      start_period: 30s
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infra/local/frontend.Dockerfile
+      args:
+        APP_PATH: frontend/LCS
+    environment:
+      FRAUDGUARD_BACKEND_URL: http://backend:8080
+      FRAUDGUARD_ENTERPRISE_DOMAIN: localhost
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/', {signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 7s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  landing:
+    build:
+      context: .
+      dockerfile: infra/local/frontend.Dockerfile
+      args:
+        APP_PATH: frontend/LCS_landingpage
+    environment:
+      FRAUDGUARD_BACKEND_URL: http://backend:8080
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/', {signal:AbortSignal.timeout(5000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 7s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  shop-db:
+    image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    environment:
+      MYSQL_DATABASE: miu_mart
+      MYSQL_USER: miu_mart
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Supply existing shop database credentials}
+    volumes:
+      - shop_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  miumart:
+    image: wordpress:php8.3-apache@sha256:5514072bf6fadd563e98959724880fbc0afb99455a8644e878d373aabf7706d5
+    environment: *wordpress-env
+    volumes:
+      - shop_wordpress:/var/www/html
+      - ./infra/woocommerce/local-safety.php:/var/www/html/wp-content/mu-plugins/miu-local-safety.php:ro
+      - ./infra/woocommerce/theme:/var/www/html/wp-content/themes/miu-mart:ro
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      shop-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  ai:
+    profiles: [ai]
+    build:
+      context: .
+      dockerfile: infra/local/ai.Dockerfile
+    environment:
+      AI_SERVICE_TOKEN: ${FG_AI_SERVICE_TOKEN:-}
+    volumes:
+      - ${FG_AI_MODEL_DIR:-./ai-service/.local}:/app/.local:ro
+    ports:
+      - "127.0.0.1:8090:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8090/health',headers={'Authorization':'Bearer '+os.environ['AI_SERVICE_TOKEN']}); urllib.request.urlopen(r,timeout=5).close()"]
+      interval: 10s
+      timeout: 7s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  shop_mysql:
+    external: true
+    name: fraudguard-cat-shop_mysql_data
+  shop_wordpress:
+    external: true
+    name: fraudguard-cat-shop_wordpress_data

@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.next*
+**/*.tsbuildinfo
+**/target
+**/.venv
+**/__pycache__
+**/.local
+**/.env
+**/.env.*
+**/.agents
+**/.design-qa
+**/.taste-skill
+docs
+**/*.log
+
