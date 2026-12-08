@@ -1,2 +1,5 @@
 @font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./Bricolage.ttf') format('truetype'); }
 @font-face { font-family: 'Figtree'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('./Figtree.ttf') format('truetype'); }
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:400; font-display:swap; src:url('./BeVietnamPro-Regular.ttf') format('truetype'); }
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:500; font-display:swap; src:url('./BeVietnamPro-Medium.ttf') format('truetype'); }
+@font-face { font-family:'Be Vietnam Pro'; font-style:normal; font-weight:600; font-display:swap; src:url('./BeVietnamPro-SemiBold.ttf') format('truetype'); }

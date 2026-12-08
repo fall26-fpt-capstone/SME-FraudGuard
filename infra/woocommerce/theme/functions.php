@@ -74,3 +74,77 @@ add_filter('woocommerce_add_to_cart_fragments', function ($fragments) {
     $fragments['span.miu-cart-count'] = '<span class="miu-cart-count">' . esc_html($count) . '</span>';
     return $fragments;
 });
+
+add_filter('body_class', function ($classes) {
+    if (is_account_page() && !is_user_logged_in() && !is_wc_endpoint_url()) {
+        $classes[] = 'miu-auth-page';
+    }
+    return $classes;
+});
+
+// Keep WooCommerce's forms, nonces and validation; only add the presentation shell.
+add_action('woocommerce_before_customer_login_form', function () {
+    $register = isset($_POST['register']) ? 'register' : 'login';
+    ?>
+    <section class="miu-auth" aria-label="Tài khoản Miu Mart" data-auth-initial="<?php echo esc_attr($register); ?>">
+        <aside class="miu-auth-story">
+            <div><p class="miu-eyebrow">Góc nhỏ của bạn & mèo</p><p class="miu-auth-title">Thêm một chút<br>cưng chiều.</p><p>Đăng nhập để xem đơn hàng và lưu địa chỉ cho những lần mua tiếp theo.</p></div>
+            <img src="<?php echo esc_url(miu_asset('images/hero-cat.webp')); ?>" alt="Mèo vàng trắng và thức ăn Miu Mart" width="1536" height="1024">
+        </aside>
+        <div class="miu-auth-body">
+            <h1 class="miu-eyebrow">Chào mừng bạn đến với Miu Mart</h1>
+            <div class="miu-auth-tabs" role="tablist" aria-label="Đăng nhập hoặc đăng ký" hidden>
+                <button type="button" role="tab" id="miu-login-tab" data-auth-tab="login">Đăng nhập</button>
+                <button type="button" role="tab" id="miu-register-tab" data-auth-tab="register">Đăng ký</button>
+            </div>
+    <?php
+});
+add_action('woocommerce_after_customer_login_form', function () {
+    echo '<p class="miu-auth-note">Bạn vẫn có thể đặt hàng mà không cần tạo tài khoản.</p></div></section>';
+});
+add_filter('woocommerce_get_privacy_policy_text', function ($text, $type) {
+    if ($type !== 'registration') { return $text; }
+    return get_privacy_policy_url()
+        ? 'Thông tin của bạn được dùng để quản lý tài khoản và đơn hàng theo [privacy_policy].'
+        : 'Thông tin của bạn được dùng để quản lý tài khoản và đơn hàng tại Miu Mart.';
+}, 10, 2);
+
+add_action('login_enqueue_scripts', function () {
+    wp_enqueue_style('miu-login-fonts', miu_asset('fonts/fonts.css'), [], filemtime(get_stylesheet_directory() . '/assets/fonts/fonts.css'));
+    wp_enqueue_style('miu-login', miu_asset('login.css'), ['miu-login-fonts'], filemtime(get_stylesheet_directory() . '/assets/login.css'));
+});
+add_filter('login_headerurl', fn() => home_url('/'));
+add_filter('login_headertext', fn() => 'miumart.');
+
+// Move native blocks before React mounts, keeping the original checkout handlers.
+add_filter('render_block_data', function ($block) {
+    if (($block['blockName'] ?? '') !== 'woocommerce/checkout') { return $block; }
+    $fields = $totals = null;
+    foreach ($block['innerBlocks'] as $index => $child) {
+        if ($child['blockName'] === 'woocommerce/checkout-fields-block') { $fields = $index; }
+        if ($child['blockName'] === 'woocommerce/checkout-totals-block') { $totals = $index; }
+    }
+    if ($fields === null || $totals === null) { return $block; }
+    $source = &$block['innerBlocks'][$fields];
+    $moving = [];
+    $remaining = [];
+    $content = [];
+    $index = 0;
+    foreach ($source['innerContent'] as $fragment) {
+        if ($fragment !== null) { $content[] = $fragment; continue; }
+        $child = $source['innerBlocks'][$index++];
+        if (in_array($child['blockName'], ['woocommerce/checkout-terms-block', 'woocommerce/checkout-actions-block'], true)) {
+            $moving[] = $child;
+        } else {
+            $remaining[] = $child;
+            $content[] = null;
+        }
+    }
+    if (!$moving) { return $block; }
+    $source['innerBlocks'] = $remaining;
+    $source['innerContent'] = $content;
+    $destination = &$block['innerBlocks'][$totals];
+    array_push($destination['innerBlocks'], ...$moving);
+    array_splice($destination['innerContent'], -1, 0, array_fill(0, count($moving), null));
+    return $block;
+});

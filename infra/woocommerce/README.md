@@ -38,7 +38,7 @@ The base setup does not configure a generator plugin, AI model, bulk order seedi
 
 ## Presentation and image updates
 
-`theme/` is mounted read-only as `wp-content/themes/miu-mart` in both WordPress and WP-CLI. Parent Storefront files and all native WooCommerce cart/checkout/order templates remain untouched. The child theme provides the homepage, shared header/footer, local Bricolage Grotesque/Figtree fonts with OFL licenses, responsive CSS, accessible mobile navigation and native product search. Its original line icons are decorative; all icon controls have text alternatives. Motion comes from the installed taste skill's unchanged motion and word-highlight modules under `assets/vendor/`; reduced-motion users see the static content.
+`theme/` is mounted read-only as `wp-content/themes/miu-mart` in both WordPress and WP-CLI. Parent Storefront files and all native WooCommerce cart/checkout/order templates remain untouched. The child theme provides the homepage, shared header/footer, local Bricolage Grotesque/Be Vietnam Pro fonts with OFL licenses, responsive CSS, accessible mobile navigation and native product search. Be Vietnam Pro supplies complete Vietnamese body text; the previous Figtree files remain available for older styling but are not the active body face. Its original line icons are decorative; all icon controls have text alternatives. Motion comes from the installed taste skill's unchanged motion and word-highlight modules under `assets/vendor/`; reduced-motion users see the static content.
 
 To apply or reapply the presentation to an existing local shop:
 
@@ -52,15 +52,20 @@ Image mappings are explicit SKU-to-file entries in `theme/assets/images/catalog-
 
 CSS/JS/PHP source edits in the bind mount are visible after reloading the browser. Asset URLs use file timestamps for cache invalidation. The WordPress containers retain the installation across restarts; no Node build or frontend package installation is needed for the theme. Design QA artifacts live in ignored `.design-qa/` and `.taste-skill/` directories.
 
+The desktop hero uses a restrained zoom that keeps the cat's ears, packaging and food bowl visible; smaller laptops use less zoom and tablet/mobile have their own crop. Customer sign-in and registration retain WooCommerce's native forms, nonces, password controls and validation inside a responsive brand layout. Tabs support arrow/Home/End keys and fall back to both forms when JavaScript is unavailable. Checkout sections and the signed-in account area use distinct surfaces. The desktop checkout sidebar has separate summary and confirmation surfaces within an unpainted sticky layout column. Native terms/actions blocks are relocated before rendering without changing saved page content. If WooCommerce restores required actions under Fields, CSS hides that duplicate only when native sidebar actions exist. Mobile keeps the confirmation after the form. The sidebar never has its own scrollbar: it sticks only when its measured height fits below the fixed header, and otherwise scrolls naturally with the page. Product descriptions are omitted from the summary while names, quantities, variations and totals remain visible. WordPress sign-in has a separate `assets/login.css`; the administration dashboard keeps its native interface. The local email guard still prevents password-recovery email delivery. Registration copy links to a privacy policy only when a published policy is configured.
+
 ## Validation
 
 ```powershell
 docker compose config --quiet
 docker compose ps
 docker compose run --rm cli wp eval-file /workspace/verify.php
+docker compose run --rm cli wp eval-file /workspace/check-checkout-layout.php
 ```
 
 The verification script checks the active theme/plugin, locale/currency, required pages, COD-only payments, Vietnam shipping rate, catalogue uniqueness/prices and inventory rules. It does not create orders, reset inventory or require initial stock to remain unchanged after test purchases.
+
+The checkout layout check verifies unique native terms/actions blocks under Totals, absence under Fields, repeat-render safety and unchanged stored page content. It does not execute React or prove sticky scrolling, client-side fallback behavior, keyboard focus or checkout submission; review those in a browser after WooCommerce updates.
 
 Manual checkout verification uses only synthetic contact data:
 

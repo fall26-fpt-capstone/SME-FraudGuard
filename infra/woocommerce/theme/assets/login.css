@@ -1,0 +1,19 @@
+body.login { background:#f8f5ef; color:#1f1b18; font-family:"Be Vietnam Pro",system-ui,sans-serif; display:flex; align-items:center; justify-content:center; height:auto; min-height:100svh; box-sizing:border-box; padding:32px 20px; }
+body.login::before { content:""; position:fixed; inset:0 48% 0 0; background:#ede3d4 url('images/hero-cat.webp') 76% center/cover no-repeat; z-index:-1; }
+body.login #login { width:360px; margin:0 0 0 52%; padding:0; }
+.login h1 a { background:none; text-indent:0; width:auto; height:auto; font-family:"Bricolage Grotesque",system-ui,sans-serif; font-size:46px; letter-spacing:-2.5px; line-height:1.2; color:#1f1b18; margin:0 0 28px; }
+.login form { background:#fffdfa; border:1px solid #ded4c7; border-top:4px solid #b8381f; border-radius:16px; box-shadow:0 12px 36px #3e24130a; padding:28px; margin:0; }
+.login label { font-size:15px; margin-bottom:8px; }
+.login form .input { border:1px solid #b6aa9b; border-radius:8px; background:#fff; font-size:18px; min-height:50px; padding:8px 12px; box-shadow:none; }
+.login form input:focus { border-color:#b8381f; box-shadow:0 0 0 2px #b8381f33; }
+.login .button-primary { width:100%; min-height:48px; background:#b8381f; border-color:#b8381f; border-radius:8px; color:#fff; font-family:inherit; font-size:16px; margin-top:20px; box-shadow:none; }
+.login .button-primary:hover { background:#952b16; border-color:#952b16; }
+.login .button.wp-hide-pw { color:#645c54; height:48px; min-width:44px; }
+.login .message,.login #login_error,.login .success { border-radius:10px; background:#fffdfa; padding:20px; box-shadow:none; }
+.login #nav,.login #backtoblog { padding:0; font-size:14px; line-height:1.7; }
+.login #nav a,.login #backtoblog a { color:#645c54; display:inline-block; padding-block:8px; }
+.login #nav a:hover,.login #backtoblog a:hover { color:#b8381f; }
+.login .language-switcher { position:fixed; bottom:20px; right:28px; }
+.login .language-switcher select { min-height:40px; border-radius:8px; background:#fffdfa; }
+.login .privacy-policy-page-link { margin:16px 0; }
+@media(max-width:782px) { body.login::before { display:none; } body.login #login { margin:0; width:100%; max-width:400px; } .login .language-switcher { position:static; margin-top:24px; } body.login { flex-direction:column; justify-content:flex-start; } }
