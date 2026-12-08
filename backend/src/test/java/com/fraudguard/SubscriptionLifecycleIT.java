@@ -63,6 +63,7 @@ class SubscriptionLifecycleIT {
     @Autowired PlanPurchaseRepository purchases;
     @Autowired SubscriptionTermRepository terms;
     @Autowired SubscriptionService service;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @SpyBean SubscriptionEventRepository events;
     @SpyBean VnpayGateway gateway;
     @MockBean Clock clock;
@@ -134,10 +135,28 @@ class SubscriptionLifecycleIT {
         notification("ipn",fields).andExpect(jsonPath("$.RspCode").value("02"));
         notification("return",fields).andExpect(jsonPath("$.entitlementApplied").value(true));
         assertThat(terms.findAll().stream().filter(t->t.getWorkspaceId().equals(workspace.getId()))).hasSize(1);
+        assertThat(revenue()).hasSize(1);
         mvc.perform(get("/api/v1/subscription/purchases/"+p.path("id").asText()).header("Authorization","Bearer "+other)).andExpect(status().isNotFound());
     }
 
-    @Test void returnAndIpnArrivingTogetherApplyOneTerm() throws Exception {
+    @Test void initialAllocationSnapshotsPriceAndRecognizesRevenueOnlyAtActivation() throws Exception {
+        allocate(paid,"MONTH");
+        assertThat(revenue()).isEmpty();
+        paid.update(paid.getName(),"Changed after allocation",PlanType.SUBSCRIPTION,new BigDecimal("399000"),paid.getAnnualPrice(),"VND","Changed tax",true);
+        offers.saveAndFlush(paid);
+        ready();review(admin,true,null).andExpect(status().isOk());
+        long version=handover().path("version").asLong();
+        activation(sme,version,true).andExpect(status().isOk());
+        activation(sme,version,true).andExpect(status().isOk());
+        var money=json.readTree(revenue().getFirst());
+        assertThat(money.path("source").asText()).isEqualTo("PLATFORM_ALLOCATION");
+        assertThat(money.path("amount").decimalValue()).isEqualByComparingTo("299000");
+        assertThat(money.path("taxTreatment").asText()).isEqualTo("Tax included");
+        assertThat(revenue()).hasSize(1);
+        assertThat(service.entitlement(workspace.getId(),now).validFrom()).isEqualTo(now);
+    }
+
+    @Test void returnAndIpnArrivingTogetherApplyOneTermAndOneRevenueEvent() throws Exception {
         active(free,null);var p=create(UUID.randomUUID(),"MONTH");var fields=callback(p,"00","00","6234567");
         var route=new java.util.concurrent.atomic.AtomicInteger();
         var responses=concurrent(()->{
@@ -148,6 +167,23 @@ class SubscriptionLifecycleIT {
         assertThat(responses).contains("return:PAID");
         assertThat(responses.stream().filter(x->x.startsWith("ipn:"))).allMatch(x->Set.of("ipn:00","ipn:02").contains(x));
         assertThat(terms.findAll().stream().filter(t->t.getWorkspaceId().equals(workspace.getId()))).hasSize(1);
+        assertThat(revenue()).hasSize(1);
+        var money=json.readTree(revenue().getFirst());
+        assertThat(money.path("source").asText()).isEqualTo("VNPAY");
+        assertThat(money.path("amount").decimalValue()).isEqualByComparingTo("299000");
+    }
+
+    @Test void legacyUnactivatedAllocationMustRefreshPriceBeforeStartingRevenue() throws Exception {
+        allocate(paid,"MONTH");ready();review(admin,true,null).andExpect(status().isOk());
+        jdbc.update("UPDATE workspace_plan_allocations SET offer_version=NULL,amount=NULL,currency=NULL,tax_treatment=NULL WHERE workspace_id=?",workspace.getId());
+        activation(sme,handover().path("version").asLong(),true).andExpect(status().isConflict());
+        assertThat(service.entitlement(workspace.getId(),now).planType()).isEqualTo(PlanType.FREE);
+        assertThat(revenue()).isEmpty();
+        var version=jdbc.queryForObject("SELECT version FROM workspace_plan_allocations WHERE workspace_id=?",Long.class,workspace.getId());
+        call(put(wpath("/initial-plan")),admin,Map.of("version",version,"offerId",paid.getId(),"offerVersion",paid.getVersion(),"period","MONTH"))
+                .andExpect(status().isOk());
+        activation(sme,handover().path("version").asLong(),true).andExpect(status().isOk());
+        assertThat(revenue()).hasSize(1);
     }
 
     @Test void unsignedMismatchedAndOutOfWindowReturnsNeverGrant() throws Exception {
@@ -159,10 +195,11 @@ class SubscriptionLifecycleIT {
         var late=callback(p,"00","00","7234567");late.put("vnp_PayDate","20280131110000");
         signedNotification("return",late).andExpect(status().isConflict());
         current().andExpect(jsonPath("$.planType").value("FREE"));
+        assertThat(revenue()).isEmpty();
         assertThat(purchases.findById(UUID.fromString(p.path("id").asText())).orElseThrow().getStatus()).isEqualTo("PENDING");
     }
 
-    @Test void unsuccessfulReturnRecordsStatusWithoutEntitlement() throws Exception {
+    @Test void unsuccessfulReturnRecordsStatusWithoutEntitlementOrRevenue() throws Exception {
         active(free,null);
         var pending=create(UUID.randomUUID(),"MONTH");
         notification("return",callback(pending,"00","01","0")).andExpect(jsonPath("$.status").value("PENDING"));
@@ -170,6 +207,7 @@ class SubscriptionLifecycleIT {
         var failed=create(UUID.randomUUID(),"MONTH");
         notification("return",callback(failed,"07","02","0")).andExpect(jsonPath("$.status").value("FAILED"));
         current().andExpect(jsonPath("$.planType").value("FREE"));
+        assertThat(revenue()).isEmpty();
     }
 
     @Test void returnFailureRollsBackAndRetryCanApplyPayment() throws Exception {
@@ -178,7 +216,13 @@ class SubscriptionLifecycleIT {
         try { signedNotification("return",fields).andExpect(status().isServiceUnavailable()); }
         finally { reset(events); }
         assertThat(purchases.findById(UUID.fromString(p.path("id").asText())).orElseThrow().getStatus()).isEqualTo("PENDING");
+        assertThat(revenue()).isEmpty();
         notification("return",fields).andExpect(jsonPath("$.entitlementApplied").value(true));
+        assertThat(revenue()).hasSize(1);
+    }
+
+    private List<String> revenue() {
+        return jdbc.queryForList("SELECT details FROM subscription_events WHERE workspace_id=? AND action='REVENUE_RECOGNIZED'",String.class,workspace.getId());
     }
 
     @Test void failedCancelledPendingTamperedUnknownAndWrongAmountDoNotGrant() throws Exception {

@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 class SwaggerTest {
+    @MockBean com.fraudguard.subscription.service.SubscriptionAnalyticsService subscriptionAnalyticsService;
     @MockBean com.fraudguard.configuration.service.ConfigurationApplicationService configurationApplicationService;
     @MockBean com.fraudguard.auth.service.PasswordRecoveryService passwordRecoveryService;
     @MockBean com.fraudguard.detection.service.AiConnectionService aiConnectionService;
@@ -88,6 +89,7 @@ class SwaggerTest {
                 .andExpect(jsonPath("$.paths['/api/v1/reporting/reports'].post.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/notifications/{id}/email/retry'].post.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/platform/operations'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/platform/dashboard'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/cases'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreateCaseRequest"))
                 .andExpect(jsonPath("$.paths['/api/v1/cases/{id}/reports'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/SubmitInvestigationReportRequest"))
                 .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/personnel'].post.requestBody.content['application/json'].schema['$ref']").value("#/components/schemas/CreatePersonnelRequest"))
