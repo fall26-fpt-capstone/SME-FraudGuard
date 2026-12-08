@@ -822,6 +822,7 @@ export function AuthenticatedWorkspaceContent({
   );
 
   const [createdCaseIdToOpen, setCreatedCaseIdToOpen] = useState<string | null>(null);
+  const [createdCaseOpenNonce, setCreatedCaseOpenNonce] = useState(0);
   const [createdAlertIdToOpen, setCreatedAlertIdToOpen] = useState<string | null>(null);
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
@@ -1087,6 +1088,18 @@ export function AuthenticatedWorkspaceContent({
                 accountId={session.account.accountId}
                 viewerRole={session.account.role}
                 theme={theme}
+                onNavigateToCase={(caseId) => {
+                  const trimmed = caseId.trim();
+                  if (!trimmed) return;
+                  setCreatedCaseIdToOpen(trimmed);
+                  setCreatedCaseOpenNonce((prev) => prev + 1);
+                  if (role) {
+                    const targetPath = getDashboardPath(role, "active-cases");
+                    if (pathname !== targetPath) {
+                      router.push(targetPath);
+                    }
+                  }
+                }}
                 onNavigateToAlert={(alertId) => {
                   setCreatedAlertIdToOpen(alertId);
                   if (role) {
@@ -1202,6 +1215,7 @@ export function AuthenticatedWorkspaceContent({
               initialSelectedAlertId={createdAlertIdToOpen}
               onCaseCreated={(created) => {
                 setCreatedCaseIdToOpen(created.id);
+                setCreatedCaseOpenNonce((prev) => prev + 1);
                 if (role) {
                   router.push(getDashboardPath(role, "active-cases"));
                 }
@@ -1218,6 +1232,7 @@ export function AuthenticatedWorkspaceContent({
               currentAccountId={session.account.accountId}
               viewerRole={session.account.role}
               initialSelectedCaseId={createdCaseIdToOpen}
+              initialSelectedCaseNonce={createdCaseOpenNonce}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />

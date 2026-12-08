@@ -11,6 +11,7 @@ import {
   isWorkspaceServiceError,
   markWorkspaceNotificationRead,
   retryWorkspaceNotificationEmail,
+  validateWorkspaceId,
 } from "@/services/workspaces";
 import type {
   WorkspaceEmailDelivery,
@@ -41,6 +42,7 @@ export interface WorkspaceNotificationCenterProps {
   readonly viewerRole: string;
   readonly theme?: "dark" | "light";
   readonly onNavigateToAlert?: (alertId: string) => void;
+  readonly onNavigateToCase?: (caseId: string) => void;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadNotifications?: (
@@ -152,6 +154,7 @@ export function WorkspaceNotificationCenter({
   viewerRole,
   theme = "light",
   onNavigateToAlert,
+  onNavigateToCase,
   onSessionExpired,
   onUnauthenticated,
   loadNotifications = fetchWorkspaceNotifications,
@@ -478,6 +481,14 @@ export function WorkspaceNotificationCenter({
     onNavigateToAlert(notification.referenceId);
   }
 
+  function handleOpenCase(notification: WorkspaceNotification) {
+    if (!onNavigateToCase) return;
+    const validCaseId = validateWorkspaceId(notification.referenceId);
+    if (!validCaseId) return;
+    closeModal();
+    onNavigateToCase(validCaseId);
+  }
+
   const bellAriaLabel = singlePageOnly
     ? vi
       ? `Thông báo: ${unreadOnPage} chưa đọc`
@@ -494,6 +505,21 @@ export function WorkspaceNotificationCenter({
     selectedItem?.kind === "ALERT_CREATED" &&
     Boolean(onNavigateToAlert) &&
     (viewerRole === "OPERATOR" || viewerRole === "SME_ADMIN");
+
+  const isCaseNotification = Boolean(
+    selectedItem && CASE_NOTIFICATION_KINDS.has(selectedItem.kind),
+  );
+  const validCaseReferenceId =
+    isCaseNotification && selectedItem
+      ? validateWorkspaceId(selectedItem.referenceId)
+      : null;
+  const canOpenCaseTarget =
+    isCaseNotification &&
+    Boolean(validCaseReferenceId) &&
+    Boolean(onNavigateToCase) &&
+    (viewerRole === "OPERATOR" ||
+      viewerRole === "INVESTIGATOR" ||
+      viewerRole === "SME_ADMIN");
 
   const dialogContent = open ? (
     <div
@@ -725,11 +751,27 @@ export function WorkspaceNotificationCenter({
                       {vi ? "Mở cảnh báo liên quan" : "Open related alert"}
                     </button>
                   </div>
-                ) : CASE_NOTIFICATION_KINDS.has(selectedItem.kind) ? (
+                ) : canOpenCaseTarget ? (
+                  <div className={subStyles.formActions}>
+                    <button
+                      type="button"
+                      className={draftStyles.primaryButton}
+                      onClick={() => handleOpenCase(selectedItem)}
+                    >
+                      {vi ? "Mở hồ sơ liên quan" : "Open related case"}
+                    </button>
+                  </div>
+                ) : isCaseNotification && !validCaseReferenceId ? (
                   <div className={draftStyles.bannerInfo}>
                     {vi
-                      ? "Loại thông báo gắn với hồ sơ điều tra (referenceId là mã hồ sơ). Màn hình hồ sơ điều tra chưa được nối trên nhánh hiện tại."
-                      : "This notification references an investigation case. The investigation cases screen is not wired on this branch yet."}
+                      ? "Mã hồ sơ đính kèm thông báo không hợp lệ."
+                      : "The case reference ID on this notification is invalid."}
+                  </div>
+                ) : isCaseNotification ? (
+                  <div className={draftStyles.bannerInfo}>
+                    {vi
+                      ? "Vai trò hiện tại không có quyền mở màn hình hồ sơ điều tra."
+                      : "Your current role cannot open the investigation cases screen."}
                   </div>
                 ) : selectedItem.kind !== "ALERT_CREATED" ? (
                   <div className={draftStyles.bannerInfo}>
