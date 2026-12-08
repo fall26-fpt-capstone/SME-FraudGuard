@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  Building2,
   Cpu,
   Database,
   FileSpreadsheet,
   Mail,
   RefreshCw,
+  Server,
   ShieldAlert,
   Zap,
 } from "lucide-react";
@@ -35,7 +35,12 @@ import type {
   PlatformAiConnectionUpdatePayload,
   PlatformOperationsSnapshot,
 } from "@/types/workspace";
+import type {
+  PlatformDashboardQuery,
+  PlatformDashboardSnapshot,
+} from "@/types/platform-dashboard";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
+import { PlatformBusinessDashboardSection } from "./PlatformBusinessDashboardSection";
 import draftStyles from "./WorkspaceConfigurationDraftPanel.module.css";
 import subStyles from "./SmeSubscriptionView.module.css";
 
@@ -45,6 +50,10 @@ export interface PlatformOperationsViewProps {
   readonly accountId: string;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
+  readonly loadDashboard?: (
+    query: PlatformDashboardQuery,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<PlatformDashboardSnapshot>;
   readonly loadOperations?: (
     from: string,
     to: string,
@@ -234,6 +243,7 @@ export function PlatformOperationsView({
   accountId,
   onSessionExpired,
   onUnauthenticated,
+  loadDashboard,
   loadOperations = fetchPlatformOperations,
   loadAiConnection = fetchPlatformAiConnection,
   submitAiConnection = updatePlatformAiConnection,
@@ -264,6 +274,8 @@ export function PlatformOperationsView({
   const [opsLoading, setOpsLoading] = useState(true);
   const [opsError, setOpsError] = useState("");
   const [opsNonce, setOpsNonce] = useState(0);
+  const [dashboardNonce, setDashboardNonce] = useState(0);
+  const [dashboardGeneratedAt, setDashboardGeneratedAt] = useState<string | null>(null);
 
   const [aiData, setAiData] = useState<PlatformAiConnection | null>(null);
   const [aiLoading, setAiLoading] = useState(true);
@@ -463,25 +475,6 @@ export function PlatformOperationsView({
     : [];
 
   const canRenderCharts = typeof window !== "undefined";
-  const enterpriseCounts = opsData
-    ? [
-        {
-          key: "enterprises",
-          value: opsData.counts.enterprises ?? 0,
-          tone: subStyles.statCardPrimary,
-        },
-        {
-          key: "activeEnterprises",
-          value: opsData.counts.activeEnterprises ?? 0,
-          tone: subStyles.statCardSuccess,
-        },
-        {
-          key: "onboardingEnterprises",
-          value: opsData.counts.onboardingEnterprises ?? 0,
-          tone: subStyles.statCardWarning,
-        },
-      ]
-    : [];
 
   const evaluationChartData = opsData
     ? [
@@ -583,14 +576,15 @@ export function PlatformOperationsView({
           </h1>
           <p className={subStyles.subtitle}>
             {vi
-              ? "Tổng quan trạng thái dịch vụ hiện tại, kết nối AI toàn nền tảng và số liệu vận hành thực tế theo kỳ (tối đa 31 ngày)."
-              : "Overview of current service health, platform-wide AI connection, and period-scoped operational counts (max 31 days)."}
+              ? "Tổng quan kinh doanh, doanh thu ghi nhận, kết nối AI toàn nền tảng và vận hành kỹ thuật của hệ thống."
+              : "Platform business overview, recognized revenue, platform-wide AI connection, and technical operations."}
           </p>
         </div>
         <div className={subStyles.formActions}>
-          {opsData ? (
+          {dashboardGeneratedAt || opsData?.observedAt ? (
             <span className={draftStyles.countPill}>
-              {vi ? "Cập nhật lúc" : "Updated at"}: {formatDateTime(opsData.observedAt, vi)}
+              {vi ? "Cập nhật lúc" : "Updated at"}:{" "}
+              {formatDateTime(dashboardGeneratedAt ?? opsData?.observedAt, vi)}
             </span>
           ) : null}
           <button
@@ -598,6 +592,7 @@ export function PlatformOperationsView({
             className={draftStyles.secondaryButton}
             disabled={opsLoading || aiLoading}
             onClick={() => {
+              setDashboardNonce((n) => n + 1);
               setOpsNonce((n) => n + 1);
               setAiNonce((n) => n + 1);
             }}
@@ -605,6 +600,31 @@ export function PlatformOperationsView({
             <RefreshCw size={14} aria-hidden="true" />{" "}
             {vi ? "Làm mới" : "Refresh"}
           </button>
+        </div>
+      </div>
+
+      {/* Business Overview & Recognized Revenue */}
+      <PlatformBusinessDashboardSection
+        accountId={accountId}
+        refreshNonce={dashboardNonce}
+        onSessionExpired={onSessionExpired}
+        onUnauthenticated={onUnauthenticated}
+        onGeneratedAtChange={setDashboardGeneratedAt}
+        loadDashboard={loadDashboard}
+      />
+
+      {/* Technical Operations Divider */}
+      <div className={subStyles.headerRow}>
+        <div>
+          <h2 className={`${draftStyles.sectionTitle} ${subStyles.sectionTitleRow}`}>
+            <Server size={16} aria-hidden="true" />
+            <span>{vi ? "Vận hành kỹ thuật & kết nối AI" : "Technical operations & AI connection"}</span>
+          </h2>
+          <p className={draftStyles.fieldHint}>
+            {vi
+              ? "Trạng thái dịch vụ hiện tại, công tắc AI toàn nền tảng và số liệu vận hành theo kỳ riêng (tối đa 31 ngày)."
+              : "Current service health, platform-wide AI toggle, and separate period-scoped operational metrics (max 31 days)."}
+          </p>
         </div>
       </div>
 
@@ -719,26 +739,6 @@ export function PlatformOperationsView({
                     : "Configuration status for notification and account setup email delivery."}
                 </p>
               </div>
-            </div>
-
-            <div className={`${subStyles.grid} ${subStyles.enterpriseSummaryGrid}`}>
-              {enterpriseCounts.map((item) => {
-                const meta = getCountLabel(item.key, vi);
-                return (
-                  <div key={item.key} className={`${subStyles.statCard} ${item.tone}`}>
-                    <div className={subStyles.statCardHeader}>
-                      <span className={subStyles.statLabel}>{meta.label}</span>
-                      <Building2 size={15} aria-hidden="true" />
-                    </div>
-                    <div className={subStyles.statValue}>
-                      {item.value.toLocaleString(vi ? "vi-VN" : "en-US")}
-                    </div>
-                    <p className={subStyles.statMeta}>
-                      {meta.unit} · {meta.scope}
-                    </p>
-                  </div>
-                );
-              })}
             </div>
           </div>
         </section>
