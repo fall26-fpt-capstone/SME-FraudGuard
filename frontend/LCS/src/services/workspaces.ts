@@ -113,6 +113,12 @@ import type {
   WorkspaceHistoryItem,
   WorkspaceHistoryPageResponse,
   WorkspaceHistoryQuery,
+  WorkspaceWooCommerceConnection,
+  WorkspaceWooCommerceConnectionState,
+  WorkspaceWooCommerceCreatePayload,
+  WorkspaceWooCommerceIssuedSecret,
+  WorkspaceWooCommerceRotatePayload,
+  WorkspaceWooCommerceStatusPayload,
   WorkspaceListQuery,
   WorkspaceMetadataUpdatePayload,
   WorkspacePageResponse,
@@ -15889,4 +15895,561 @@ export async function downloadWorkspaceCaseReportAttachment(
     ? preferredFileName.trim().replace(/[/\\]/g, "_")
     : `report-${validReportId}`;
   return { blob, filename: safeName };
+}
+
+export const MAX_WOOCOMMERCE_LABEL_LENGTH = 120;
+export const MAX_WOOCOMMERCE_SOURCE_URL_LENGTH = 500;
+
+function isValidWooCommerceShopSourceUrlInput(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_WOOCOMMERCE_SOURCE_URL_LENGTH) {
+    return false;
+  }
+  try {
+    const uri = new URL(trimmed);
+    if (!uri.hostname || uri.username || uri.password || uri.search || uri.hash) {
+      return false;
+    }
+    if (uri.protocol === "https:") return true;
+    if (uri.protocol === "http:") {
+      const host = uri.hostname.toLowerCase();
+      return (
+        host === "localhost" ||
+        host === "127.0.0.1" ||
+        host === "[::1]" ||
+        host === "::1" ||
+        host === "host.docker.internal"
+      );
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function parseWorkspaceWooCommerceCreatePayload(
+  raw: unknown,
+): WorkspaceWooCommerceCreatePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "label" && key !== "sourceUrl") return null;
+  }
+  if (typeof obj.label !== "string" || typeof obj.sourceUrl !== "string") {
+    return null;
+  }
+  const label = obj.label.trim();
+  const sourceUrl = obj.sourceUrl.trim();
+  if (!label || label.length > MAX_WOOCOMMERCE_LABEL_LENGTH) return null;
+  if (!isValidWooCommerceShopSourceUrlInput(sourceUrl)) return null;
+  return { label, sourceUrl };
+}
+
+export function parseWorkspaceWooCommerceStatusPayload(
+  raw: unknown,
+): WorkspaceWooCommerceStatusPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "version" && key !== "enabled") return null;
+  }
+  if (
+    typeof obj.version !== "number" ||
+    !Number.isSafeInteger(obj.version) ||
+    obj.version < 0 ||
+    typeof obj.enabled !== "boolean"
+  ) {
+    return null;
+  }
+  return { version: obj.version, enabled: obj.enabled };
+}
+
+export function parseWorkspaceWooCommerceRotatePayload(
+  raw: unknown,
+): WorkspaceWooCommerceRotatePayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key !== "version") return null;
+  }
+  if (
+    typeof obj.version !== "number" ||
+    !Number.isSafeInteger(obj.version) ||
+    obj.version < 0
+  ) {
+    return null;
+  }
+  return { version: obj.version };
+}
+
+export function parseWorkspaceWooCommerceConnection(
+  value: unknown,
+): WorkspaceWooCommerceConnection | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  if (
+    typeof r.id !== "string" ||
+    !uuidRegex.test(r.id) ||
+    typeof r.workspaceId !== "string" ||
+    !uuidRegex.test(r.workspaceId) ||
+    typeof r.label !== "string" ||
+    typeof r.sourceUrl !== "string" ||
+    typeof r.webhookUrl !== "string" ||
+    typeof r.version !== "number" ||
+    !Number.isSafeInteger(r.version) ||
+    r.version < 0 ||
+    typeof r.enabled !== "boolean" ||
+    typeof r.state !== "string" ||
+    !r.state.trim() ||
+    typeof r.createdBy !== "string" ||
+    !uuidRegex.test(r.createdBy) ||
+    typeof r.createdAt !== "string" ||
+    typeof r.updatedAt !== "string" ||
+    (r.lastPingAt !== null && typeof r.lastPingAt !== "string") ||
+    (r.verifiedAt !== null && typeof r.verifiedAt !== "string") ||
+    (r.lastReceivedAt !== null && typeof r.lastReceivedAt !== "string") ||
+    (r.lastOutcome !== null && typeof r.lastOutcome !== "string")
+  ) {
+    return null;
+  }
+  return {
+    id: r.id,
+    workspaceId: r.workspaceId,
+    label: r.label,
+    sourceUrl: r.sourceUrl,
+    webhookUrl: r.webhookUrl,
+    version: r.version,
+    enabled: r.enabled,
+    state: r.state as WorkspaceWooCommerceConnectionState,
+    createdBy: r.createdBy,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
+    lastPingAt: r.lastPingAt,
+    verifiedAt: r.verifiedAt,
+    lastReceivedAt: r.lastReceivedAt,
+    lastOutcome: r.lastOutcome,
+  };
+}
+
+export function parseWorkspaceWooCommerceConnectionList(
+  value: unknown,
+): readonly WorkspaceWooCommerceConnection[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: WorkspaceWooCommerceConnection[] = [];
+  for (const entry of value) {
+    const parsed = parseWorkspaceWooCommerceConnection(entry);
+    if (!parsed) return null;
+    items.push(parsed);
+  }
+  return items;
+}
+
+export function parseWorkspaceWooCommerceIssuedSecret(
+  value: unknown,
+): WorkspaceWooCommerceIssuedSecret | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const r = value as Record<string, unknown>;
+  const connection = parseWorkspaceWooCommerceConnection(r.connection);
+  if (!connection || typeof r.secret !== "string" || !r.secret.trim()) {
+    return null;
+  }
+  return { connection, secret: r.secret };
+}
+
+export type WorkspaceWooCommerceConnectionsListBridgeResult =
+  | {
+      readonly ok: true;
+      readonly status: 200;
+      readonly items: readonly WorkspaceWooCommerceConnection[];
+      readonly setCookie?: string;
+    }
+  | ({ readonly ok: false } & BridgeResult);
+
+export async function handleWorkspaceWooCommerceConnectionsListBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & { readonly workspaceId: string },
+): Promise<WorkspaceWooCommerceConnectionsListBridgeResult> {
+  const { method, workspaceId, requestUrl, headers } = options;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const env = options.env ?? process.env;
+
+  if (method !== "GET") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(405, "VALIDATION_ERROR", "Method not allowed."),
+    };
+  }
+  const fetchSite = headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return {
+      ok: false,
+      ...workspaceErrorResult(403, "FORBIDDEN", "Cross-site request rejected."),
+    };
+  }
+  const { secure } = resolveExpectedOrigin(headers, requestUrl);
+  const token = extractAuthTokenFromCookieHeader(headers.get("cookie"));
+  if (!token) {
+    return { ok: false, ...workspaceErrorResult(401, "UNAUTHENTICATED") };
+  }
+  const validWorkspaceId = validateWorkspaceId(workspaceId);
+  if (!validWorkspaceId) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "INVALID_WORKSPACE_ID"),
+    };
+  }
+
+  let page = 0;
+  let size = 20;
+  try {
+    const parsedUrl = new URL(requestUrl);
+    const pageRaw = parsedUrl.searchParams.get("page");
+    const sizeRaw = parsedUrl.searchParams.get("size");
+    if (pageRaw !== null) {
+      if (!/^\d+$/.test(pageRaw)) throw new Error("INVALID_PAGINATION");
+      page = Number(pageRaw);
+    }
+    if (sizeRaw !== null) {
+      if (!/^\d+$/.test(sizeRaw)) throw new Error("INVALID_PAGINATION");
+      size = Number(sizeRaw);
+    }
+    if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+      throw new Error("INVALID_PAGINATION");
+    }
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(400, "VALIDATION_ERROR", "Invalid pagination query."),
+    };
+  }
+
+  let baseUrl: string;
+  try {
+    baseUrl = resolveBackendBaseUrl(env);
+  } catch (err) {
+    if (err instanceof AuthServiceError) {
+      return {
+        ok: false,
+        ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE", err.detail),
+      };
+    }
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  let upstreamRes: Response;
+  try {
+    upstreamRes = await callUpstream(
+      baseUrl,
+      `${buildWorkspaceDetailUpstreamPath(validWorkspaceId)}/woocommerce-connections?page=${page}&size=${size}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, ...workspaceErrorResult(503, "BACKEND_UNAVAILABLE") };
+  }
+
+  if (!upstreamRes.ok) {
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    return {
+      ok: false,
+      ...mapUpstreamWorkspaceError(upstreamRes.status, parsedUpstream.detail, secure),
+    };
+  }
+
+  let json: unknown;
+  try {
+    json = await upstreamRes.json();
+  } catch {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid WooCommerce connections response format."),
+    };
+  }
+  const items = parseWorkspaceWooCommerceConnectionList(json);
+  if (!items) {
+    return {
+      ok: false,
+      ...workspaceErrorResult(502, "UPSTREAM_ERROR", "Invalid WooCommerce connections response format."),
+    };
+  }
+  return { ok: true, status: 200, items };
+}
+
+export async function handleWorkspaceWooCommerceConnectionDetailBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly workspaceId: string;
+    readonly connectionId: string;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWsId = validateWorkspaceId(options.workspaceId);
+      const validConnId = validateWorkspaceId(options.connectionId);
+      if (!validWsId || !validConnId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_OR_CONNECTION_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceWooCommerceConnection(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid WooCommerce connection detail response format.",
+  );
+}
+
+export async function handleWorkspaceWooCommerceConnectionCreateBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly workspaceId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWsId = validateWorkspaceId(options.workspaceId);
+      if (!validWsId) return { ok: false, detail: "INVALID_WORKSPACE_ID" };
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWsId)}/woocommerce-connections`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceWooCommerceIssuedSecret(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid WooCommerce connection creation response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const raw = JSON.parse(await options.readBodyText());
+        const validated = parseWorkspaceWooCommerceCreatePayload(raw);
+        if (!validated) throw new Error("INVALID_WOOCOMMERCE_CREATE_PAYLOAD");
+        return JSON.stringify(validated);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceWooCommerceConnectionStatusBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly workspaceId: string;
+    readonly connectionId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWsId = validateWorkspaceId(options.workspaceId);
+      const validConnId = validateWorkspaceId(options.connectionId);
+      if (!validWsId || !validConnId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_OR_CONNECTION_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}/status`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceWooCommerceConnection(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid WooCommerce connection status response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const raw = JSON.parse(await options.readBodyText());
+        const validated = parseWorkspaceWooCommerceStatusPayload(raw);
+        if (!validated) throw new Error("INVALID_WOOCOMMERCE_STATUS_PAYLOAD");
+        return JSON.stringify(validated);
+      },
+    },
+  );
+}
+
+export async function handleWorkspaceWooCommerceConnectionRotateSecretBridgeRequest(
+  options: HandleWorkspaceBridgeOptions & {
+    readonly workspaceId: string;
+    readonly connectionId: string;
+    readonly readBodyText: () => Promise<string>;
+  },
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    () => {
+      const validWsId = validateWorkspaceId(options.workspaceId);
+      const validConnId = validateWorkspaceId(options.connectionId);
+      if (!validWsId || !validConnId) {
+        return { ok: false, detail: "INVALID_WORKSPACE_OR_CONNECTION_ID" };
+      }
+      return {
+        ok: true,
+        path: `${buildWorkspaceDetailUpstreamPath(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}/rotate-secret`,
+      };
+    },
+    (json) => {
+      const parsed = parseWorkspaceWooCommerceIssuedSecret(json);
+      return parsed ? (parsed as unknown as Record<string, unknown>) : null;
+    },
+    "Invalid WooCommerce rotate secret response format.",
+    {
+      method: "POST",
+      readBodyText: async () => {
+        const raw = JSON.parse(await options.readBodyText());
+        const validated = parseWorkspaceWooCommerceRotatePayload(raw);
+        if (!validated) throw new Error("INVALID_WOOCOMMERCE_ROTATE_PAYLOAD");
+        return JSON.stringify(validated);
+      },
+    },
+  );
+}
+
+export async function fetchWorkspaceWooCommerceConnections(
+  workspaceId: string,
+  page = 0,
+  size = 20,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<readonly WorkspaceWooCommerceConnection[]> {
+  const validId = validateWorkspaceId(workspaceId);
+  if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_ID");
+  if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
+  }
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `/api/workspaces/${encodeURIComponent(validId)}/woocommerce-connections?page=${page}&size=${size}`,
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: options?.signal,
+      },
+    );
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    throw toWorkspaceServiceErrorFromJson(res.status, body);
+  }
+  const parsed = parseWorkspaceWooCommerceConnectionList(body);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce connections payload.");
+  return parsed;
+}
+
+export async function fetchWorkspaceWooCommerceConnectionDetail(
+  workspaceId: string,
+  connectionId: string,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceWooCommerceConnection> {
+  const validWsId = validateWorkspaceId(workspaceId);
+  const validConnId = validateWorkspaceId(connectionId);
+  if (!validWsId || !validConnId) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_WORKSPACE_OR_CONNECTION_ID");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}`,
+    { signal: options?.signal, fetchImpl: options?.fetchImpl },
+  );
+  const parsed = parseWorkspaceWooCommerceConnection(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce connection detail payload.");
+  return parsed;
+}
+
+export async function createWorkspaceWooCommerceConnection(
+  workspaceId: string,
+  payload: WorkspaceWooCommerceCreatePayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceWooCommerceIssuedSecret> {
+  const validId = validateWorkspaceId(workspaceId);
+  const validated = parseWorkspaceWooCommerceCreatePayload(payload);
+  if (!validId || !validated) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid WooCommerce connection create payload.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validId)}/woocommerce-connections`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceWooCommerceIssuedSecret(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce connection create response.");
+  return parsed;
+}
+
+export async function updateWorkspaceWooCommerceConnectionStatus(
+  workspaceId: string,
+  connectionId: string,
+  payload: WorkspaceWooCommerceStatusPayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceWooCommerceConnection> {
+  const validWsId = validateWorkspaceId(workspaceId);
+  const validConnId = validateWorkspaceId(connectionId);
+  const validated = parseWorkspaceWooCommerceStatusPayload(payload);
+  if (!validWsId || !validConnId || !validated) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid WooCommerce connection status payload.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}/status`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceWooCommerceConnection(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce connection status response.");
+  return parsed;
+}
+
+export async function rotateWorkspaceWooCommerceConnectionSecret(
+  workspaceId: string,
+  connectionId: string,
+  payload: WorkspaceWooCommerceRotatePayload,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<WorkspaceWooCommerceIssuedSecret> {
+  const validWsId = validateWorkspaceId(workspaceId);
+  const validConnId = validateWorkspaceId(connectionId);
+  const validated = parseWorkspaceWooCommerceRotatePayload(payload);
+  if (!validWsId || !validConnId || !validated) {
+    throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid WooCommerce rotate secret payload.");
+  }
+  const data = await fetchWorkspaceBridgeJson(
+    `/api/workspaces/${encodeURIComponent(validWsId)}/woocommerce-connections/${encodeURIComponent(validConnId)}/rotate-secret`,
+    {
+      method: "POST",
+      csrf: true,
+      body: JSON.stringify(validated),
+      signal: options?.signal,
+      fetchImpl: options?.fetchImpl,
+    },
+  );
+  const parsed = parseWorkspaceWooCommerceIssuedSecret(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce rotate secret response.");
+  return parsed;
 }
