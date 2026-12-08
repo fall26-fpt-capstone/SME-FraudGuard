@@ -687,3 +687,53 @@ test('Form initializes YEAR period accurately (even across MONTH -> YEAR workspa
   });
   harness.cleanupAll();
 });
+
+test('Implementation Staff does not render Initial Plan panel or call GET /initial-plan (prevents 403 Forbidden banner)', async () => {
+  let harness;
+  const { WorkspaceInitialPlanAndActivationPanel } = loadLcs(
+    'src/components/fraudguard-dashboard/WorkspaceInitialPlanAndActivationPanel.tsx',
+    {
+      react: new Proxy(React, {
+        get(target, prop) {
+          return harness && harness.mockReact[prop] ? harness.mockReact[prop] : target[prop];
+        },
+      }),
+      '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) },
+      '@/hooks/useDialogFocus': { useDialogFocus: () => {} },
+    },
+  );
+  harness = createHarness(WorkspaceInitialPlanAndActivationPanel);
+
+  let initialPlanCalls = 0;
+  let offersCalls = 0;
+  let currentCalls = 0;
+  const staffProps = {
+    workspaceId: WS_A,
+    viewerRole: 'IMPLEMENTATION_STAFF',
+    handoverStatus: makeHandover(),
+    onReloadHandover: () => {},
+    onHandoverUpdated: () => {},
+    onSessionExpired: () => {},
+    onUnauthenticated: () => {},
+    loadInitialPlan: async () => {
+      initialPlanCalls += 1;
+      throw new Error('Must not call initial-plan for Implementation Staff');
+    },
+    loadPlanOffers: async () => {
+      offersCalls += 1;
+      return [];
+    },
+    loadSubscriptionCurrent: async () => {
+      currentCalls += 1;
+      return null;
+    },
+  };
+
+  let tree = harness.render(staffProps);
+  tree = await harness.settle(staffProps);
+  assert.equal(tree, null);
+  assert.equal(initialPlanCalls, 0);
+  assert.equal(offersCalls, 0);
+  assert.equal(currentCalls, 0);
+  harness.cleanupAll();
+});
