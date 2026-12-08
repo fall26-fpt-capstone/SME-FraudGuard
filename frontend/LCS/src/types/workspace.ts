@@ -249,6 +249,26 @@ export interface WorkspacePersonnelItem {
   readonly deliveryStatus: string;
   readonly setupExpiresAt: string | null;
   readonly version: number;
+  readonly deletedAt?: string | null;
+}
+
+export interface WorkspaceReplaceAdministratorPayload {
+  readonly previousAdminId: string;
+  readonly version: number;
+  readonly username: string;
+  readonly displayName: string;
+  readonly deliveryEmail: string;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspacePersonnelLifecyclePayload {
+  readonly version: number;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspaceFieldPermissionsPayload {
+  readonly version: number;
+  readonly fields: readonly string[];
 }
 
 export interface WorkspacePersonnelListResponse {
@@ -373,6 +393,24 @@ export interface WorkspaceConfigurationDraft {
 export interface WorkspaceConfigurationDraftSavePayload {
   readonly version: number | null;
   readonly definition: WorkspaceRuleConfiguration;
+}
+
+export interface WorkspaceRuleLibraryItem {
+  readonly id: string;
+  readonly version: number;
+  readonly rule: WorkspaceConfigurationRule;
+  readonly deleted: boolean;
+  readonly updatedBy: string;
+  readonly updatedAt: string;
+}
+
+export interface WorkspaceRuleLibraryCreatePayload {
+  readonly rule: WorkspaceConfigurationRule;
+}
+
+export interface WorkspaceRuleLibraryUpdatePayload {
+  readonly version: number;
+  readonly rule: WorkspaceConfigurationRule;
 }
 
 export type WorkspaceConfigurationChannel = "JSON" | "CSV";
@@ -721,6 +759,267 @@ export interface WorkspaceTransactionDetail {
   readonly attempts: readonly WorkspaceDetectionAttempt[];
 }
 
+export type WorkspaceNotificationKind =
+  | "ALERT_CREATED"
+  | "CASE_OPENED"
+  | "INVESTIGATOR_ASSIGNED"
+  | "SELF_INVESTIGATION_STARTED"
+  | "FINDINGS_SAVED"
+  | "REPORT_SUBMITTED"
+  | "CASE_CLOSED"
+  | "ADDITIONAL_WORK_REQUESTED"
+  | (string & {});
+
+export interface WorkspaceNotification {
+  readonly id: string;
+  readonly kind: WorkspaceNotificationKind;
+  readonly referenceId: string;
+  readonly createdAt: string;
+  readonly readAt: string | null;
+}
+
+export interface WorkspaceNotificationPageResponse {
+  readonly items: readonly WorkspaceNotification[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export type WorkspaceEmailDeliveryStatus =
+  | "PENDING"
+  | "RETRY"
+  | "SUBMITTED"
+  | "FAILED"
+  | "CANCELLED"
+  | (string & {});
+
+export interface WorkspaceEmailDelivery {
+  readonly notificationId: string;
+  readonly version: number;
+  readonly status: WorkspaceEmailDeliveryStatus;
+  readonly attempts: number;
+  readonly nextAttemptAt: string | null;
+  readonly submittedAt: string | null;
+  readonly failureCode: string | null;
+}
+
+export interface WorkspaceEmailRetryPayload {
+  readonly version: number;
+}
+
+export type WorkspaceReportCategory = "DETECTION" | "INVESTIGATION" | "ALL";
+
+export interface WorkspaceReportingOverview {
+  readonly workspaceId: string;
+  readonly asOf: string;
+  readonly planType: WorkspacePlanType;
+  readonly transactions: number;
+  readonly detection: Readonly<Record<string, number>>;
+  readonly cases: Readonly<Record<string, number>>;
+}
+
+export interface WorkspaceEnterpriseReport {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly generatedBy: string;
+  readonly generatedAt: string;
+  readonly from: string;
+  readonly to: string;
+  readonly category: WorkspaceReportCategory;
+  readonly status: string;
+  readonly counts: Readonly<Record<string, number>>;
+}
+
+export interface WorkspaceGenerateReportPayload {
+  readonly from: string;
+  readonly to: string;
+  readonly category: WorkspaceReportCategory;
+}
+
+export interface WorkspaceOperationalFailure {
+  readonly reference: string | null;
+  readonly occurredAt: string;
+  readonly category: string;
+  readonly status: number;
+}
+
+export interface PlatformOperationsSnapshot {
+  readonly observedAt: string;
+  readonly from: string;
+  readonly to: string;
+  readonly database: string;
+  readonly ai: string;
+  readonly emailDispatcher: string;
+  readonly counts: Readonly<Record<string, number>>;
+  readonly coverage: Readonly<Record<string, string>>;
+  readonly recentFailures: readonly WorkspaceOperationalFailure[];
+  readonly telemetryStartedAt: string;
+}
+
+export type PlatformAiConnectionState =
+  | "DISABLED"
+  | "NOT_CONFIGURED"
+  | "READY"
+  | "UNAVAILABLE"
+  | (string & {});
+
+export interface PlatformAiConnection {
+  readonly enabled: boolean;
+  readonly configured: boolean;
+  readonly available: boolean;
+  readonly state: PlatformAiConnectionState;
+  readonly modelVersion: string | null;
+  readonly version: number;
+  readonly updatedAt: string | null;
+  readonly updatedBy: string | null;
+}
+
+export interface PlatformAiConnectionUpdatePayload {
+  readonly enabled: boolean;
+  readonly version: number;
+}
+
+export interface EnterpriseAuditEvent {
+  readonly id: string;
+  readonly actorId: string | null;
+  readonly action: string;
+  readonly objectId: string | null;
+  readonly occurredAt: string;
+}
+
+export interface EnterpriseAuditEventPageResponse {
+  readonly items: readonly EnterpriseAuditEvent[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export type WorkspaceConfigurationApplicationStatus =
+  | "SUBMITTED"
+  | "APPROVED"
+  | "APPLIED"
+  | "RETURNED"
+  | "CHANGES_REQUESTED"
+  | "SUPERSEDED";
+
+export type WorkspaceConfigurationBlockingReason =
+  | "BASE_RELEASE_CHANGED"
+  | "DRAFT_CHANGED"
+  | "SPECIFICATION_CHANGED"
+  | "EVALUATOR_CHANGED"
+  | "READINESS_REQUIRED"
+  | "READINESS_REVOKED";
+
+export interface WorkspaceConfigurationOperation {
+  readonly workspaceId: string;
+  readonly activeReleaseId: string;
+  readonly releaseNumber: number;
+  readonly activatedAt: string;
+  readonly appliedAt: string;
+  readonly lastApplicationId: string | null;
+}
+
+export interface WorkspaceConfigurationApplication {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly version: number;
+  readonly baseReleaseId: string;
+  readonly releaseId: string;
+  readonly status: WorkspaceConfigurationApplicationStatus;
+  readonly confirmationReference: string;
+  readonly submittedBy: string;
+  readonly submittedAt: string;
+  readonly reviewedBy: string | null;
+  readonly reviewedAt: string | null;
+  readonly appliedBy: string | null;
+  readonly appliedAt: string | null;
+  readonly blockingReason: WorkspaceConfigurationBlockingReason | null;
+}
+
+export interface WorkspaceConfigurationApplicationsPageResponse {
+  readonly items: readonly WorkspaceConfigurationApplication[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationApplicationEvent {
+  readonly id: string;
+  readonly actorId: string;
+  readonly action: string;
+  readonly version: number;
+  readonly note: string | null;
+  readonly occurredAt: string;
+}
+
+export interface WorkspaceConfigurationApplicationHistoryPageResponse {
+  readonly items: readonly WorkspaceConfigurationApplicationEvent[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceConfigurationApplicationSubmitPayload {
+  readonly baseReleaseId: string;
+  readonly releaseId: string;
+  readonly confirmationReference: string;
+}
+
+export interface WorkspaceConfigurationApplicationReviewPayload {
+  readonly version: number;
+  readonly approved: boolean;
+  readonly comment: string | null;
+}
+
+export interface WorkspaceConfigurationApplicationChangesPayload {
+  readonly version: number;
+  readonly comment: string;
+}
+
+export interface WorkspaceConfigurationApplicationApplyPayload {
+  readonly version: number;
+  readonly accepted: true;
+}
+
+export interface WorkspaceIngestionKeyMetadata {
+  readonly id: string;
+  readonly label: string;
+  readonly issuedAt: string;
+  readonly revokedAt: string | null;
+}
+
+export interface WorkspaceIngestionIssuedKey {
+  readonly metadata: WorkspaceIngestionKeyMetadata;
+  readonly apiKey: string;
+}
+
+export interface WorkspaceIngestionKeyCreatePayload {
+  readonly label: string;
+}
+
+export interface WorkspaceTransactionsPageResponse {
+  readonly items: readonly WorkspaceTransactionDetail[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+}
+
+export interface WorkspaceTransactionRevealPayload {
+  readonly fields: readonly string[];
+}
+
+export interface WorkspaceTransactionRecoveryReceipt {
+  readonly id: string;
+  readonly status: string;
+  readonly duplicate: boolean;
+  readonly detection: WorkspaceDetectionAttempt | null;
+}
+
 export type WorkspaceCaseStatus =
   | "OPEN"
   | "INVESTIGATING"
@@ -756,6 +1055,16 @@ export interface WorkspaceInvestigationCasePageResponse {
   readonly totalPages: number;
 }
 
+export interface WorkspaceCaseInvestigator {
+  readonly id: string;
+  readonly displayName: string;
+}
+
+export interface WorkspaceCaseReportAttachment {
+  readonly fileName: string;
+  readonly byteSize: number;
+}
+
 export interface WorkspaceCaseReport {
   readonly id: string;
   readonly number: number;
@@ -763,6 +1072,7 @@ export interface WorkspaceCaseReport {
   readonly findings: string;
   readonly proposedConclusion: WorkspaceCaseConclusion;
   readonly submittedAt: string;
+  readonly attachment?: WorkspaceCaseReportAttachment | null;
 }
 
 export interface WorkspaceCaseHistoryEvent {

@@ -1,14 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { Download, FileText, Paperclip, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import {
   assignWorkspaceCase,
-  fetchWorkspaceAlertDetail,
+  downloadWorkspaceCaseCsv,
+  downloadWorkspaceCaseReportAttachment,
+  fetchWorkspaceCaseAlerts,
   fetchWorkspaceCaseDetail,
   fetchWorkspaceCaseHistory,
+  fetchWorkspaceCaseInvestigators,
   fetchWorkspaceCaseReports,
   fetchWorkspaceCases,
   fetchWorkspaceCaseTransactionDetail,
@@ -16,15 +19,18 @@ import {
   isWorkspaceServiceError,
   MAX_CASE_FINDINGS_LENGTH,
   MAX_CASE_NOTE_LENGTH,
+  revealWorkspaceCaseTransactionFields,
   reviewWorkspaceCase,
   saveWorkspaceCaseNote,
   startWorkspaceCase,
   submitWorkspaceCaseReport,
+  validateWorkspaceCaseReportAttachmentFile,
 } from "@/services/workspaces";
 import type {
   WorkspaceCaseAssignPayload,
   WorkspaceCaseConclusion,
   WorkspaceCaseHistoryEvent,
+  WorkspaceCaseInvestigator,
   WorkspaceCaseNotePayload,
   WorkspaceCaseReport,
   WorkspaceCaseReportPayload,
@@ -35,6 +41,7 @@ import type {
   WorkspaceInvestigationCasePageResponse,
   WorkspacePersonnelItem,
   WorkspaceTransactionDetail,
+  WorkspaceTransactionRevealPayload,
 } from "@/types/workspace";
 import { ActionConfirmDialog } from "./ActionConfirmDialog";
 import { DetailAction } from "./DetailAction";
@@ -69,15 +76,35 @@ export interface WorkspaceCasesViewProps {
     workspaceId: string,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<readonly WorkspacePersonnelItem[]>;
-  readonly loadAlert?: (
-    alertId: string,
+  readonly loadCaseInvestigators?: (
+    caseId: string,
     options?: { readonly signal?: AbortSignal },
-  ) => Promise<WorkspaceDetectionAlert>;
+  ) => Promise<readonly WorkspaceCaseInvestigator[]>;
+  readonly loadCaseAlerts?: (
+    caseId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<readonly WorkspaceDetectionAlert[]>;
   readonly loadCaseTransaction?: (
     caseId: string,
     transactionId: string,
     options?: { readonly signal?: AbortSignal },
   ) => Promise<WorkspaceTransactionDetail>;
+  readonly revealCaseTransaction?: (
+    caseId: string,
+    transactionId: string,
+    payload: WorkspaceTransactionRevealPayload,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<Readonly<Record<string, unknown>>>;
+  readonly exportCaseCsv?: (
+    caseId: string,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<{ readonly blob: Blob; readonly filename: string }>;
+  readonly downloadReportAttachment?: (
+    caseId: string,
+    reportId: string,
+    preferredFileName?: string | null,
+    options?: { readonly signal?: AbortSignal },
+  ) => Promise<{ readonly blob: Blob; readonly filename: string }>;
   readonly submitAssign?: (
     caseId: string,
     payload: WorkspaceCaseAssignPayload,
@@ -96,7 +123,7 @@ export interface WorkspaceCasesViewProps {
   readonly submitReport?: (
     caseId: string,
     payload: WorkspaceCaseReportPayload,
-    options?: { readonly signal?: AbortSignal },
+    options?: { readonly file?: File | null; readonly signal?: AbortSignal },
   ) => Promise<WorkspaceCaseReport>;
   readonly submitReview?: (
     caseId: string,
@@ -219,8 +246,12 @@ export function WorkspaceCasesView({
   loadCaseReports = fetchWorkspaceCaseReports,
   loadCaseHistory = fetchWorkspaceCaseHistory,
   loadPersonnel = fetchWorkspacePersonnel,
-  loadAlert = fetchWorkspaceAlertDetail,
+  loadCaseInvestigators = fetchWorkspaceCaseInvestigators,
+  loadCaseAlerts = fetchWorkspaceCaseAlerts,
   loadCaseTransaction = fetchWorkspaceCaseTransactionDetail,
+  revealCaseTransaction = revealWorkspaceCaseTransactionFields,
+  exportCaseCsv = downloadWorkspaceCaseCsv,
+  downloadReportAttachment = downloadWorkspaceCaseReportAttachment,
   submitAssign = assignWorkspaceCase,
   submitStart = startWorkspaceCase,
   submitNote = saveWorkspaceCaseNote,
@@ -238,7 +269,9 @@ export function WorkspaceCasesView({
   const [listNonce, setListNonce] = useState(0);
 
   const [personnel, setPersonnel] = useState<readonly WorkspacePersonnelItem[]>([]);
-  const [personnelForbidden, setPersonnelForbidden] = useState(false);
+  const [investigators, setInvestigators] = useState<readonly WorkspaceCaseInvestigator[]>([]);
+  const [investigatorsLoading, setInvestigatorsLoading] = useState(false);
+  const [investigatorsError, setInvestigatorsError] = useState("");
 
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(
     initialSelectedCaseId,
@@ -260,6 +293,10 @@ export function WorkspaceCasesView({
   const [txLoading, setTxLoading] = useState(false);
   const [txError, setTxError] = useState("");
   const [manualTxId, setManualTxId] = useState("");
+  const [selectedRevealFields, setSelectedRevealFields] = useState<readonly string[]>([]);
+  const [revealedValues, setRevealedValues] = useState<Record<string, unknown> | null>(null);
+  const [revealError, setRevealError] = useState("");
+  const [isRevealing, setIsRevealing] = useState(false);
 
   // Form states
   const [assignInvestigatorId, setAssignInvestigatorId] = useState("");
@@ -269,6 +306,10 @@ export function WorkspaceCasesView({
   const [selectedTxIds, setSelectedTxIds] = useState<readonly string[]>([]);
   const [proposedConclusion, setProposedConclusion] =
     useState<WorkspaceCaseConclusion>("CONFIRMED_FRAUD");
+  const [selectedReportFile, setSelectedReportFile] = useState<File | null>(null);
+  const [reportFileError, setReportFileError] = useState("");
+  const [downloadingAttachmentId, setDownloadingAttachmentId] = useState<string | null>(null);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [reviewConclusion, setReviewConclusion] =
     useState<WorkspaceCaseConclusion>("CONFIRMED_FRAUD");
   const [reviewNote, setReviewNote] = useState("");
@@ -284,17 +325,22 @@ export function WorkspaceCasesView({
     | { readonly kind: "report" }
     | { readonly kind: "review_approve" }
     | { readonly kind: "review_reject" }
+    | { readonly kind: "reveal_tx" }
   >(null);
   const [isMutating, setIsMutating] = useState(false);
 
   const listAbortRef = useRef<AbortController | null>(null);
   const detailAbortRef = useRef<AbortController | null>(null);
   const txAbortRef = useRef<AbortController | null>(null);
+  const revealAbortRef = useRef<AbortController | null>(null);
   const mutateAbortRef = useRef<AbortController | null>(null);
   const listSeqRef = useRef(0);
   const detailSeqRef = useRef(0);
   const txSeqRef = useRef(0);
+  const revealSeqRef = useRef(0);
   const isMutatingRef = useRef(false);
+  const findingsRef = useRef(findings);
+  findingsRef.current = findings;
   const activeCaseIdRef = useRef<string | null>(selectedCaseId);
   activeCaseIdRef.current = selectedCaseId;
   const mountedRef = useRef(true);
@@ -316,20 +362,31 @@ export function WorkspaceCasesView({
   const closeDetailModal = useCallback(() => {
     detailAbortRef.current?.abort();
     txAbortRef.current?.abort();
+    revealAbortRef.current?.abort();
     mutateAbortRef.current?.abort();
     detailSeqRef.current += 1;
     txSeqRef.current += 1;
+    revealSeqRef.current += 1;
     isMutatingRef.current = false;
     setSelectedCaseId(null);
     setCaseDetail(null);
     setReports([]);
     setHistory([]);
     setLinkedAlerts([]);
+    setInvestigators([]);
+    setInvestigatorsLoading(false);
+    setInvestigatorsError("");
     setDetailError("");
     setDetailLoading(false);
     setTxDrawerId(null);
     setTxData(null);
     setTxError("");
+    setSelectedRevealFields([]);
+    setRevealedValues(null);
+    setRevealError("");
+    setIsRevealing(false);
+    setSelectedReportFile(null);
+    setReportFileError("");
     setActionError("");
     setActionConflict(false);
     setActionSuccess("");
@@ -339,11 +396,17 @@ export function WorkspaceCasesView({
 
   const closeTxDrawer = useCallback(() => {
     txAbortRef.current?.abort();
+    revealAbortRef.current?.abort();
     txSeqRef.current += 1;
+    revealSeqRef.current += 1;
     setTxDrawerId(null);
     setTxData(null);
     setTxError("");
     setTxLoading(false);
+    setSelectedRevealFields([]);
+    setRevealedValues(null);
+    setRevealError("");
+    setIsRevealing(false);
   }, []);
 
   const detailDialogRef = useDialogFocus(
@@ -359,12 +422,25 @@ export function WorkspaceCasesView({
   }, [initialSelectedCaseId]);
 
   useEffect(() => {
+    // Clear memory-only revealed values and drafts when switching account.
+    revealAbortRef.current?.abort();
+    revealSeqRef.current += 1;
+    setSelectedRevealFields([]);
+    setRevealedValues(null);
+    setRevealError("");
+    setIsRevealing(false);
+    setSelectedReportFile(null);
+    setReportFileError("");
+  }, [currentAccountId]);
+
+  useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       listAbortRef.current?.abort();
       detailAbortRef.current?.abort();
       txAbortRef.current?.abort();
+      revealAbortRef.current?.abort();
       mutateAbortRef.current?.abort();
     };
   }, []);
@@ -410,18 +486,14 @@ export function WorkspaceCasesView({
         );
       });
 
-    if (workspaceId && (viewerRole === "OPERATOR" || viewerRole === "SME_ADMIN")) {
+    if (workspaceId && viewerRole === "SME_ADMIN") {
       void loadPersonnel(workspaceId, { signal: controller.signal })
         .then((res) => {
           if (!mountedRef.current || controller.signal.aborted) return;
           setPersonnel(res);
-          setPersonnelForbidden(false);
         })
-        .catch((cause) => {
-          if (!mountedRef.current || controller.signal.aborted) return;
-          if (isWorkspaceServiceError(cause) && cause.status === 403) {
-            setPersonnelForbidden(true);
-          }
+        .catch(() => {
+          // Optional actor-name enrichment for SME Admin.
         });
     }
 
@@ -433,10 +505,12 @@ export function WorkspaceCasesView({
   useEffect(() => {
     if (!selectedCaseId) return;
     detailAbortRef.current?.abort();
+    revealAbortRef.current?.abort();
     const controller = new AbortController();
     detailAbortRef.current = controller;
     const seq = detailSeqRef.current + 1;
     detailSeqRef.current = seq;
+    revealSeqRef.current += 1;
     const targetCaseId = selectedCaseId;
 
     setDetailLoading(true);
@@ -445,6 +519,13 @@ export function WorkspaceCasesView({
     setReports([]);
     setHistory([]);
     setLinkedAlerts([]);
+    setInvestigators([]);
+    setInvestigatorsLoading(false);
+    setInvestigatorsError("");
+    setSelectedRevealFields([]);
+    setRevealedValues(null);
+    setRevealError("");
+    setIsRevealing(false);
     setActionError("");
     setActionConflict(false);
     setActionSuccess("");
@@ -468,16 +549,12 @@ export function WorkspaceCasesView({
         setHistory(loadedHistory);
         setDetailLoading(false);
 
-        if (loadedReports.length > 0 && !findings.trim()) {
+        if (loadedReports.length > 0 && !findingsRef.current.trim()) {
           setProposedConclusion(loadedReports[0].proposedConclusion);
         }
 
-        if (viewerRole !== "INVESTIGATOR" && loadedCase.alertIds.length > 0) {
-          void Promise.allSettled(
-            loadedCase.alertIds.map((aid) =>
-              loadAlert(aid, { signal: controller.signal }),
-            ),
-          ).then((results) => {
+        void loadCaseAlerts(targetCaseId, { signal: controller.signal })
+          .then((alerts) => {
             if (
               !mountedRef.current ||
               controller.signal.aborted ||
@@ -486,12 +563,70 @@ export function WorkspaceCasesView({
             ) {
               return;
             }
-            const okAlerts: WorkspaceDetectionAlert[] = [];
-            for (const r of results) {
-              if (r.status === "fulfilled") okAlerts.push(r.value);
+            setLinkedAlerts(alerts);
+          })
+          .catch((cause) => {
+            if (
+              !mountedRef.current ||
+              controller.signal.aborted ||
+              detailSeqRef.current !== seq ||
+              activeCaseIdRef.current !== targetCaseId
+            ) {
+              return;
             }
-            setLinkedAlerts(okAlerts);
+            if (handleAuth(cause)) return;
+            if (
+              isWorkspaceServiceError(cause) &&
+              (cause.status === 403 || cause.status === 404)
+            ) {
+              setLinkedAlerts([]);
+              setCaseDetail(null);
+              setDetailError(
+                vi
+                  ? "Bạn không còn quyền truy cập hồ sơ này (có thể hồ sơ vừa được phân công lại)."
+                  : "You no longer have access to this case (it may have been reassigned).",
+              );
+            }
           });
+
+        if (
+          viewerRole === "OPERATOR" &&
+          (loadedCase.status === "OPEN" || loadedCase.status === "INVESTIGATING")
+        ) {
+          setInvestigatorsLoading(true);
+          setInvestigatorsError("");
+          void loadCaseInvestigators(targetCaseId, { signal: controller.signal })
+            .then((list) => {
+              if (
+                !mountedRef.current ||
+                controller.signal.aborted ||
+                detailSeqRef.current !== seq ||
+                activeCaseIdRef.current !== targetCaseId
+              ) {
+                return;
+              }
+              setInvestigators(list);
+              setInvestigatorsLoading(false);
+            })
+            .catch((cause) => {
+              if (
+                !mountedRef.current ||
+                controller.signal.aborted ||
+                detailSeqRef.current !== seq ||
+                activeCaseIdRef.current !== targetCaseId
+              ) {
+                return;
+              }
+              setInvestigatorsLoading(false);
+              if (handleAuth(cause)) return;
+              setInvestigatorsError(
+                cause instanceof Error
+                  ? cause.message
+                  : vi
+                    ? "Không thể tải danh sách Investigator."
+                    : "Could not load case investigators.",
+              );
+            });
         }
       })
       .catch((cause) => {
@@ -505,6 +640,19 @@ export function WorkspaceCasesView({
         }
         setDetailLoading(false);
         if (handleAuth(cause)) return;
+        if (
+          isWorkspaceServiceError(cause) &&
+          (cause.status === 403 || cause.status === 404)
+        ) {
+          setCaseDetail(null);
+          setLinkedAlerts([]);
+          setDetailError(
+            vi
+              ? "Hồ sơ không tồn tại hoặc bạn không còn quyền truy cập."
+              : "Case not found or you no longer have access.",
+          );
+          return;
+        }
         setDetailError(
           cause instanceof Error
             ? cause.message
@@ -524,25 +672,31 @@ export function WorkspaceCasesView({
     loadCaseDetail,
     loadCaseReports,
     loadCaseHistory,
-    loadAlert,
+    loadCaseAlerts,
+    loadCaseInvestigators,
     handleAuth,
     vi,
-    findings,
   ]);
 
   const openTransactionDrawer = useCallback(
     (transactionId: string) => {
       if (!caseDetail) return;
       txAbortRef.current?.abort();
+      revealAbortRef.current?.abort();
       const controller = new AbortController();
       txAbortRef.current = controller;
       const seq = txSeqRef.current + 1;
       txSeqRef.current = seq;
+      revealSeqRef.current += 1;
 
       setTxDrawerId(transactionId);
       setTxData(null);
       setTxError("");
       setTxLoading(true);
+      setSelectedRevealFields([]);
+      setRevealedValues(null);
+      setRevealError("");
+      setIsRevealing(false);
 
       void loadCaseTransaction(caseDetail.id, transactionId, {
         signal: controller.signal,
@@ -568,6 +722,17 @@ export function WorkspaceCasesView({
           }
           setTxLoading(false);
           if (handleAuth(cause)) return;
+          if (
+            isWorkspaceServiceError(cause) &&
+            (cause.status === 403 || cause.status === 404)
+          ) {
+            setTxError(
+              vi
+                ? "Bạn không có quyền xem giao dịch này hoặc hồ sơ đã được phân công lại."
+                : "You do not have access to this transaction or the case was reassigned.",
+            );
+            return;
+          }
           setTxError(
             cause instanceof Error
               ? cause.message
@@ -585,8 +750,11 @@ export function WorkspaceCasesView({
     for (const p of personnel) {
       map.set(p.id, p.displayName ? `${p.displayName} (${p.loginName})` : p.loginName);
     }
+    for (const inv of investigators) {
+      map.set(inv.id, inv.displayName);
+    }
     return map;
-  }, [personnel]);
+  }, [personnel, investigators]);
 
   const formatActor = useCallback(
     (id: string | null): string => {
@@ -596,13 +764,12 @@ export function WorkspaceCasesView({
     [actorNameMap, vi],
   );
 
-  const eligibleInvestigators = useMemo(
-    () =>
-      personnel.filter(
-        (p) => p.role === "INVESTIGATOR" && p.enabled && !p.setupPending,
-      ),
-    [personnel],
-  );
+  const redactedTxFields = useMemo(() => {
+    if (!txData) return [] as string[];
+    return Object.entries(txData.values)
+      .filter(([, val]) => val === "[REDACTED]")
+      .map(([key]) => key);
+  }, [txData]);
 
   const knownTransactionIds = useMemo(() => {
     const ids = new Set<string>();
@@ -703,9 +870,65 @@ export function WorkspaceCasesView({
             findings: findings.trim(),
             proposedConclusion,
           },
-          { signal: controller.signal },
+          selectedReportFile
+            ? { file: selectedReportFile, signal: controller.signal }
+            : { signal: controller.signal },
         );
         setFindings("");
+        setSelectedReportFile(null);
+        setReportFileError("");
+      } else if (actionKind === "reveal_tx") {
+        if (!txData || selectedRevealFields.length === 0) {
+          setPendingConfirm(null);
+          return;
+        }
+        revealAbortRef.current?.abort();
+        const revController = new AbortController();
+        revealAbortRef.current = revController;
+        const revSeq = revealSeqRef.current + 1;
+        revealSeqRef.current = revSeq;
+        setIsRevealing(true);
+        setRevealError("");
+        try {
+          const revealed = await revealCaseTransaction(
+            targetCaseId,
+            txData.id,
+            { fields: selectedRevealFields },
+            { signal: revController.signal },
+          );
+          if (
+            !mountedRef.current ||
+            revController.signal.aborted ||
+            revealSeqRef.current !== revSeq ||
+            activeCaseIdRef.current !== targetCaseId
+          ) {
+            return;
+          }
+          setRevealedValues((prev) => ({ ...(prev ?? {}), ...revealed }));
+          setPendingConfirm(null);
+        } catch (revCause) {
+          if (
+            !mountedRef.current ||
+            revController.signal.aborted ||
+            revealSeqRef.current !== revSeq
+          ) {
+            return;
+          }
+          setPendingConfirm(null);
+          if (handleAuth(revCause)) return;
+          setRevealError(
+            revCause instanceof Error
+              ? revCause.message
+              : vi
+                ? "Không thể giải mật trường nhạy cảm."
+                : "Could not reveal sensitive fields.",
+          );
+        } finally {
+          if (mountedRef.current && revealSeqRef.current === revSeq) {
+            setIsRevealing(false);
+          }
+        }
+        return;
       } else if (
         actionKind === "review_approve" ||
         actionKind === "review_reject"
@@ -833,8 +1056,81 @@ export function WorkspaceCasesView({
           confirmLabel: vi ? "Yêu cầu bổ sung" : "Request additional work",
           tone: "danger" as const,
         };
+      case "reveal_tx":
+        return {
+          title: vi ? "Xác nhận giải mật trường nhạy cảm" : "Confirm revealing sensitive fields",
+          prompt: vi
+            ? `Hệ thống sẽ ghi nhận sự kiện xem các trường: ${selectedRevealFields.join(", ")}. Giá trị chỉ giữ trong bộ nhớ khi hộp thoại này đang mở.`
+            : `Viewing ${selectedRevealFields.join(", ")} will be audited. Values are kept in memory only while this dialog is open.`,
+          confirmLabel: vi ? "Giải mật" : "Reveal",
+          tone: "primary" as const,
+        };
     }
   })();
+
+  const triggerBrowserBlobDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCaseCsv = async () => {
+    if (!caseDetail || isExportingCsv) return;
+    setIsExportingCsv(true);
+    setActionError("");
+    try {
+      const { blob, filename } = await exportCaseCsv(caseDetail.id);
+      if (!mountedRef.current) return;
+      triggerBrowserBlobDownload(blob, filename);
+    } catch (cause) {
+      if (!mountedRef.current) return;
+      if (handleAuth(cause)) return;
+      setActionError(
+        cause instanceof Error
+          ? cause.message
+          : vi
+            ? "Không thể xuất CSV hồ sơ."
+            : "Could not export case CSV.",
+      );
+    } finally {
+      if (mountedRef.current) setIsExportingCsv(false);
+    }
+  };
+
+  const handleDownloadReportAttachment = async (
+    reportId: string,
+    fileName: string,
+  ) => {
+    if (!caseDetail || downloadingAttachmentId) return;
+    setDownloadingAttachmentId(reportId);
+    setActionError("");
+    try {
+      const { blob, filename } = await downloadReportAttachment(
+        caseDetail.id,
+        reportId,
+        fileName,
+      );
+      if (!mountedRef.current) return;
+      triggerBrowserBlobDownload(blob, filename);
+    } catch (cause) {
+      if (!mountedRef.current) return;
+      if (handleAuth(cause)) return;
+      setActionError(
+        cause instanceof Error
+          ? cause.message
+          : vi
+            ? "Không thể tải tệp đính kèm của báo cáo."
+            : "Could not download report attachment.",
+      );
+    } finally {
+      if (mountedRef.current) setDownloadingAttachmentId(null);
+    }
+  };
 
   return (
     <div className={subStyles.container} data-testid="workspace-cases-view">
@@ -993,14 +1289,33 @@ export function WorkspaceCasesView({
               <h2 id="case-detail-dialog-title" className={draftStyles.sectionTitle}>
                 {vi ? "Chi tiết hồ sơ điều tra" : "Investigation case details"}
               </h2>
-              <button
-                type="button"
-                className={draftStyles.secondaryButton}
-                onClick={closeDetailModal}
-              >
-                <X size={15} aria-hidden="true" />
-                {vi ? "Đóng" : "Close"}
-              </button>
+              <div className={subStyles.formActions}>
+                {caseDetail ? (
+                  <button
+                    type="button"
+                    className={draftStyles.secondaryButton}
+                    disabled={isExportingCsv}
+                    onClick={() => void handleExportCaseCsv()}
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    {isExportingCsv
+                      ? vi
+                        ? "Đang xuất CSV..."
+                        : "Exporting CSV..."
+                      : vi
+                        ? "Xuất CSV"
+                        : "Export CSV"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={draftStyles.secondaryButton}
+                  onClick={closeDetailModal}
+                >
+                  <X size={15} aria-hidden="true" />
+                  {vi ? "Đóng" : "Close"}
+                </button>
+              </div>
             </div>
 
             <div className={draftStyles.releaseDialogBody}>
@@ -1090,11 +1405,9 @@ export function WorkspaceCasesView({
                           ? "Phân công hoặc tự đảm nhận điều tra"
                           : "Assign or self-investigate"}
                       </h3>
-                      {personnelForbidden ? (
-                        <div className={draftStyles.bannerInfo}>
-                          {vi
-                            ? "Tài khoản Operator hiện chưa có quyền tải danh bạ Investigator từ máy chủ (GET /personnel và GET /members đều yêu cầu quyền SME Admin trở lên). Có thể nhập UUID Investigator thủ công để phân công tạm thời cho đến khi backend mở quyền đọc danh sách Investigator."
-                            : "Operator accounts do not currently have permission to load the Investigator directory from the server (both GET /personnel and GET /members require SME Admin or higher). Enter an Investigator UUID manually as a temporary fallback until the backend exposes an Investigator directory for Operator."}
+                      {investigatorsError ? (
+                        <div className={draftStyles.bannerError} role="alert">
+                          {investigatorsError}
                         </div>
                       ) : null}
                       <div className={draftStyles.editorGrid}>
@@ -1102,37 +1415,32 @@ export function WorkspaceCasesView({
                           <label className={draftStyles.formLabel} htmlFor="case-assign-investigator">
                             {vi ? "Chọn Investigator đủ điều kiện" : "Eligible Investigator"}
                           </label>
-                          {personnelForbidden || eligibleInvestigators.length === 0 ? (
-                            <input
-                              id="case-assign-investigator"
-                              className={draftStyles.input}
-                              value={assignInvestigatorId}
-                              onChange={(e) => setAssignInvestigatorId(e.target.value)}
-                              placeholder={
-                                vi
-                                  ? "Nhập UUID Investigator (enabled, đã đặt mật khẩu)"
-                                  : "Enter password-ready Investigator UUID"
-                              }
-                            />
-                          ) : (
-                            <select
-                              id="case-assign-investigator"
-                              className={draftStyles.select}
-                              value={assignInvestigatorId}
-                              onChange={(e) => setAssignInvestigatorId(e.target.value)}
-                            >
-                              <option value="">
-                                {vi ? "-- Chọn Investigator --" : "-- Select Investigator --"}
+                          <select
+                            id="case-assign-investigator"
+                            className={draftStyles.select}
+                            disabled={investigatorsLoading || investigators.length === 0}
+                            value={assignInvestigatorId}
+                            onChange={(e) => setAssignInvestigatorId(e.target.value)}
+                          >
+                            <option value="">
+                              {investigatorsLoading
+                                ? vi
+                                  ? "Đang tải danh sách Investigator..."
+                                  : "Loading Investigators..."
+                                : investigators.length === 0
+                                  ? vi
+                                    ? "Chưa có Investigator đủ điều kiện"
+                                    : "No eligible Investigators available"
+                                  : vi
+                                    ? "-- Chọn Investigator --"
+                                    : "-- Select Investigator --"}
+                            </option>
+                            {investigators.map((inv) => (
+                              <option key={inv.id} value={inv.id}>
+                                {inv.displayName}
                               </option>
-                              {eligibleInvestigators.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.displayName
-                                    ? `${p.displayName} (${p.loginName})`
-                                    : p.loginName}
-                                </option>
-                              ))}
-                            </select>
-                          )}
+                            ))}
+                          </select>
                         </div>
                         <div className={draftStyles.formField}>
                           <label className={draftStyles.formLabel} htmlFor="case-assign-note">
@@ -1195,24 +1503,42 @@ export function WorkspaceCasesView({
                         ? "Cảnh báo & giao dịch liên kết"
                         : "Linked alerts & transactions"}
                     </h3>
-                    <div className={draftStyles.mutedText}>
-                      {vi ? "Mã cảnh báo liên kết" : "Linked alert IDs"}:{" "}
-                      <span className={draftStyles.mono}>
-                        {caseDetail.alertIds.join(", ")}
-                      </span>
-                    </div>
-
-                    {viewerRole === "INVESTIGATOR" ? (
-                      <div className={draftStyles.bannerInfo}>
-                        {knownTransactionIds.length === 0
-                          ? vi
-                            ? "Hồ sơ mới được phân công chưa có mã giao dịch nào được ghi nhận trong lịch sử điều tra. Hệ thống hiện chỉ trả về mã cảnh báo (alertIds) mà chưa cấp quyền cho Điều tra viên xem chi tiết cảnh báo hoặc lấy mã giao dịch trực tiếp từ hồ sơ; hãy liên hệ Operator để lấy mã giao dịch (UUID) hoặc chờ backend bổ sung dữ liệu giao dịch cho hồ sơ."
-                            : "This newly assigned case does not have any transaction IDs recorded in its history yet. The backend currently returns alert IDs only and does not grant Investigators access to alert details or case-level transaction IDs; ask the Operator for the transaction UUID or wait for backend case-evidence support."
-                          : vi
-                            ? "Các giao dịch đã được ghi nhận trong lịch sử hồ sơ ở bên dưới; bạn có thể mở xem chi tiết từng giao dịch hoặc tra cứu thêm bằng mã giao dịch (UUID) do Operator cung cấp."
-                            : "Transactions recorded in the case history are listed below; open any transaction to inspect its details, or look up an additional transaction UUID provided by the Operator."}
+                    {linkedAlerts.length > 0 ? (
+                      <ul className={draftStyles.rulesList}>
+                        {linkedAlerts.map((alert) => (
+                          <li key={alert.id} className={draftStyles.ruleCard}>
+                            <div className={draftStyles.ruleHeader}>
+                              <span className={draftStyles.mono}>{alert.id}</span>
+                              <span>
+                                {alert.source} · {formatDateTime(alert.createdAt, vi)}
+                              </span>
+                            </div>
+                            <div className={draftStyles.mutedText}>
+                              {vi ? "Giao dịch" : "Transaction"}:{" "}
+                              <span className={draftStyles.mono}>{alert.transactionId}</span>
+                            </div>
+                            {viewerRole !== "SME_ADMIN" ? (
+                              <div className={subStyles.formActions}>
+                                <button
+                                  type="button"
+                                  className={draftStyles.secondaryButton}
+                                  onClick={() => openTransactionDrawer(alert.transactionId)}
+                                >
+                                  {vi ? "Xem giao dịch" : "Inspect transaction"}
+                                </button>
+                              </div>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className={draftStyles.mutedText}>
+                        {vi ? "Mã cảnh báo liên kết" : "Linked alert IDs"}:{" "}
+                        <span className={draftStyles.mono}>
+                          {caseDetail.alertIds.join(", ")}
+                        </span>
                       </div>
-                    ) : null}
+                    )}
 
                     {knownTransactionIds.length > 0 && viewerRole !== "SME_ADMIN" ? (
                       <div className={subStyles.formActions}>
@@ -1328,6 +1654,58 @@ export function WorkspaceCasesView({
                         </select>
                       </div>
 
+                      <div className={draftStyles.formField}>
+                        <label className={draftStyles.formLabel} htmlFor="case-report-attachment">
+                          {vi
+                            ? "Tệp minh chứng đính kèm khi gửi báo cáo (tùy chọn, PDF/DOCX/TXT/PNG/JPEG, tối đa 2 MiB)"
+                            : "Report attachment (optional, PDF/DOCX/TXT/PNG/JPEG, max 2 MiB)"}
+                        </label>
+                        <input
+                          id="case-report-attachment"
+                          type="file"
+                          accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
+                          className={draftStyles.input}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0] ?? null;
+                            if (!file) {
+                              setSelectedReportFile(null);
+                              setReportFileError("");
+                              return;
+                            }
+                            const check = validateWorkspaceCaseReportAttachmentFile(file);
+                            if (!check.ok) {
+                              setSelectedReportFile(null);
+                              setReportFileError(check.detail);
+                              e.target.value = "";
+                              return;
+                            }
+                            setReportFileError("");
+                            setSelectedReportFile(file);
+                          }}
+                        />
+                        {selectedReportFile ? (
+                          <div className={draftStyles.mutedText}>
+                            <Paperclip size={13} aria-hidden="true" />{" "}
+                            {selectedReportFile.name} ({Math.max(1, Math.round(selectedReportFile.size / 1024))} KB){" "}
+                            <button
+                              type="button"
+                              className={draftStyles.secondaryButton}
+                              onClick={() => {
+                                setSelectedReportFile(null);
+                                setReportFileError("");
+                              }}
+                            >
+                              {vi ? "Bỏ tệp" : "Remove file"}
+                            </button>
+                          </div>
+                        ) : null}
+                        {reportFileError ? (
+                          <div className={draftStyles.bannerError} role="alert">
+                            {reportFileError}
+                          </div>
+                        ) : null}
+                      </div>
+
                       <div className={subStyles.formActions}>
                         <button
                           type="button"
@@ -1340,7 +1718,7 @@ export function WorkspaceCasesView({
                         <button
                           type="button"
                           className={draftStyles.primaryButton}
-                          disabled={isMutating || !findings.trim()}
+                          disabled={isMutating || !findings.trim() || Boolean(reportFileError)}
                           onClick={() => setPendingConfirm({ kind: "report" })}
                         >
                           {vi ? "Gửi báo cáo" : "Submit report"}
@@ -1434,6 +1812,35 @@ export function WorkspaceCasesView({
                               {getConclusionLabel(rep.proposedConclusion, vi)}
                             </div>
                             <p className={draftStyles.fieldDesc}>{rep.findings}</p>
+                            {rep.attachment ? (
+                              <div className={subStyles.formActions}>
+                                <span className={draftStyles.mutedText}>
+                                  <FileText size={13} aria-hidden="true" />{" "}
+                                  {rep.attachment.fileName} (
+                                  {Math.max(1, Math.round(rep.attachment.byteSize / 1024))} KB)
+                                </span>
+                                <button
+                                  type="button"
+                                  className={draftStyles.secondaryButton}
+                                  disabled={downloadingAttachmentId === rep.id}
+                                  onClick={() =>
+                                    void handleDownloadReportAttachment(
+                                      rep.id,
+                                      rep.attachment!.fileName,
+                                    )
+                                  }
+                                >
+                                  <Download size={14} aria-hidden="true" />
+                                  {downloadingAttachmentId === rep.id
+                                    ? vi
+                                      ? "Đang tải..."
+                                      : "Downloading..."
+                                    : vi
+                                      ? "Tải tệp đính kèm"
+                                      : "Download attachment"}
+                                </button>
+                              </div>
+                            ) : null}
                           </li>
                         ))}
                       </ul>
@@ -1548,21 +1955,76 @@ export function WorkspaceCasesView({
                         </tr>
                       </thead>
                       <tbody>
-                        {Object.entries(txData.values).map(([k, v]) => (
-                          <tr key={k}>
-                            <td className={draftStyles.mono}>{k}</td>
-                            <td className={draftStyles.mono}>
-                              {v === "[REDACTED]"
-                                ? vi
-                                  ? "[Đã che dữ liệu nhạy cảm]"
-                                  : "[REDACTED]"
-                                : String(v ?? "")}
-                            </td>
-                          </tr>
-                        ))}
+                        {Object.entries(txData.values).map(([k, v]) => {
+                          const hasRevealed =
+                            revealedValues !== null &&
+                            Object.prototype.hasOwnProperty.call(revealedValues, k);
+                          const displayValue = hasRevealed
+                            ? String(revealedValues[k] ?? "")
+                            : v === "[REDACTED]"
+                              ? vi
+                                ? "[Đã che dữ liệu nhạy cảm]"
+                                : "[REDACTED]"
+                              : String(v ?? "");
+                          return (
+                            <tr key={k}>
+                              <td className={draftStyles.mono}>{k}</td>
+                              <td className={draftStyles.mono}>{displayValue}</td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
+                  {revealError ? (
+                    <div className={draftStyles.bannerError} role="alert">
+                      {revealError}
+                    </div>
+                  ) : null}
+                  {redactedTxFields.length > 0 ? (
+                    <div className={draftStyles.sectionCard}>
+                      <div className={draftStyles.mutedText}>
+                        <ShieldAlert size={14} aria-hidden="true" />{" "}
+                        {vi
+                          ? "Chọn các trường nhạy cảm cần giải mật (máy chủ kiểm tra quyền trường dữ liệu)."
+                          : "Select sensitive fields to reveal (server verifies field permissions)."}
+                      </div>
+                      <div className={subStyles.formActions}>
+                        {redactedTxFields.map((fname) => (
+                          <label key={fname} className={draftStyles.checkboxLabel}>
+                            <input
+                              type="checkbox"
+                              checked={selectedRevealFields.includes(fname)}
+                              onChange={(e) => {
+                                setSelectedRevealFields((prev) =>
+                                  e.target.checked
+                                    ? [...prev, fname]
+                                    : prev.filter((item) => item !== fname),
+                                );
+                              }}
+                            />
+                            <span className={draftStyles.mono}>{fname}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <div className={subStyles.formActions}>
+                        <button
+                          type="button"
+                          className={draftStyles.secondaryButton}
+                          disabled={isRevealing || selectedRevealFields.length === 0}
+                          onClick={() => setPendingConfirm({ kind: "reveal_tx" })}
+                        >
+                          {isRevealing
+                            ? vi
+                              ? "Đang giải mật..."
+                              : "Revealing..."
+                            : vi
+                              ? "Giải mật trường đã chọn"
+                              : "Reveal sensitive fields"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                 </>
               ) : null}
             </div>

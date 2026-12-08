@@ -52,6 +52,7 @@ export async function POST(
     requestUrl: request.url,
     headers: request.headers,
     readBodyText: () => request.text(),
+    readFormData: () => request.formData(),
   });
   const response = NextResponse.json(result.body, {
     status: result.status,

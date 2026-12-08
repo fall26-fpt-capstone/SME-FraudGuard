@@ -579,7 +579,10 @@ test('Flow A: Operator creates case from AI Alert, assigns Investigator, Investi
       { id: INV_ID, displayName: 'Inv Ready', loginName: 'inv1@sme.vn', role: 'INVESTIGATOR', enabled: true, setupPending: false },
       { id: INV_PENDING_ID, displayName: 'Inv Pending', loginName: 'inv2@sme.vn', role: 'INVESTIGATOR', enabled: true, setupPending: true },
     ],
-    loadAlert: async () => makeAiAlert(),
+    loadCaseInvestigators: async () => [
+      { id: INV_ID, displayName: 'Inv Ready' },
+    ],
+    loadCaseAlerts: async () => [makeAiAlert()],
     loadCaseTransaction: async () => makeTx(),
     submitAssign: async (_id, payload) => {
       assert.equal(payload.investigatorId, INV_ID);
@@ -927,11 +930,147 @@ test('SME Admin read-only, 409 preserves draft, and stale case detail response i
   h.cleanupAll();
 });
 
-test('BE real contract gaps: Operator 403 on personnel shows directory limitation + manual UUID fallback; newly assigned case without FINDINGS_SAVED warns Investigator and never calls GET /alerts/{id}', async () => {
+test('8C lookups, reveal, CSV export, multipart report attachment, and reassignment 403/404 handling', async () => {
   const svc = loadLcs('src/services/workspaces.ts');
   const { WorkspaceServiceError } = svc;
 
-  // 1. Operator gets 403 on GET /personnel (same as GET /members for Operator)
+  // 1. Bridge tests: investigators, alerts, case reveal, case CSV export, multipart report, attachment download
+  const invRes = await svc.handleWorkspaceCaseInvestigatorsBridgeRequest({
+    method: 'GET',
+    caseId: CASE_A,
+    requestUrl: 'http://localhost:3000/api/cases/' + CASE_A + '/investigators',
+    headers: new Headers({ cookie: 'fg_access_token=jwt-op', host: 'localhost:3000' }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url) => {
+      assert.ok(String(url).endsWith(`/api/v1/cases/${CASE_A}/investigators`));
+      return new Response(JSON.stringify([{ id: INV_ID, displayName: 'Inv Ready' }]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(invRes.ok, true);
+  assert.deepEqual(invRes.items, [{ id: INV_ID, displayName: 'Inv Ready' }]);
+
+  const alertsRes = await svc.handleWorkspaceCaseAlertsBridgeRequest({
+    method: 'GET',
+    caseId: CASE_A,
+    requestUrl: 'http://localhost:3000/api/cases/' + CASE_A + '/alerts',
+    headers: new Headers({ cookie: 'fg_access_token=jwt-op', host: 'localhost:3000' }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url) => {
+      assert.ok(String(url).endsWith(`/api/v1/cases/${CASE_A}/alerts`));
+      return new Response(JSON.stringify([makeAiAlert()]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(alertsRes.ok, true);
+  assert.equal(alertsRes.items[0].transactionId, TX_1);
+
+  const revealRes = await svc.handleWorkspaceCaseTransactionRevealBridgeRequest({
+    method: 'POST',
+    caseId: CASE_A,
+    transactionId: TX_1,
+    requestUrl: 'http://localhost:3000/api/cases/' + CASE_A + '/transactions/' + TX_1 + '/reveal',
+    headers: new Headers({
+      cookie: 'fg_access_token=jwt-op',
+      host: 'localhost:3000',
+      origin: 'http://localhost:3000',
+      'x-fraudguard-csrf': '1',
+      'content-type': 'application/json',
+    }),
+    readBodyText: async () => JSON.stringify({ fields: ['account_number'] }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url, init) => {
+      assert.ok(String(url).endsWith(`/api/v1/cases/${CASE_A}/transactions/${TX_1}/reveal`));
+      assert.equal(init.method, 'POST');
+      assert.deepEqual(JSON.parse(init.body), { fields: ['account_number'] });
+      return new Response(JSON.stringify({ account_number: '1234567890' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(revealRes.status, 200);
+  assert.equal(revealRes.body.account_number, '1234567890');
+
+  const csvRes = await svc.handleWorkspaceCaseCsvExportBridgeRequest({
+    method: 'GET',
+    caseId: CASE_A,
+    requestUrl: 'http://localhost:3000/api/reporting/cases/' + CASE_A + '/export.csv',
+    headers: new Headers({ cookie: 'fg_access_token=jwt-op', host: 'localhost:3000' }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url) => {
+      assert.ok(String(url).endsWith(`/api/v1/reporting/cases/${CASE_A}/export.csv`));
+      return new Response('\uFEFFcase_id,title\r\n1,Test\r\n', {
+        status: 200,
+        headers: { 'content-type': 'text/csv;charset=UTF-8' },
+      });
+    },
+  });
+  assert.equal(csvRes.ok, true);
+  assert.equal(csvRes.contentType, 'text/csv;charset=UTF-8');
+  assert.equal(csvRes.contentDisposition, `attachment; filename="case-${CASE_A}.csv"`);
+
+  // Multipart report submission + null attachment parsing + attachment download
+  const form = new FormData();
+  form.append('report', new Blob([JSON.stringify({ version: 1, findings: 'Evidence attached', proposedConclusion: 'CONFIRMED_FRAUD' })], { type: 'application/json' }), 'report.json');
+  form.append('file', new Blob(['pdf-bytes'], { type: 'application/pdf' }), 'evidence.pdf');
+  const multipartRes = await svc.handleWorkspaceCaseReportSubmitBridgeRequest({
+    method: 'POST',
+    caseId: CASE_A,
+    requestUrl: 'http://localhost:3000/api/cases/' + CASE_A + '/reports',
+    headers: new Headers({
+      cookie: 'fg_access_token=jwt-op',
+      host: 'localhost:3000',
+      origin: 'http://localhost:3000',
+      'x-fraudguard-csrf': '1',
+      'content-type': 'multipart/form-data; boundary=----test',
+    }),
+    readBodyText: async () => '',
+    readFormData: async () => form,
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (_url, init) => {
+      assert.ok(init.body instanceof FormData);
+      return new Response(
+        JSON.stringify({
+          id: REPORT_1,
+          number: 1,
+          submittedBy: INV_ID,
+          findings: 'Evidence attached',
+          proposedConclusion: 'CONFIRMED_FRAUD',
+          submittedAt: '2026-12-08T01:00:00Z',
+          attachment: { fileName: 'evidence.pdf', byteSize: 9 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    },
+  });
+  assert.equal(multipartRes.status, 200);
+  assert.deepEqual(multipartRes.body.attachment, { fileName: 'evidence.pdf', byteSize: 9 });
+
+  const attRes = await svc.handleWorkspaceCaseReportAttachmentDownloadBridgeRequest({
+    method: 'GET',
+    caseId: CASE_A,
+    reportId: REPORT_1,
+    requestUrl: 'http://localhost:3000/api/cases/' + CASE_A + '/reports/' + REPORT_1 + '/attachment/content',
+    headers: new Headers({ cookie: 'fg_access_token=jwt-op', host: 'localhost:3000' }),
+    env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+    fetchImpl: async (url) => {
+      assert.ok(String(url).endsWith(`/api/v1/cases/${CASE_A}/reports/${REPORT_1}/attachment/content`));
+      return new Response(new Uint8Array([1, 2, 3]), {
+        status: 200,
+        headers: { 'content-type': 'application/octet-stream' },
+      });
+    },
+  });
+  assert.equal(attRes.ok, true);
+  assert.equal(attRes.bytes.byteLength, 3);
+
+  // 2. UI: Operator uses investigators dropdown (never calls GET /personnel, no manual UUID input)
+  let personnelCalledByOp = false;
   const hOp = loadComponent('src/components/fraudguard-dashboard/WorkspaceCasesView.tsx', 'vi', {
     '@/services/workspaces': svc,
   });
@@ -948,23 +1087,36 @@ test('BE real contract gaps: Operator 403 on personnel shows directory limitatio
       totalPages: 1,
     }),
     loadCaseDetail: async () => makeCase({ id: CASE_A, status: 'OPEN', version: 0 }),
-    loadCaseReports: async () => [],
+    loadCaseReports: async () => [
+      {
+        id: REPORT_1,
+        number: 1,
+        submittedBy: INV_ID,
+        findings: 'Legacy report without attachment',
+        proposedConclusion: 'CONFIRMED_FRAUD',
+        submittedAt: '2026-12-08T01:00:00Z',
+        attachment: null,
+      },
+    ],
     loadCaseHistory: async () => [makeHistoryEvent()],
     loadPersonnel: async () => {
-      throw new WorkspaceServiceError('FORBIDDEN', 403, 'Own-workspace SME Admin access required');
+      personnelCalledByOp = true;
+      return [];
     },
-    loadAlert: async () => makeAiAlert(),
+    loadCaseInvestigators: async () => [{ id: INV_ID, displayName: 'Inv Ready' }],
+    loadCaseAlerts: async () => [makeAiAlert()],
     loadCaseTransaction: async () => makeTx(),
   });
   const opTree = await hOp.settle();
-  const opText = collectText(opTree);
-  assert.ok(opText.includes('Tài khoản Operator hiện chưa có quyền tải danh bạ Investigator từ máy chủ'));
-  const manualInput = findNodes(opTree, (n) => n.type === 'input' && n.props?.id === 'case-assign-investigator');
-  assert.equal(manualInput.length, 1);
+  assert.equal(personnelCalledByOp, false, 'Operator must use GET /cases/{id}/investigators instead of /personnel');
+  const invSelect = findNodes(opTree, (n) => n.type === 'select' && n.props?.id === 'case-assign-investigator');
+  assert.equal(invSelect.length, 1);
+  assert.ok(collectText(invSelect[0]).includes('Inv Ready'));
+  assert.ok(collectText(opTree).includes('Xuất CSV'));
   hOp.cleanupAll();
 
-  // 2. Investigator opens newly assigned case with NO FINDINGS_SAVED in history
-  let alertCalledByInv = false;
+  // 3. UI: Investigator opens newly assigned case without FINDINGS_SAVED -> loadCaseAlerts populates tx, opens tx drawer, reveals sensitive field, clears on close
+  let revealedOnServer = false;
   const hInv = loadComponent('src/components/fraudguard-dashboard/WorkspaceCasesView.tsx', 'vi', {
     '@/services/workspaces': svc,
   });
@@ -987,20 +1139,62 @@ test('BE real contract gaps: Operator 403 on personnel shows directory limitatio
       makeHistoryEvent({ id: 'e1', action: 'CASE_CREATED', version: 0 }),
       makeHistoryEvent({ id: 'e2', action: 'CASE_ASSIGNED', version: 1, note: 'Assigned for check' }),
     ],
-    loadAlert: async () => {
-      alertCalledByInv = true;
-      throw new WorkspaceServiceError('FORBIDDEN', 403, 'Operator or SME Admin required');
+    loadCaseAlerts: async () => [makeAiAlert()],
+    loadCaseTransaction: async () => makeTx({ values: { account_number: '[REDACTED]', amount: 500000 } }),
+    revealCaseTransaction: async (_cid, _tid, payload) => {
+      revealedOnServer = true;
+      assert.deepEqual(payload.fields, ['account_number']);
+      return { account_number: '9876543210' };
     },
-    loadCaseTransaction: async () => makeTx(),
   });
-  const invTree = await hInv.settle();
-  const invText = collectText(invTree);
-  assert.equal(alertCalledByInv, false, 'Investigator must not call GET /alerts/{id}');
-  assert.ok(invText.includes('Hồ sơ mới được phân công chưa có mã giao dịch nào được ghi nhận trong lịch sử điều tra'));
-  assert.equal(
-    findNodes(invTree, (n) => n.type === 'button' && collectText(n).includes('Xem giao dịch')).length,
-    0,
-    'Must not fabricate transaction inspect buttons when no FINDINGS_SAVED exists',
-  );
+  let invTree = await hInv.settle();
+  const inspectBtns = findNodes(invTree, (n) => n.type === 'button' && collectText(n).includes('Xem giao dịch'));
+  assert.ok(inspectBtns.length >= 1, 'Expected direct transaction button from GET /cases/{id}/alerts');
+  inspectBtns[0].props.onClick();
+  invTree = await hInv.settle();
+
+  const revealCheckboxes = findNodes(invTree, (n) => n.type === 'input' && n.props?.type === 'checkbox');
+  assert.ok(revealCheckboxes.length >= 1);
+  revealCheckboxes[revealCheckboxes.length - 1].props.onChange({ target: { checked: true } });
+  invTree = await hInv.settle();
+
+  const revealBtn = findNodes(invTree, (n) => n.type === 'button' && collectText(n).includes('Giải mật trường đã chọn'))[0];
+  assert.ok(revealBtn);
+  revealBtn.props.onClick();
+  invTree = await hInv.settle();
+
+  const confirmRevealBtn = findNodes(invTree, (n) => n.type === 'button' && collectText(n).trim() === 'Giải mật')[0];
+  assert.ok(confirmRevealBtn);
+  await confirmRevealBtn.props.onClick();
+  invTree = await hInv.settle();
+  assert.equal(revealedOnServer, true);
+  assert.ok(collectText(invTree).includes('9876543210'));
+
+  // Close tx drawer -> memory-only revealed value is cleared
+  const closeDrawerBtns = findNodes(invTree, (n) => n.type === 'button' && collectText(n).includes('Đóng'));
+  closeDrawerBtns[closeDrawerBtns.length - 1].props.onClick();
+  invTree = await hInv.settle();
+  assert.ok(!collectText(invTree).includes('9876543210'));
   hInv.cleanupAll();
+
+  // 4. UI: Investigator reassigned mid-session gets 403/404 on alerts -> clean error, no crash
+  const hReassigned = loadComponent('src/components/fraudguard-dashboard/WorkspaceCasesView.tsx', 'vi', {
+    '@/services/workspaces': svc,
+  });
+  hReassigned.render({
+    workspaceId: WS_ID,
+    currentAccountId: INV_ID,
+    viewerRole: 'INVESTIGATOR',
+    initialSelectedCaseId: CASE_A,
+    loadCases: async () => ({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+    loadCaseDetail: async () => makeCase({ id: CASE_A, status: 'INVESTIGATING', assignedTo: INV_ID, version: 1 }),
+    loadCaseReports: async () => [],
+    loadCaseHistory: async () => [],
+    loadCaseAlerts: async () => {
+      throw new WorkspaceServiceError('NOT_FOUND', 404, 'Case not found');
+    },
+  });
+  const reassignedTree = await hReassigned.settle();
+  assert.ok(collectText(reassignedTree).includes('không còn quyền truy cập hồ sơ'));
+  hReassigned.cleanupAll();
 });

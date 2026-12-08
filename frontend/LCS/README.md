@@ -55,14 +55,51 @@ Sidebar and ProductHeader intentionally reuse `src/components/fraudguard-dashboa
 
 ## Shared commands
 
-### Step 8C pending backend support
+### Step 8C verification status
 
-Branch `feat/investigation-case-api` contains the case workflow integration and is parked pending backend support. Create its pull request after the following gaps are resolved and live QA is completed:
+Investigation case integration on `feat/investigation-case-api` incorporates `origin/main` and the latest backend contracts:
+- Operator Investigator assignment uses `GET /api/cases/{id}/investigators` (`{ id, displayName }`) without calling `/personnel` or requiring manual Investigator UUID input.
+- Case alerts lookup uses `GET /api/cases/{id}/alerts` for Operator, Investigator, and SME Admin (including newly assigned cases without `FINDINGS_SAVED`), allowing direct `GET /api/cases/{id}/transactions/{transactionId}` inspection and clean 403/404 handling after reassignment.
+- Case-scoped sensitive-field reveal (`POST /api/cases/{caseId}/transactions/{id}/reveal`) requires confirmation and keeps revealed values strictly in memory for the open transaction drawer.
+- Case CSV export (`GET /api/reporting/cases/{caseId}/export.csv`) streams exact bytes with safe filenames.
+- Investigation report submission (`POST /api/cases/{id}/reports`) supports JSON text-only reports as well as `multipart/form-data` (`report` JSON part + `file` part validated for PDF/DOCX/TXT/PNG/JPEG up to 2 MiB), nullable `attachment` metadata, and attachment download via `GET /api/cases/{id}/reports/{reportId}/attachment/content`.
 
-- Operators can assign an Investigator but cannot read either existing member/personnel directory. Provide a tenant-scoped directory of eligible Investigators with identifiers and display names for the assignment selector.
-- Assigned Investigators receive alert IDs from case detail but cannot read alert detail. The scoped case transaction endpoint requires a transaction ID that a new case does not expose. Provide alert-to-transaction references or a scoped case-alert endpoint for the assigned Investigator.
+The implementation handoff reports passing typecheck, lint, all 320 tests (`node --test --test-concurrency=2 tests/*.test.cjs`), and production build. The eight focused case/alert tests also passed locally. Cloudinary and encryption settings have been configured locally and the backend restarted successfully on port 8080. Authenticated end-to-end case testing and actual Cloudinary upload/download remain pending user testing; startup does not verify external storage delivery.
 
-The UUID entry fields are temporary workarounds. When the backend contract is available, update this branch, replace those workarounds, and verify assignment, evidence access on a newly assigned case, report submission/revision, closure, self-investigation and SME Admin read access. The implementation handoff reports 8/8 focused tests, lint, typecheck and build passing after the follow-up changes; backend-connected investigation QA remains pending. Keep this status current before opening the pull request.
+
+
+
+
+
+
+
+### Step 11C verification status
+
+Unused plan-offer deletion passed all seven focused deletion/list tests locally. The implementation handoff reports lint, typecheck, all 315 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of unused-offer deletion and rejection of deletion for used offers. See the Step 8C verification status for the subsequent investigation integration, including case CSV export and case-scoped sensitive-field reveal.
+
+### Step 11B verification status
+
+Ingestion key management and transaction list/reveal/AI recovery integration passed the three focused tests locally. The implementation handoff reports lint, typecheck, all 313 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of one-time key issuance/revocation, sensitive-field access with and without grants, and AI recovery outcomes. Use dedicated QA keys and transactions; never persist issued secrets or revealed values in browser storage or test reports.
+
+### Step 11A verification status
+
+Personnel lifecycle and sensitive-field permission integration passed all eleven focused personnel tests locally. The implementation handoff reports lint, typecheck, all 310 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of SME Admin replacement and setup delivery, prior-session revocation, personnel unlock/soft deletion, and sensitive-field grant/revocation. Use dedicated QA accounts when testing replacement or deletion.
+
+### Step 10C verification status
+
+Post-activation configuration applications passed the four focused application/draft tests locally. The implementation handoff reports lint, typecheck, all 308 tests with `--test-concurrency=2`, and production build passing. Backend-connected QA remains pending user testing of Staff submission, Platform Admin return/approval, SME Admin change request/acceptance and verification that new ingestion uses the newly applied release. Production configuration changes only after successful acceptance through the application API.
+
+### Step 10B verification status
+
+Rule library CRUD and copying rules into the configuration draft passed the five focused library/draft tests locally. The implementation handoff reports lint, typecheck, all 306 tests with `--test-concurrency=2`, and production build passing. Authenticated QA with the backend remains pending user testing, including library create/update/delete, concurrent version conflicts and copying a rule through draft save, sample tests and release/readiness. Library changes do not automatically change accepted production configuration.
+
+### Step 10A verification status
+
+Forgot-password and reset-password integration passed focused automated tests (3/3). The implementation handoff reports lint, typecheck, all 303 tests with `--test-concurrency=2`, and production build passing. Live QA of recovery email delivery, token consumption, login with the new password and revocation of previous sessions remains pending user testing. Enterprise users must return to their issued enterprise subdomain to log in.
+
+### Step 9C verification status
+
+Platform operations, AI connection controls and enterprise audit integration passed automated verification. After removing test-only loader guards and fixing shell mocks, the nine affected tests passed locally. The implementation handoff reports lint, typecheck and production build passing. Authenticated browser testing against the backend, including AI toggle confirmation and enterprise audit refresh, is deferred to the user. Restore the original global AI setting after any QA toggle test.
 
 ### Step 8A verification status
 

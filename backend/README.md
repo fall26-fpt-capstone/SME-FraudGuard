@@ -23,7 +23,7 @@ The table separates implemented behavior from remaining target work:
 | Workspace identity | Login accepts string `workspaceKey`; login/session return UUID `workspaceId` and string `workspaceKey`. Workspace route `{id}` uses that UUID. V5 maps persisted auth scope from legacy keys. | Consumers must use the new input and response meanings; reconcile any unmapped legacy account keys before deploying V5. |
 | Enterprise creation | Atomic enterprise/initial SME Admin provisioning plus metadata and subdomain checks. | DNS/HTTPS and domain-to-key routing remain deployment work; availability checks never reserve names. |
 | Initial SME Admin | Explicit delivery address, pending delivery, single-use 24-hour setup tokens, resend invalidation and transactional replacement. | Enable and configure the SMTP adapter. Pending creation never claims an email was sent; disabled or failed delivery returns 503. Password recovery is implemented below for password-ready accounts with a configured contact email; it never unlocks a locked account. |
-| Onboarding documents | Text specifications plus encrypted supporting-document upload/list/download for onboarding roles. | No automatic document analysis or general storage-provider integration. |
+| Onboarding documents | Text specifications plus encrypted supporting-document upload/list/download for onboarding roles. Optional Cloudinary storage also supports immutable investigation report attachments; a synthetic live-provider upload/download has been verified. | Orphan reconciliation and production storage operations remain separate. No automatic document analysis. |
 | Enterprise personnel | Assigned Staff provisions personnel on confirmed requests. Own SME Admin changes roles, locks immediately and administers field grants; Platform Admin replaces the SME Admin. | Reassign open-case responsibilities before role changes. Locking never waits for reassignment. Own SME Admin may explicitly unlock or soft-delete Operator/Investigator accounts under the lifecycle policy below; administrator replacement remains separate. |
 | Handover | Current Staff readiness, Platform Admin review/return, SME change requests/acceptance, enterprise activation and initial plan allocation. | Ingestion, detection and new-case creation consume activation/entitlement gates; password setup never activates an enterprise. |
 | Rule configuration | Declared fields, JSON/CSV mapping, flat Rules, sample preview/testing, release snapshots and technical readiness evidence. | Frontend integration remains separate. Library CRUD does not mutate saved drafts or the accepted operational release; post-activation updates require Staff preparation/tests/readiness, Platform Admin approval and own-enterprise SME Admin acceptance (see below). |
@@ -748,6 +748,45 @@ Enterprise report counts use transaction **acceptance** time, detection **attemp
 
 Operations exposes up to 1,000 recent HTTP failures handled by this instance, with generated `X-Request-ID` correlation references, time, fixed category and status only. It never retains paths, query strings, request/response bodies, exception text or account identities. This bounded telemetry resets on restart, is not shared across replicas, and is explicitly labeled with its start time and coverage limits. Database outages can prevent the endpoint itself from returning. No absent probe is reported healthy.
 
+### Investigation frontend lookup contract
+
+Both lookups require the existing bearer session and return `Cache-Control: no-store`.
+The enterprise comes from the verified session; neither endpoint accepts a workspace override.
+These are additive endpoints; existing case responses and directory permissions are unchanged.
+
+| Method | Route | Response and access |
+| --- | --- | --- |
+| GET | `/api/v1/cases/{id}/investigators` | Operator only, for an existing case in the same enterprise. Returns a JSON array of `{id, displayName}`. Includes only enabled, non-deleted, setup-complete Investigators from that enterprise, using the same eligibility predicate as assignment. An empty selection returns `[]`. No email, login name or personnel administration metadata is returned. |
+| GET | `/api/v1/cases/{id}/alerts` | Operator/SME Admin in the same enterprise, or the currently assigned Investigator. Returns only alerts linked to this case, using the existing safe alert DTO: `{id, transactionId, attemptId, source, rules, createdAt, version, flagged}`. Sensitive rule operands remain redacted; transaction payloads are not included. |
+
+Example assignment selection response:
+
+```json
+[{"id":"11111111-1111-4111-8111-111111111111","displayName":"Investigator name"}]
+```
+
+Example case alert response (AI alert with no rule evidence):
+
+```json
+[{"id":"22222222-2222-4222-8222-222222222222","transactionId":"33333333-3333-4333-8333-333333333333","attemptId":"44444444-4444-4444-8444-444444444444","source":"AI","rules":[],"createdAt":"2026-12-01T00:00:00Z","version":0,"flagged":false}]
+```
+
+Frontend flow: the Operator loads eligible Investigators for the case, then submits the selected
+`id` as `investigatorId` with the current case `version` and a `note` to the existing
+`POST /api/v1/cases/{id}/assignment`. Assignment revalidates eligibility; refresh the selection
+if an account was locked or changed after loading. On opening an assigned case, the Investigator
+loads its alerts and uses each returned `transactionId` with
+`GET /api/v1/cases/{id}/transactions/{transactionId}`. Sensitive-field reveal still requires
+the separate field grant and existing `/reveal` operation. Do not use the global `/alerts/{id}`
+endpoint for Investigator access.
+
+Missing/invalid authentication returns 401; forbidden roles or mandatory password change return
+403. A missing/foreign case or an Investigator without the current assignment receives 404.
+After reassignment the previous Investigator immediately loses lookup access. These reads do
+not require an active Subscription, so existing authorized case work remains available after
+expiry. Candidate listing does not promise that the case is assignable: the existing assignment
+operation still validates case status (OPEN/INVESTIGATING), version and current target eligibility.
+
 ### Durable business email delivery
 
 New in-app notifications create a matching outbox entry in the same business transaction. Historical notifications are not backfilled or emailed. External sending runs separately after commit, using the account's current configured contact email, never its internal login identifier. Disabled or setup-pending recipients cancel delivery. Business messages use the shared blue FraudGuard layout, with a human-readable event label, notification UUID and configured portal URL. `ALERT_CREATED` emphasizes “Phát hiện giao dịch bất thường” in red within the content; investigation labels use blue for assignment/start, amber for pending review, red for additional work, and green for saved findings/closure. Only content labels change color; the header accent and action button stay blue. Colors describe the event or workflow state, not fraud severity or a legitimate transaction conclusion. This highlights an abnormal transaction without assigning a severity or confirming fraud; opening the portal requires normal authentication.
@@ -799,6 +838,98 @@ Only `processing`/`completed` orders with a valid `date_paid_gmt` qualify. A COD
 The adapter forwards only `{total, currency, paymentMethod}` through the accepted JSON mapping; declare/map needed fields before activation (for example, `amount` from `/total`). It discards billing/shipping/customer details. Identity is `woocommerce:<connection UUID>:<order ID>`; keep the connection UUID stable. Repeated or changed-status deliveries of the same paid transaction safely deduplicate, and conflicting mapped values or paid time return 409. Paid events use the shared ingestion transaction, encryption, rules/fallback, alerts and audit path. An unsigned form body `webhook_id=<positive ID>` returns `PING_ONLY` without producing any business records.
 
 References: [WooCommerce order properties](https://woocommerce.github.io/woocommerce-rest-api-docs/#order-properties), [native webhook delivery and signature](https://woocommerce.github.io/woocommerce-rest-api-docs/#deliverypayload). Production provider/payment validation and a real shop's delivery queue still need deployment testing; synthetic adapter tests do not prove a real checkout.
+
+### Cloudinary local demo: onboarding and investigation report files
+
+The optional backend adapter stores encrypted files as Cloudinary `raw/authenticated` assets.
+It uses signed server-side Upload API requests and signed `asset/download` requests. Credentials,
+provider references and signed URLs are never returned to the browser. The backend rechecks
+enterprise/object permissions before each download, decrypts the content and returns an attachment
+with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Cloudinary sees encrypted `.txt`
+assets under random public IDs, so its console does not preview the original PDF/image.
+See the [Cloudinary Upload API](https://cloudinary.com/documentation/image_upload_api_reference)
+and [authenticated asset access](https://cloudinary.com/documentation/control_access_to_media).
+
+Use the **local** credentials from your Cloudinary product environment. Fill the already prepared
+block in the appropriate ignored file; preserve all existing database/auth/encryption settings:
+
+| How the demo runs | File to edit |
+| --- | --- |
+| Container deployment | Pass `CLOUDINARY_*` to the backend container environment; the separate local Compose stack uses root `.env`. |
+| Backend directly from IntelliJ/Maven with the `local` profile | `backend/.env`. |
+
+```properties
+CLOUDINARY_ENABLED=true
+CLOUDINARY_CLOUD_NAME=your_local_cloud_name
+CLOUDINARY_API_KEY=your_local_api_key
+CLOUDINARY_API_SECRET=your_local_api_secret
+CLOUDINARY_FOLDER=fraudguard-local
+CLOUDINARY_TIMEOUT_MS=15000
+```
+
+Fill all three credentials before enabling and restart the backend. The API key alone is not
+enough; the API secret signs requests. Keep production credentials separate and never use
+`NEXT_PUBLIC_*` for these values. `backend/.env.example` contains empty placeholders. Both actual `.env`
+files are ignored by Git and excluded from the backend image. Changing a local file requires a
+backend restart; recreate the backend container after changing its environment for a Compose deployment.
+Production can use server environment variables or a secret manager without any `.env` file.
+The adapter supports a timeout of 100–30000 ms and fixed HTTPS Cloudinary endpoints;
+it does not follow provider redirects or accept browser-supplied storage URLs.
+
+Disabled is the default: new file content stays encrypted inline in the database. Existing
+onboarding documents remain readable without migration. Enabling changes only where **new** files
+are stored; it does not move old content. Disabling later does not erase Cloudinary files, but
+downloading those files requires re-enabling the same Cloudinary environment and keeping the data
+encryption key. Switching cloud names does not migrate assets. Missing credentials with the switch
+enabled fail startup; provider failure returns a sanitized 503, without silently storing a second
+copy in the database or reporting upload success.
+
+**Onboarding:** existing upload/list/download routes and `DocumentResponse` stay unchanged.
+`POST /api/v1/workspaces/{workspaceId}/documents` continues to take multipart part `file` and return
+201. Existing onboarding roles and Staff assignment checks remain in force; Operator/Investigator
+do not gain onboarding access.
+
+**Investigation reports:** existing JSON submission remains supported. An assigned investigating
+Operator/Investigator can alternatively submit **one file with each new report version**:
+
+| Method | Route | Contract |
+| --- | --- | --- |
+| POST | `/api/v1/cases/{id}/reports` | `multipart/form-data`: part `report` has content type `application/json` with `{version, findings, proposedConclusion}`; part `file` is the attachment. Same status/version/current-assignment checks as JSON submission. Returns 200 with the saved report and `attachment: {fileName, byteSize}`. |
+| GET | `/api/v1/cases/{id}/reports/{reportId}/attachment/content` | Current authorized case readers (own Operator/SME Admin or assigned Investigator) download that report version's file. Cross-enterprise, unassigned Investigator, foreign report or missing attachment returns 404; platform roles receive 403. |
+
+`GET /api/v1/cases/{id}/reports` now includes nullable `attachment` metadata for each version;
+historical/text-only reports return `attachment: null`. No storage reference is exposed. The file
+is part of the immutable report snapshot: there is no append, replace or delete endpoint for a
+submitted version. After additional work is requested, submit a new report version with its own
+optional file. Downloaded bytes use a safe generated filename; FE can save them using the metadata
+`fileName`. New metadata fits the existing encrypted report/document columns; no migration or
+dependency change is required.
+
+Example browser multipart construction (send through the authenticated application client):
+
+```javascript
+const body = new FormData();
+body.append("report", new Blob([JSON.stringify({
+  version: currentCase.version,
+  findings,
+  proposedConclusion: "FALSE_ALERT"
+})], { type: "application/json" }));
+body.append("file", selectedFile);
+// POST /api/v1/cases/{caseId}/reports with body; let the browser set the multipart boundary.
+```
+
+Both file flows accept nonempty PDF, DOCX, TXT, PNG and JPEG filenames up to 200 characters and
+content up to 2 MiB. Invalid names/extensions return 400; oversized requests/files return 413.
+Validation checks the name, extension and size; this demo does not inspect document semantics or
+scan for malware. Plan expiry still allows work on an existing authorized case.
+
+Demo limit: the external upload and database commit are separate operations. A database/audit
+failure or lost provider response can leave an unreferenced encrypted Cloudinary asset; no success
+is returned for a failed database operation. There is no automatic provider retry, deletion,
+migration, reconciliation or production retention/backup system in this slice. Reconciliation is
+required before production use. Automated adapter tests use synthetic credentials and a mocked
+HTTP transport; they never contact Cloudinary. After filling local keys, smoke-test one onboarding
+upload/download and one multipart report submission/download against your local running backend.
 
 ### Storage configuration and validation limits
 

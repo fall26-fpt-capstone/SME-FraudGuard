@@ -30,6 +30,8 @@ const UPSTREAM_PATHS = {
   "initial-password": "/api/v1/auth/initial-password",
   password: "/api/v1/auth/password",
   setup: "/api/v1/auth/setup",
+  "forgot-password": "/api/v1/auth/forgot-password",
+  "reset-password": "/api/v1/auth/reset-password",
   logout: "/api/v1/auth/logout",
 } as const;
 
@@ -467,7 +469,7 @@ export async function handleAuthBridgeRequest(
     return errorResult(403, "CSRF_REJECTED", csrfCheck.detail);
   }
 
-    if (action === "setup") {
+  if (action === "setup" || action === "reset-password") {
     const contentType = headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().includes("application/json")) {
       return errorResult(400, "VALIDATION_ERROR", "JSON request body is required.");
@@ -485,10 +487,10 @@ export async function handleAuthBridgeRequest(
       return errorResult(400, "VALIDATION_ERROR", "Malformed JSON payload.");
     }
 
-    const allowedSetupKeys = new Set(["token", "password", "confirmation"]);
+    const allowedKeys = new Set(["token", "password", "confirmation"]);
     for (const key of Object.keys(parsedBody)) {
-      if (!allowedSetupKeys.has(key)) {
-        return errorResult(400, "VALIDATION_ERROR", "UNKNOWN_SETUP_PROPERTY");
+      if (!allowedKeys.has(key)) {
+        return errorResult(400, "VALIDATION_ERROR", "UNKNOWN_RECOVERY_PROPERTY");
       }
     }
 
@@ -524,7 +526,7 @@ export async function handleAuthBridgeRequest(
     try {
       upstreamRes = await callUpstream(
         baseUrl,
-        UPSTREAM_PATHS.setup,
+        UPSTREAM_PATHS[action],
         {
           method: "POST",
           headers: {
@@ -557,6 +559,94 @@ export async function handleAuthBridgeRequest(
       "VALIDATION_ERROR",
       parsedUpstream.detail,
     );
+  }
+
+  if (action === "forgot-password") {
+    const contentType = headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return errorResult(400, "VALIDATION_ERROR", "JSON request body is required.");
+    }
+
+    let parsedBody: Record<string, unknown>;
+    try {
+      const rawText = await readBodyText();
+      const candidate: unknown = rawText ? JSON.parse(rawText) : null;
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+        return errorResult(400, "VALIDATION_ERROR", "Invalid JSON payload.");
+      }
+      parsedBody = candidate as Record<string, unknown>;
+    } catch {
+      return errorResult(400, "VALIDATION_ERROR", "Malformed JSON payload.");
+    }
+
+    if ("workspaceId" in parsedBody || "workspaceKey" in parsedBody) {
+      return errorResult(400, "VALIDATION_ERROR", "Workspace is determined by the enterprise address.");
+    }
+
+    const allowedForgotKeys = new Set(["loginName", "portal"]);
+    for (const key of Object.keys(parsedBody)) {
+      if (!allowedForgotKeys.has(key)) {
+        return errorResult(400, "VALIDATION_ERROR", "UNKNOWN_RECOVERY_PROPERTY");
+      }
+    }
+
+    const loginName =
+      typeof parsedBody.loginName === "string" ? parsedBody.loginName.trim() : "";
+    const portal = parsedBody.portal;
+    if (!loginName || loginName.length > 128 || (portal !== "ENTERPRISE" && portal !== "PLATFORM")) {
+      return errorResult(400, "VALIDATION_ERROR", "INVALID_RECOVERY_REQUEST");
+    }
+
+    let workspaceKey: string | null = null;
+    if (portal === "ENTERPRISE") {
+      const base = env.FRAUDGUARD_ENTERPRISE_DOMAIN ?? (env.NODE_ENV === "production" ? "" : "localhost");
+      const host = headers.get("host") ?? new URL(requestUrl).host;
+      workspaceKey = enterpriseKeyFromHost(host, base);
+      if (!workspaceKey) return errorResult(400, "VALIDATION_ERROR", "ENTERPRISE_ADDRESS_REQUIRED");
+    }
+
+    let baseUrl: string;
+    try {
+      baseUrl = resolveBackendBaseUrl(env);
+    } catch (err) {
+      if (err instanceof AuthServiceError) {
+        return errorResult(err.status, err.code, err.detail);
+      }
+      return errorResult(503, "BACKEND_UNAVAILABLE");
+    }
+
+    let upstreamRes: Response;
+    try {
+      upstreamRes = await callUpstream(
+        baseUrl,
+        UPSTREAM_PATHS["forgot-password"],
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ loginName, portal, workspaceKey }),
+        },
+        fetchImpl,
+      );
+    } catch (err) {
+      const code = err instanceof AuthServiceError ? err.code : "BACKEND_UNAVAILABLE";
+      return errorResult(503, code);
+    }
+
+    const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
+    if (upstreamRes.status === 202 || upstreamRes.ok) {
+      const message =
+        typeof parsedUpstream.json?.message === "string" && parsedUpstream.json.message.trim()
+          ? parsedUpstream.json.message.trim()
+          : "If the account is eligible, a password-reset link will be sent to its registered contact email.";
+      return { status: 202, body: { message } };
+    }
+    if (upstreamRes.status >= 500) {
+      return errorResult(502, "BACKEND_UNAVAILABLE", parsedUpstream.detail);
+    }
+    return errorResult(upstreamRes.status, "VALIDATION_ERROR", parsedUpstream.detail);
   }
 
   if (action === "logout") {
@@ -1358,7 +1448,8 @@ export function validateAccountSetupInput(input: {
   };
 }
 
-export async function completeAccountSetup(
+async function submitTokenPasswordEndpoint(
+  endpoint: "/api/auth/setup" | "/api/auth/reset-password",
   payload: {
     readonly token: string;
     readonly password: string;
@@ -1377,7 +1468,7 @@ export async function completeAccountSetup(
   const fetchImpl = options?.fetchImpl ?? fetch;
   let response: Response;
   try {
-    response = await fetchImpl("/api/auth/setup", {
+    response = await fetchImpl(endpoint, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -1394,7 +1485,7 @@ export async function completeAccountSetup(
     throw new AuthServiceError(
       "BACKEND_UNAVAILABLE",
       503,
-      "Unable to reach setup service.",
+      "Unable to reach authentication service.",
     );
   }
 
@@ -1421,5 +1512,100 @@ export async function completeAccountSetup(
   const detail =
     data && typeof data.detail === "string" ? data.detail : undefined;
 
+  throw new AuthServiceError(errorCode, response.status, detail);
+}
+
+export async function completeAccountSetup(
+  payload: {
+    readonly token: string;
+    readonly password: string;
+    readonly confirmation: string;
+  },
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<void> {
+  return submitTokenPasswordEndpoint("/api/auth/setup", payload, options);
+}
+
+export async function completePasswordReset(
+  payload: {
+    readonly token: string;
+    readonly password: string;
+    readonly confirmation: string;
+  },
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<void> {
+  return submitTokenPasswordEndpoint("/api/auth/reset-password", payload, options);
+}
+
+export async function requestPasswordReset(
+  payload: {
+    readonly loginName: string;
+    readonly portal: "ENTERPRISE" | "PLATFORM";
+  },
+  options?: {
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<{ readonly message: string }> {
+  const loginName = payload.loginName.trim();
+  if (!loginName || loginName.length > 128) {
+    throw new AuthServiceError("VALIDATION_ERROR", 400, "LOGIN_REQUIRED");
+  }
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl("/api/auth/forgot-password", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ loginName, portal: payload.portal }),
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new AuthServiceError(
+      "BACKEND_UNAVAILABLE",
+      503,
+      "Unable to reach password recovery service.",
+    );
+  }
+
+  let data: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = await response.json();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      data = parsed as Record<string, unknown>;
+    }
+  } catch {
+    data = null;
+  }
+
+  if (response.status === 202 || response.ok) {
+    const message =
+      data && typeof data.message === "string" && data.message.trim()
+        ? data.message.trim()
+        : "If the account is eligible, a password-reset link will be sent to its registered contact email.";
+    return { message };
+  }
+
+  const errorCode =
+    data && typeof data.errorCode === "string"
+      ? (data.errorCode as AuthErrorCode)
+      : response.status >= 500
+        ? "BACKEND_UNAVAILABLE"
+        : "VALIDATION_ERROR";
+  const detail =
+    data && typeof data.detail === "string" ? data.detail : undefined;
   throw new AuthServiceError(errorCode, response.status, detail);
 }

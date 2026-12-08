@@ -1,13 +1,18 @@
 "use client";
 
-import { PlatformHealthOverview } from "../fraudguard-dashboard/PlatformHealthOverview";
+import { PlatformOperationsView } from "../fraudguard-dashboard/PlatformOperationsView";
+import { EnterpriseAuditEventsView } from "../fraudguard-dashboard/EnterpriseAuditEventsView";
 import { PlatformWorkspaceListView } from "../fraudguard-dashboard/PlatformWorkspaceListView";
 import { PlatformConsultationRequestsView } from "../fraudguard-dashboard/PlatformConsultationRequestsView";
 import { PlatformPlanOfferListView } from "../fraudguard-dashboard/PlatformPlanOfferListView";
 import { SmeSubscriptionView } from "../fraudguard-dashboard/SmeSubscriptionView";
 import { OperatorDataImportView } from "../fraudguard-dashboard/OperatorDataImportView";
+import { OperatorTransactionsView } from "../fraudguard-dashboard/OperatorTransactionsView";
 import { WorkspaceAlertsView } from "../fraudguard-dashboard/WorkspaceAlertsView";
 import { WorkspaceCasesView } from "../fraudguard-dashboard/WorkspaceCasesView";
+import { WorkspaceNotificationCenter } from "../fraudguard-dashboard/WorkspaceNotificationCenter";
+import { WorkspaceReportingOverviewView } from "../fraudguard-dashboard/WorkspaceReportingOverviewView";
+import { WorkspaceReportsView } from "../fraudguard-dashboard/WorkspaceReportsView";
 import { EnterpriseMembersView } from "../fraudguard-dashboard/EnterpriseMembersView";
 import { WorkspaceConfigurationDraftPanel } from "../fraudguard-dashboard/WorkspaceConfigurationDraftPanel";
 import { WorkspaceDocumentsPanel } from "../fraudguard-dashboard/WorkspaceDocumentsPanel";
@@ -817,6 +822,7 @@ export function AuthenticatedWorkspaceContent({
   );
 
   const [createdCaseIdToOpen, setCreatedCaseIdToOpen] = useState<string | null>(null);
+  const [createdAlertIdToOpen, setCreatedAlertIdToOpen] = useState<string | null>(null);
   const role = session?.displayRole;
   const requestedItem = role && navSections.flatMap(section => section.items)
     .find(item => getDashboardPath(role, item.id) === pathname);
@@ -1075,12 +1081,39 @@ export function AuthenticatedWorkspaceContent({
           isRefreshingSession={isRefreshingSession}
           onLogout={handleLogout}
           isLoggingOut={isLoggingOut}
+          notificationTrigger={
+            !session.account.mustChangePassword ? (
+              <WorkspaceNotificationCenter
+                accountId={session.account.accountId}
+                viewerRole={session.account.role}
+                theme={theme}
+                onNavigateToAlert={(alertId) => {
+                  setCreatedAlertIdToOpen(alertId);
+                  if (role) {
+                    router.push(getDashboardPath(role, "recent-alerts"));
+                  }
+                }}
+                onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+                onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+              />
+            ) : undefined
+          }
         />
 
         <main className={styles.main}>
           {showDemoLink && <a className={styles.button} href="/demo">{language === "vi" ? "Thử dashboard theo vai trò" : "Preview role dashboards"}</a>}
           {session.account.role === "PLATFORM_ADMIN" && activeNavItem === "platform-health" ? (
-            <PlatformHealthOverview />
+            <PlatformOperationsView
+              accountId={session.account.accountId}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : session.account.role === "SME_ADMIN" && activeNavItem === "audit-trail" ? (
+            <EnterpriseAuditEventsView
+              accountId={session.account.accountId}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
           ) : session.account.role === "PLATFORM_ADMIN" && activeNavItem === "onboarding" ? (
             <PlatformWorkspaceListView
               enterpriseDomain={enterpriseDomain}
@@ -1125,9 +1158,48 @@ export function AuthenticatedWorkspaceContent({
               />
             </div>
           ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
+            activeNavItem === "risk-overview" ? (
+            <WorkspaceReportingOverviewView
+              accountId={session.account.accountId}
+              onNavigateToReports={() => {
+                if (role) {
+                  router.push(getDashboardPath(role, "reports"));
+                }
+              }}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
+            activeNavItem === "reports" ? (
+            <WorkspaceReportsView
+              accountId={session.account.accountId}
+              initialReportId={
+                typeof window !== "undefined"
+                  ? new URLSearchParams(window.location.search).get("reportId")
+                  : null
+              }
+              onSyncReportIdUrl={(reportId) => {
+                if (typeof window === "undefined") return;
+                const url = new URL(window.location.href);
+                if (reportId) {
+                  url.searchParams.set("reportId", reportId);
+                } else {
+                  url.searchParams.delete("reportId");
+                }
+                window.history.replaceState(
+                  window.history.state,
+                  "",
+                  `${url.pathname}${url.search}${url.hash}`,
+                );
+              }}
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : (session.account.role === "OPERATOR" || session.account.role === "SME_ADMIN") &&
             activeNavItem === "recent-alerts" ? (
             <WorkspaceAlertsView
               viewerRole={session.account.role}
+              initialSelectedAlertId={createdAlertIdToOpen}
               onCaseCreated={(created) => {
                 setCreatedCaseIdToOpen(created.id);
                 if (role) {
@@ -1151,6 +1223,12 @@ export function AuthenticatedWorkspaceContent({
             />
           ) : session.account.role === "OPERATOR" && activeNavItem === "data-import" ? (
             <OperatorDataImportView
+              onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
+              onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
+            />
+          ) : session.account.role === "OPERATOR" && activeNavItem === "transactions" ? (
+            <OperatorTransactionsView
+              accountId={session.account.accountId}
               onSessionExpired={() => invalidateSessionAndRedirect("session_expired")}
               onUnauthenticated={() => invalidateSessionAndRedirect("auth_required")}
             />
