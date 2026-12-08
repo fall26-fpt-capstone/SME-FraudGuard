@@ -539,49 +539,121 @@ class OperationalWorkflowIT {
                 .doesNotContain("SECRET", "protectedValues", "contactEmail", "findings");
     }
 
+    private JsonNode merchantConnection(String source) throws Exception {
+        return body(call(post(wpath("/woocommerce-connections")),staff,
+                Map.of("label","Synthetic shop","sourceUrl",source)).andExpect(status().isCreated()).andReturn());
+    }
+
+    private String merchantSignature(String secret, byte[] bytes) throws Exception {
+        var mac=javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),"HmacSHA256"));
+        return Base64.getEncoder().encodeToString(mac.doFinal(bytes));
+    }
+
+    private ResultActions merchantDelivery(String id,String secret,String source,String raw) throws Exception {
+        byte[] bytes=raw.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return mvc.perform(post("/api/v1/ingestion/woocommerce/"+id).contentType("application/json")
+                .content(bytes).header("X-WC-Webhook-Signature",merchantSignature(secret,bytes))
+                .header("X-WC-Webhook-Source",source).header("X-WC-Webhook-Topic","order.updated"));
+    }
+
     @Test
-    void signedPaidWooCommerceOrderUsesRealIngestionAndDeduplicates() throws Exception {
+    void merchantConnectionLifecycleUsesRealHttpDatabaseRulesAndRotation() throws Exception {
         active(false);
-        String key = issue();
-        UUID connection = UUID.randomUUID();
-        String secret = "synthetic-webhook-signing-secret-12345";
-        var service =
-                new com.fraudguard.ingestion.service.impl.WooCommerceIngestionServiceImpl(
-                        ingestion, connection, secret, "https://merchant.example/", key);
-        String raw =
-                "{\"id\":81,\"status\":\"processing\",\"date_paid_gmt\":\"2026-12-01T00:00:00\",\"total\":\"900000.00\",\"currency\":\"VND\",\"payment_method\":\"cod\"}";
-        byte[] bytes = raw.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        var mac = javax.crypto.Mac.getInstance("HmacSHA256");
-        mac.init(
-                new javax.crypto.spec.SecretKeySpec(
-                        secret.getBytes(java.nio.charset.StandardCharsets.UTF_8), "HmacSHA256"));
-        String signature = Base64.getEncoder().encodeToString(mac.doFinal(bytes));
-        var receipt =
-                service.receive(
-                        connection, bytes, signature, "https://merchant.example/", "order.updated");
-        assertThat(receipt.transaction().detection().outcome()).isEqualTo("ABNORMAL");
-        assertThat(
-                        service.receive(
-                                        connection,
-                                        bytes,
-                                        signature,
-                                        "https://merchant.example/",
-                                        "order.updated")
-                                .transaction()
-                                .duplicate())
-                .isTrue();
-        assertThatThrownBy(
-                        () ->
-                                service.receive(
-                                        connection,
-                                        bytes,
-                                        "invalid",
-                                        "https://merchant.example/",
-                                        "order.updated"))
-                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
-        mvc.perform(get("/api/v1/transactions").header("Authorization", "Bearer " + operator))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1));
+        var issued=merchantConnection("https://merchant.example/");
+        String id=issued.path("connection").path("id").asText(), secret=issued.path("secret").asText();
+        String manage=wpath("/woocommerce-connections/"+id), receive="/api/v1/ingestion/woocommerce/"+id;
+        assertThat(issued.path("connection").path("state").asText()).isEqualTo("AWAITING_SETUP");
+        assertThat(jdbc.queryForObject("select protected_secret from merchant_connections where id=?",String.class,UUID.fromString(id)))
+                .doesNotContain(secret);
+        mvc.perform(post(receive).contentType("application/x-www-form-urlencoded").param("webhook_id","5"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PING_ONLY"));
+        mvc.perform(get(manage).header("Authorization","Bearer "+sme)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.state").value("REACHABLE_UNVERIFIED")).andExpect(jsonPath("$.secret").doesNotExist());
+        String raw="{\"id\":81,\"status\":\"processing\",\"date_paid_gmt\":\"2026-12-01T00:00:00\",\"total\":\"900000.00\",\"currency\":\"VND\",\"payment_method\":\"cod\"}";
+        merchantDelivery(id,secret,"https://merchant.example/",raw).andExpect(status().isOk())
+                .andExpect(jsonPath("$.transaction.detection.outcome").value("ABNORMAL"));
+        merchantDelivery(id,secret,"https://merchant.example/",raw).andExpect(status().isOk())
+                .andExpect(jsonPath("$.transaction.duplicate").value(true));
+        merchantDelivery(id,secret,"https://other.example/",raw).andExpect(status().isBadRequest());
+        var rotated=body(call(post(manage+"/rotate-secret"),staff,Map.of("version",0)).andExpect(status().isOk()).andReturn());
+        String newSecret=rotated.path("secret").asText();
+        assertThat(newSecret).isNotEqualTo(secret);
+        merchantDelivery(id,secret,"https://merchant.example/",raw).andExpect(status().isUnauthorized());
+        merchantDelivery(id,newSecret,"https://merchant.example/",raw).andExpect(status().isOk());
+        call(post(manage+"/status"),staff,Map.of("version",0,"enabled",false)).andExpect(status().isConflict());
+        call(post(manage+"/status"),staff,Map.of("version",1,"enabled",false)).andExpect(status().isOk());
+        merchantDelivery(id,newSecret,"https://merchant.example/",raw).andExpect(status().isNotFound());
+        call(post(manage+"/status"),staff,Map.of("version",2,"enabled",true)).andExpect(status().isOk());
+        merchantDelivery(id,newSecret,"https://merchant.example/",raw).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/transactions").header("Authorization","Bearer "+operator))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void merchantManagementEnforcesRolesAndAssignmentAndDoesNotLeakSecrets() throws Exception {
+        var issued=merchantConnection("https://merchant.example/");
+        String id=issued.path("connection").path("id").asText(), secret=issued.path("secret").asText();
+        String manage=wpath("/woocommerce-connections");
+        for(String token:List.of(admin,sme,operator,investigator))
+            call(post(manage),token,Map.of("label","Other","sourceUrl","https://other.example/"))
+                    .andExpect(status().isForbidden());
+        call(post(manage),token(Role.IMPLEMENTATION_STAFF,null),Map.of("label","Other","sourceUrl","https://other.example/"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(manage).header("Authorization","Bearer "+sme)).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control","no-store"))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(secret))));
+        mvc.perform(get(manage+"/"+id).header("Authorization","Bearer "+other)).andExpect(status().isForbidden());
+        call(post(manage),staff,Map.of("label","Duplicate","sourceUrl","https://merchant.example"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/ingestion/woocommerce/"+id).contentType("application/x-www-form-urlencoded")
+                .param("webhook_id","5","6")).andExpect(status().isBadRequest());
+        var assigned=assignments.findByWorkspaceIdAndStaffId(workspace.getId(),staffId).orElseThrow();
+        assigned.remove(); assignments.saveAndFlush(assigned);
+        call(post(manage+"/"+id+"/rotate-secret"),staff,Map.of("version",0)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void signedUnpaidEventsVerifyTransportWithoutInventingPaymentsOrBypassingActivation() throws Exception {
+        var issued=merchantConnection("https://merchant.example/");
+        String id=issued.path("connection").path("id").asText(),secret=issued.path("secret").asText();
+        String unpaid="{\"id\":81,\"status\":\"processing\",\"date_paid_gmt\":null}";
+        merchantDelivery(id,secret,"https://merchant.example/",unpaid).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IGNORED_NOT_PAID"));
+        mvc.perform(get(wpath("/woocommerce-connections/"+id)).header("Authorization","Bearer "+staff))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("VERIFIED"));
+        String paid="{\"id\":81,\"status\":\"completed\",\"date_paid_gmt\":\"2026-12-01T00:00:00\",\"total\":\"900000\",\"currency\":\"VND\",\"payment_method\":\"cod\"}";
+        merchantDelivery(id,secret,"https://merchant.example/",paid).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from ingested_transactions where workspace_id=?",Long.class,workspace.getId())).isZero();
+    }
+
+    @Test
+    void merchantSignaturesCannotCrossEnterprisesAndConcurrentRetriesRemainUnique() throws Exception {
+        active(false);
+        var first=merchantConnection("https://merchant.example/");
+        UUID secondWorkspace=accounts.findById(subject(other)).orElseThrow().getWorkspaceId();
+        assignments.saveAndFlush(new StaffAssignment(secondWorkspace,staffId));
+        var second=body(call(post("/api/v1/workspaces/"+secondWorkspace+"/woocommerce-connections"),staff,
+                Map.of("label","Second shop","sourceUrl","https://merchant.example/"))
+                .andExpect(status().isCreated()).andReturn());
+        String firstId=first.path("connection").path("id").asText(),secret=first.path("secret").asText();
+        String unpaid="{\"id\":81,\"status\":\"processing\",\"date_paid_gmt\":null}";
+        merchantDelivery(firstId,second.path("secret").asText(),"https://merchant.example/",unpaid)
+                .andExpect(status().isUnauthorized());
+        String secondAdmin=token(Role.SME_ADMIN,workspaces.findById(secondWorkspace).orElseThrow());
+        mvc.perform(get("/api/v1/workspaces/"+secondWorkspace+"/woocommerce-connections/"+firstId)
+                .header("Authorization","Bearer "+secondAdmin)).andExpect(status().isNotFound());
+        String paid="{\"id\":81,\"status\":\"completed\",\"date_paid_gmt\":\"2026-12-01T00:00:00\",\"total\":\"900000\",\"currency\":\"VND\",\"payment_method\":\"cod\"}";
+        try(var pool=Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(()->body(merchantDelivery(firstId,secret,"https://merchant.example/",paid)
+                    .andExpect(status().isOk()).andReturn()));
+            var two=pool.submit(()->body(merchantDelivery(firstId,secret,"https://merchant.example/",paid)
+                    .andExpect(status().isOk()).andReturn()));
+            assertThat(List.of(one.get(30,TimeUnit.SECONDS).path("status").asText(),two.get(30,TimeUnit.SECONDS).path("status").asText()))
+                    .containsExactlyInAnyOrder("PROCESSED","DUPLICATE");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from ingested_transactions where workspace_id=?",Long.class,workspace.getId())).isEqualTo(1L);
+        assertThat(jdbc.queryForObject("select count(*) from ingested_transactions where workspace_id=?",Long.class,secondWorkspace)).isZero();
     }
 
     @Test

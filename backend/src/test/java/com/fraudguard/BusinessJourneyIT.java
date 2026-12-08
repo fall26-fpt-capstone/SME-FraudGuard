@@ -546,6 +546,44 @@ class BusinessJourneyIT {
                 .asText();
     }
 
+    @Test
+    void merchantSetupAndDeliveryUseRealHttpWithoutServerSideShopCredentials() throws Exception {
+        onboard(false);
+        var issued=api("POST",workspace+"/woocommerce-connections",staff,
+                Map.of("label","Native HTTP sender","sourceUrl","https://merchant.example/"),201);
+        String id=issued.path("connection").path("id").asText(),secret=issued.path("secret").asText();
+        String route="/ingestion/woocommerce/"+id;
+        URI endpoint=URI.create("http://127.0.0.1:"+port+"/api/v1"+route);
+        var ping=HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(20))
+                .header("Content-Type","application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("webhook_id=123")).build();
+        var pingResponse=client.send(ping,HttpResponse.BodyHandlers.ofString());
+        assertThat(pingResponse.statusCode()).isEqualTo(200);
+        assertThat(parse(pingResponse).path("status").asText()).isEqualTo("PING_ONLY");
+        assertThat(api("GET",workspace+"/woocommerce-connections/"+id,sme,null,200).path("state").asText())
+                .isEqualTo("REACHABLE_UNVERIFIED");
+        byte[] body=json.writeValueAsBytes(Map.of("id",42,"status","completed",
+                "date_paid_gmt",LocalDateTime.now(ZoneOffset.UTC).toString(),"total","900000",
+                "currency","VND","payment_method","cod"));
+        var mac=javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8),"HmacSHA256"));
+        var delivery=HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(20))
+                .header("Content-Type","application/json").header("X-WC-Webhook-Source","https://merchant.example/")
+                .header("X-WC-Webhook-Topic","order.updated")
+                .header("X-WC-Webhook-Signature",Base64.getEncoder().encodeToString(mac.doFinal(body)))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build();
+        assertThat(parse(client.send(delivery,HttpResponse.BodyHandlers.ofString())).path("status").asText())
+                .isEqualTo("PROCESSED");
+        assertThat(parse(client.send(delivery,HttpResponse.BodyHandlers.ofString())).path("status").asText())
+                .isEqualTo("DUPLICATE");
+        assertThat(api("GET",workspace+"/woocommerce-connections/"+id,sme,null,200).path("state").asText())
+                .isEqualTo("VERIFIED");
+        var disabled=api("POST",workspace+"/woocommerce-connections/"+id+"/status",staff,Map.of("version",0,"enabled",false),200);
+        assertThat(disabled.path("state").asText()).isEqualTo("DISABLED");
+        assertThat(client.send(delivery,HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);
+        api("GET",workspace+"/woocommerce-connections/"+id,operator,null,403);
+    }
+
     private JsonNode submit(String id, String time, String amount, int status) throws Exception {
         return parse(
                 http(
