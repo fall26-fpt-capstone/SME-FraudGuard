@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Activity, AlertTriangle, Briefcase, Clock, CreditCard, RefreshCw } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   fetchWorkspaceReportingOverview,
@@ -247,42 +247,56 @@ export function WorkspaceReportingOverviewView({
           ) : null}
 
           <div className={subStyles.grid}>
-            <div className={subStyles.statCard}>
-              <span className={subStyles.statLabel}>
-                {vi ? "Tổng giao dịch đã tiếp nhận" : "Total accepted transactions"}
-              </span>
+            <div className={`${subStyles.statCard} ${subStyles.statCardBlue}`}>
+              <div className={subStyles.statCardHeader}>
+                <span className={subStyles.statLabel}>
+                  {vi ? "Tổng giao dịch đã tiếp nhận" : "Total accepted transactions"}
+                </span>
+                <Activity size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+              </div>
               <span className={subStyles.statValue}>
                 {overview.transactions.toLocaleString(vi ? "vi-VN" : "en-US")}
               </span>
             </div>
 
-            <div className={subStyles.statCard}>
-              <span className={subStyles.statLabel}>
-                {vi ? "Loại gói hiện tại" : "Current plan type"}
-              </span>
+            <div className={`${subStyles.statCard} ${subStyles.statCardIndigo}`}>
+              <div className={subStyles.statCardHeader}>
+                <span className={subStyles.statLabel}>
+                  {vi ? "Loại gói hiện tại" : "Current plan type"}
+                </span>
+                <CreditCard size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+              </div>
               <span className={subStyles.statValue}>
                 {getPlanLabel(overview.planType, vi)}
               </span>
             </div>
 
-            <div className={subStyles.statCard}>
-              <span className={subStyles.statLabel}>
-                {vi ? "Cập nhật tính đến" : "Snapshot as of"}
-              </span>
+            <div className={`${subStyles.statCard} ${subStyles.statCardTeal}`}>
+              <div className={subStyles.statCardHeader}>
+                <span className={subStyles.statLabel}>
+                  {vi ? "Cập nhật tính đến" : "Snapshot as of"}
+                </span>
+                <Clock size={16} className={subStyles.statCardIcon} aria-hidden="true" />
+              </div>
               <span className={subStyles.statValue}>
                 {formatDateTime(overview.asOf, vi)}
               </span>
-              <span className={draftStyles.fieldHint}>
+              <span className={subStyles.statMeta}>
                 {vi ? "Phạm vi: Lũy kế toàn thời gian" : "Scope: All-time cumulative"}
               </span>
             </div>
           </div>
 
           <div className={subStyles.grid}>
-            <section className={draftStyles.sectionCard}>
-              <div className={draftStyles.sectionHeader}>
-                <h2 className={draftStyles.sectionTitle}>
-                  {vi ? "Số liệu phát hiện & cảnh báo" : "Detection & alerts"}
+            <section className={`${draftStyles.sectionCard} ${subStyles.sectionCardAmber}`}>
+              <div className={`${draftStyles.sectionHeader} ${subStyles.sectionHeaderAmber}`}>
+                <h2 className={`${draftStyles.sectionTitle} ${subStyles.sectionTitleRow}`}>
+                  <AlertTriangle
+                    size={16}
+                    className={subStyles.sectionTitleIcon}
+                    aria-hidden="true"
+                  />
+                  <span>{vi ? "Số liệu phát hiện & cảnh báo" : "Detection & alerts"}</span>
                 </h2>
               </div>
               <div className={draftStyles.tableWrap}>
@@ -307,10 +321,15 @@ export function WorkspaceReportingOverviewView({
               </div>
             </section>
 
-            <section className={draftStyles.sectionCard}>
-              <div className={draftStyles.sectionHeader}>
-                <h2 className={draftStyles.sectionTitle}>
-                  {vi ? "Số liệu hồ sơ điều tra" : "Investigation cases"}
+            <section className={`${draftStyles.sectionCard} ${subStyles.sectionCardIndigo}`}>
+              <div className={`${draftStyles.sectionHeader} ${subStyles.sectionHeaderIndigo}`}>
+                <h2 className={`${draftStyles.sectionTitle} ${subStyles.sectionTitleRow}`}>
+                  <Briefcase
+                    size={16}
+                    className={subStyles.sectionTitleIcon}
+                    aria-hidden="true"
+                  />
+                  <span>{vi ? "Số liệu hồ sơ điều tra" : "Investigation cases"}</span>
                 </h2>
               </div>
               <div className={draftStyles.tableWrap}>

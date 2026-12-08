@@ -462,7 +462,32 @@ test('SmeSubscriptionView reuses same requestId on retry, generates new requestI
   tree = await harness.settle(props);
   const txt = collectText(tree);
   assert.match(txt, /Thanh toán đã được xác nhận thành công/);
-  assert.match(txt, /AI: Bật \| Case: Bật/);
+  assert.match(txt, /AI: Bật/);
+  assert.match(txt, /Case: Bật/);
+
+  // Regression: when initialAllocation is Free but current.planType is SUBSCRIPTION,
+  // Free offer card must NOT be labeled "Gói đang sử dụng" (keep only form-selected "Đang chọn").
+  const upgradedProps = {
+    ...props,
+    loadCurrent: async () =>
+      makeCurrent({
+        planType: 'SUBSCRIPTION',
+        canUseAi: true,
+        canCreateCases: true,
+        initialAllocation: {
+          offerId: OFFER_FREE_ID,
+          offerName: 'Starter Free',
+          planType: 'FREE',
+          assignedAt: '2026-12-01T00:00:00Z',
+        },
+      }),
+  };
+  harness.render(upgradedProps);
+  tree = await harness.settle(upgradedProps);
+  const upgradedTxt = collectText(tree);
+  assert.equal(upgradedTxt.includes('Gói đang sử dụng'), false);
+  assert.equal(upgradedTxt.includes('Current plan'), false);
+  assert.match(upgradedTxt, /Đang chọn/);
 
   // Gateway unavailable state disables checkout button
   const noGwProps = {
