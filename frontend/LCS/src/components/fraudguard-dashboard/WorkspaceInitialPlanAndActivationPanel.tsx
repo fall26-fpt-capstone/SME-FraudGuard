@@ -153,6 +153,8 @@ export function WorkspaceInitialPlanAndActivationPanel({
   activeWorkspaceRef.current = workspaceId;
 
   const isActivated = handoverStatus?.activatedAt != null;
+  const canViewInitialPlan =
+    viewerRole === "PLATFORM_ADMIN" || viewerRole === "SME_ADMIN";
 
   const handleAuth = useCallback(
     (cause: unknown): boolean => {
@@ -206,6 +208,9 @@ export function WorkspaceInitialPlanAndActivationPanel({
   }, []);
 
   useEffect(() => {
+    if (!canViewInitialPlan) {
+      return;
+    }
     loadAbortRef.current?.abort();
     const controller = new AbortController();
     loadAbortRef.current = controller;
@@ -340,6 +345,7 @@ export function WorkspaceInitialPlanAndActivationPanel({
   }, [
     workspaceId,
     viewerRole,
+    canViewInitialPlan,
     isActivated,
     reloadNonce,
     loadInitialPlan,
@@ -544,6 +550,10 @@ export function WorkspaceInitialPlanAndActivationPanel({
       }
     }
   };
+
+  if (!canViewInitialPlan) {
+    return null;
+  }
 
   return (
     <div

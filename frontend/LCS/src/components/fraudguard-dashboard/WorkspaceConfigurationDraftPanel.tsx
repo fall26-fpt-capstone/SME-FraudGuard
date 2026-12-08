@@ -2159,15 +2159,18 @@ export function WorkspaceConfigurationDraftPanel({
               onSessionExpired={onSessionExpired}
               onUnauthenticated={onUnauthenticated}
             />
-            <WorkspaceInitialPlanAndActivationPanel
-              workspaceId={workspaceId}
-              viewerRole={resolvedViewerRole}
-              handoverStatus={handoverStatus}
-              onReloadHandover={() => setHandoverNonce((prev) => prev + 1)}
-              onHandoverUpdated={(updated) => setHandoverStatus(updated)}
-              onSessionExpired={onSessionExpired}
-              onUnauthenticated={onUnauthenticated}
-            />
+            {(resolvedViewerRole === "PLATFORM_ADMIN" ||
+              resolvedViewerRole === "SME_ADMIN") && (
+              <WorkspaceInitialPlanAndActivationPanel
+                workspaceId={workspaceId}
+                viewerRole={resolvedViewerRole}
+                handoverStatus={handoverStatus}
+                onReloadHandover={() => setHandoverNonce((prev) => prev + 1)}
+                onHandoverUpdated={(updated) => setHandoverStatus(updated)}
+                onSessionExpired={onSessionExpired}
+                onUnauthenticated={onUnauthenticated}
+              />
+            )}
             <WorkspaceConfigurationSampleTestSection
               workspaceId={workspaceId}
               draftVersion={draft?.version ?? null}
