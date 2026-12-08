@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,7 +19,6 @@ import java.util.*;
         name = "WooCommerce ingestion",
         description = "Signed paid-order ingestion through the accepted enterprise mapping")
 @RestController
-@ConditionalOnProperty(name = "merchant.woocommerce.enabled", havingValue = "true")
 @RequestMapping("/api/v1/ingestion/woocommerce/{connectionId}")
 public class WooCommerceIngestionController {
     private final WooCommerceIngestionService service;
@@ -50,7 +48,14 @@ public class WooCommerceIngestionController {
                         + " sender")
     public ResponseEntity<Map<String, String>> ping(
             @PathVariable UUID connectionId, HttpServletRequest request) throws IOException {
-        service.ping(connectionId, body(request));
+        if(request.getContentLengthLong()>262144)
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Webhook exceeds 256 KiB");
+        var parameters=request.getParameterMap();
+        String[] values=parameters.get("webhook_id");
+        if(request.getQueryString()!=null || parameters.size()!=1 || values==null || values.length!=1
+                || !values[0].matches("[1-9][0-9]{0,18}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid setup ping");
+        service.ping(connectionId, ("webhook_id="+values[0]).getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(Map.of("status", "PING_ONLY"));

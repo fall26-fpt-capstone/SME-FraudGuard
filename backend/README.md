@@ -2,7 +2,7 @@
 
 This is one Spring Boot modular monolith. Auth implements credential login, JWT sessions, invitation-link password setup for new enterprise accounts, restricted initial password change for bootstrap/legacy accounts, current password change, asynchronous forgot/reset-password recovery and logout. Subscription implements plan-offer CRUD with versioned history, initial allocation, calendar validity, own-enterprise purchases and verified VNPay sandbox payments. Workspace implements scoped metadata reads/updates, concurrent Staff assignments, text-only onboarding specifications with history, and public consultation intake with Platform Admin follow-up. Member exposes scoped list/detail reads through auth's public directory queries. The operational APIs below add provisioning, personnel, protected ingestion/imports, rule/AI-fallback processing, alerts, investigation, overview/export, notifications and audit metadata. An opt-in Power Demand AI HTTP adapter supports the electricity CSV demo; optional SMTP setup-email delivery is implemented but disabled by default; API coverage does not establish production readiness or completion of all functional requirements. Legacy demo endpoints, fake authentication, numeric AI scores and case logic have been removed.
 
-Configuration implements staff-assisted preparation and reviewed post-activation updates: declared fields, JSON/CSV mappings, flat Rules, synchronous sample preview/testing, immutable releases and technical readiness evidence. Handover acceptance gates production ingestion. Rule processing, alerts and investigation are implemented below; the Power Demand AI adapter is opt-in and Subscription processing records rule fallback when disabled, unconfigured or unavailable. An opt-in local WooCommerce receiver supports transport testing; a separate signed paid-order adapter supports production ingestion, as documented below. See the API contract below before integrating frontend configuration screens.
+Configuration implements staff-assisted preparation and reviewed post-activation updates: declared fields, JSON/CSV mappings, flat Rules, synchronous sample preview/testing, immutable releases and technical readiness evidence. Handover acceptance gates production ingestion. Rule processing, alerts and investigation are implemented below; the Power Demand AI adapter is opt-in and Subscription processing records rule fallback when disabled, unconfigured or unavailable. Enterprise-scoped WooCommerce connections verify signed order events and feed the shared ingestion pipeline, as documented below. See the API contract below before integrating frontend configuration screens.
 
 Java 21, Spring Boot 3.3.5, Maven Wrapper, Spring Data JPA, PostgreSQL, Flyway, JUnit 5, ArchUnit and Testcontainers are retained. Spring Security's OAuth2 Resource Server starter supplies JWT verification and Nimbus signing support; it does not add an OAuth login flow. springdoc-openapi 2.6.0 provides Swagger UI and OpenAPI documentation.
 
@@ -104,7 +104,7 @@ Other modules cannot import controllers, entities, repositories, mappers or serv
 - Case lifecycle is Open, Investigating, Pending Review, Closed. Assignment and the four conclusions are separate. Existing authorized case work survives expiry; reopening is not implied.
 - Notification retries do not repeat business effects. Logs/audit/exports/notifications exclude secrets, unauthorized plaintext and temporary samples.
 
-These are constraints; implemented features are the auth, plan-offer catalogue, workspace administration, member reads, consultation intake, pre-handover configuration/testing and opt-in local webhook receiver documented below. Other HTTP routes, external wire formats and target schema migrations will be designed with each feature.
+These are constraints; implemented features are the auth, plan-offer catalogue, workspace administration, member reads, consultation intake, pre-handover configuration/testing and enterprise webhook connections documented below. Other HTTP routes, external wire formats and target schema migrations will be designed with each feature.
 
 ## Database history
 
@@ -505,39 +505,11 @@ Sample rows/results exist only during the synchronous request/response and are n
 
 Validation: run `./mvnw.cmd clean verify` on Windows (Docker required). `ConfigurationEvaluatorTest` covers JSON/CSV equivalence, exact decimal boundaries, optional-empty semantics, quoted CSV, redaction, row errors, schema/type rejection and offset-aware instants. `RuleConfigurationIT` exercises real JWT/HTTP security and PostgreSQL draft/test/release/readiness behavior, stale evidence, scoped receipts, revocation, malformed inputs and concurrent edits. These API tests do not prove frontend integration or WooCommerce webhook delivery.
 
-## Local WooCommerce webhook transport test
+## WooCommerce connection model
 
-This optional receiver is a transport milestone, not the production SRS 3.8.5 workflow. It does not bind a connection to an enterprise, normalize transactions, execute Rules, infer payment collection, create alerts or bypass activation. Its connection UUID identifies one local sender, not a workspace. Do not connect real merchant data.
-
-The receiver is disabled by default. Enable it with `--sandbox.woocommerce.enabled=true` under the `local` profile. It is excluded when `prod` or `production` is active, even alongside `local`. Configure private properties in ignored `backend/.env`, preserving existing auth/database values:
-
-```properties
-sandbox.woocommerce.connection-id=<new UUID>
-sandbox.woocommerce.secret=<32+ random characters; identical to WooCommerce secret>
-sandbox.woocommerce.source=http://localhost:8088/
-```
-
-Generate a UUID with `[guid]::NewGuid()` and a secret with `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. Save them privately. After `./mvnw.cmd clean verify`, start from `backend/`:
-
-```powershell
-java -jar target/fraudguard-service-0.1.0-SNAPSHOT.jar --spring.profiles.active=local --sandbox.woocommerce.enabled=true
-```
-
-`POST /api/v1/sandbox/webhooks/woocommerce/{connectionId}` accepts:
-
-| Content type | Contract |
-| --- | --- |
-| `application/json` | Exact-body Base64 HMAC-SHA256 in `X-WC-Webhook-Signature`, configured `X-WC-Webhook-Source`, `X-WC-Webhook-Topic: order.created`. JSON object with positive integer `id`. Returns HTTP 200 with `id`, `status: RECEIVED_FOR_TESTING`, `sourceOrderId`, UTC `receivedAt`, `duplicate`. |
-| `application/x-www-form-urlencoded` | Native unsigned setup ping containing only `webhook_id=<positive integer>`. Returns HTTP 200 `{"status":"PING_ONLY"}`, without storing a receipt. This proves reachability, not authentication. |
-
-WooCommerce signs only the body. Source/topic headers are consistency checks; delivery IDs are not trusted for deduplication. V9 stores only receipt/connection UUIDs, source order ID, SHA-256 body digest and receipt time. An atomic unique constraint on `(connection_id, payload_sha256)` returns the same receipt for exact-body replays, including concurrent submissions and changed delivery IDs. Modified bodies are separate transport tests, not business transaction decisions. No raw customer data, secret or normalized values are stored. Keep HTTP logging free of request bodies.
-
-Bodies are limited to 256 KiB and JSON depth to 20; duplicate keys and trailing JSON are rejected. Missing/invalid signatures return 401, unknown connections 404, invalid source/topic/order JSON 400, oversized bodies 413, unsupported content types 415. Database failure never returns a successful receipt. Existing Bearer-protected routes retain authentication. No public receipt listing exists.
-
-For Docker WordPress, use delivery URL `http://host.docker.internal:8080/api/v1/sandbox/webhooks/woocommerce/<connection UUID>`; `localhost` inside the container is not the Windows backend. The [MiuMart connection instructions](../infra/woocommerce/README.md#local-webhook-connection) cover native UI/CLI setup and signed replay verification. The local-only WordPress guard permits only this Docker-host endpoint pattern for setup pings. Production exposure requires separate design.
-
-`WooCommerceWebhookIT` covers HTTP security, signatures, persistence, duplicate/concurrent sends, malformed JSON, body size and ping isolation against PostgreSQL. `WooCommerceSandboxConfigTest` checks default/production exclusion. These tests prove transport reception, not checkout scheduling, production ingestion or detection accuracy.
-
+The singleton environment-configured merchant and transport-only sandbox receiver have been removed.
+Use the enterprise connection API below for local and production deployments. Previously applied
+migrations and historical sandbox receipt rows are retained; no customer records are deleted.
 
 ## Operational business APIs
 
@@ -704,7 +676,7 @@ The header is authenticated before reading/validating the body and rechecked und
 
 Successful acceptance/detection/history writes commit together before `PROCESSED` is acknowledged. This implementation runs detection synchronously; it does not return a fabricated asynchronous completion. `Receipt` contains transaction UUID, status/duplicate flag and safe detection metadata. File submissions also run synchronously with one transaction per row. Structural/header failures reject before processing; invalid/conflicting rows retain safe outcomes while valid rows commit. Batches persist `PROCESSING` progress during the request and `COMPLETED` totals afterward. Permission/system failures stop processing and mark the batch FAILED when database access remains available, rather than labeling infrastructure failure as invalid customer data; earlier row commits remain queryable and retry safely deduplicates them. A process/database outage can leave PROCESSING; re-uploading the original file is safe because transaction identity remains durable. No durable raw import-file store/background worker is added.
 
-The production `/ingestion/webhooks` route uses this same envelope/key contract. It is not the native WooCommerce HMAC protocol and does not infer payment collection from an order-created event. The local WooCommerce receiver remains a transport-only test. The separate opt-in paid-order adapter is documented below; it does not replace the existing sandbox connection.
+The production `/ingestion/webhooks` route uses this same envelope/key contract. It is not the native WooCommerce HMAC protocol and does not infer payment collection from an order-created event. Native WooCommerce uses the separate enterprise connection/signature contract documented below; the old transport-only sandbox receiver has been removed.
 
 ### Detection, cases, reports and events
 
@@ -819,25 +791,126 @@ MAIL_PORTAL_URL=https://your-dashboard.example/fraud
 | GET | `/api/v1/notifications/{id}/email` | Recipient only reads version, status, attempts, next attempt, submission time and safe failure code. Other recipients/enterprises receive 404. |
 | POST | `/api/v1/notifications/{id}/email/retry` | Recipient sends `{version}` for a `FAILED` delivery. Resets the bounded retry cycle; stale versions return 409. Cannot override contact address, message content or business outcome. |
 
-### Native WooCommerce paid-order ingestion
+### Enterprise WooCommerce connections: backend contract
 
-The existing local `/sandbox/webhooks/woocommerce/{connectionId}` remains unchanged. A **separate**, opt-in endpoint accepts native v3 `order.created` and `order.updated` webhooks:
+Connections are persisted per enterprise, with independent generated HMAC signing secrets encrypted
+under tenant/connection-bound AES-GCM context. A shop is configured through authenticated APIs, not
+server environment variables. The existing REST ingestion keys remain separate, verification-only
+credentials for generic REST clients; native WooCommerce uses its connection signature and does not
+require a recoverable plaintext ingestion key. Do not expose either credential in logs or URLs.
 
-```properties
-WOOCOMMERCE_ENABLED=true
-WOOCOMMERCE_CONNECTION_ID=<stable connection UUID>
-WOOCOMMERCE_WEBHOOK_SECRET=<independent random secret of at least 32 characters>
-WOOCOMMERCE_SOURCE=https://your-merchant.example/
-WOOCOMMERCE_INGESTION_KEY=<existing issued enterprise ingestion key>
+**Management permission:** assigned Implementation Staff can create connections, enable/disable them
+and rotate secrets. Platform Admin, assigned Staff and own-enterprise SME Admin may read safe metadata.
+Operator/Investigator cannot manage or inspect connection credentials. Every operation resolves the
+current session, enterprise and Staff assignment on the server. Management responses use
+`Cache-Control: no-store`; no browser-supplied role or workspace identity grants permission.
+
+All management routes below have prefix `/api/v1/workspaces/{workspaceId}/woocommerce-connections`:
+
+| Method | Suffix | Input and response |
+| --- | --- | --- |
+| POST | (collection) | `{label, sourceUrl}`; 201 `{connection, secret}`. Label is nonblank, at most 120 characters; source at most 500. The generated 32-byte random secret is returned only in this response. |
+| GET | (collection) | `?page=0&size=20`, maximum 100. Returns a JSON array of safe connection metadata for this enterprise. |
+| GET | `/{id}` | Returns safe connection metadata. No plaintext secret, ciphertext or ingestion key is returned. |
+| POST | `/{id}/status` | `{version, enabled}`; 200 saved metadata. Disabling immediately rejects new deliveries; re-enabling keeps the same connection identity. |
+| POST | `/{id}/rotate-secret` | `{version}`; 200 `{connection, secret}` with a new one-time secret. The old secret immediately stops working. Update both shop webhooks before sending again. |
+
+Connection metadata is `{id, workspaceId, label, sourceUrl, webhookUrl, version, enabled, state,
+createdBy, createdAt, updatedAt, lastPingAt, verifiedAt, lastReceivedAt, lastOutcome}`.
+Timestamps are nullable UTC instants where an event has not occurred. Configuration `version`
+increments on secret rotation or enabled-state changes; deliveries/pings do not invalidate it.
+Repeating the same enabled state at the current version is a no-op. Stale versions return 409.
+Missing/invalid authentication returns 401; forbidden roles return 403; inaccessible enterprises,
+unassigned Staff or foreign/missing connection IDs return 404. Concurrent duplicate shop creation
+returns 409. There is one stable connection per canonical shop URL per enterprise, without a delete
+or arbitrary source-edit operation: reuse, disable or rotate it so repeated orders keep their identity.
+
+Example creation:
+
+```json
+{"label":"MiuMart","sourceUrl":"https://shop.example/"}
 ```
 
-POST `/api/v1/ingestion/woocommerce/{connectionId}` with `application/json`, native `X-WC-Webhook-Signature`, `X-WC-Webhook-Source` and `X-WC-Webhook-Topic`. Use a separate native webhook for each required topic and an HTTPS production destination. The source must exactly match the configured value. Body size is at most 256 KiB; duplicate JSON properties and malformed payloads are rejected. HMAC-SHA256 authenticates the exact raw bytes before parsing. The server-held ingestion key binds the connection to one enterprise; revocation and activation/entitlement checks still apply. No browser-supplied enterprise ID is trusted.
+The response's `connection.webhookUrl` is the delivery URL to copy into WooCommerce; `secret` goes
+into its Secret field. It is not an API key or a login password. Do not persist the one-time secret in
+browser storage. Metadata reloads never recover it; rotate if the integration contact loses it.
 
-Only `processing`/`completed` orders with a valid `date_paid_gmt` qualify. A COD order merely entering `processing` without a paid timestamp returns `IGNORED_NOT_PAID` and creates no transaction. The paid time is interpreted as UTC. This trusts the signed merchant's payment assertion; it is not independent bank verification. Refunded/cancelled/unpaid events are ignored, with no automatic reversal of previously accepted transactions.
+**Receiver:** `POST /api/v1/ingestion/woocommerce/{connectionId}` is a public technical route.
+An enabled connection is resolved from the database. The body is limited to 256 KiB; duplicate JSON
+keys, trailing JSON and nesting over 20 levels are rejected. Native JSON delivery requires
+`X-WC-Webhook-Signature` (Base64 HMAC-SHA256 of exact body bytes), `X-WC-Webhook-Source` exactly matching
+the canonical `sourceUrl`, and topic `order.created` or `order.updated`. Invalid signatures return
+401, invalid source/topic/order data 400, unknown/disabled connection 404 and oversized body 413.
+Neither source URL nor a guessed connection ID substitutes for a valid signature. Shop URLs are
+never fetched by the backend.
 
-The adapter forwards only `{total, currency, paymentMethod}` through the accepted JSON mapping; declare/map needed fields before activation (for example, `amount` from `/total`). It discards billing/shipping/customer details. Identity is `woocommerce:<connection UUID>:<order ID>`; keep the connection UUID stable. Repeated or changed-status deliveries of the same paid transaction safely deduplicate, and conflicting mapped values or paid time return 409. Paid events use the shared ingestion transaction, encryption, rules/fallback, alerts and audit path. An unsigned form body `webhook_id=<positive ID>` returns `PING_ONLY` without producing any business records.
+| State | Meaning |
+| --- | --- |
+| `AWAITING_SETUP` | Enabled, no setup ping or successful signed delivery since creation/rotation. |
+| `REACHABLE_UNVERIFIED` | An unsigned native setup ping reached the endpoint; shop identity is not verified. |
+| `VERIFIED` | A signed, valid order event was successfully handled using the current secret. This records evidence of a past delivery, not continuous shop/provider health. |
+| `DISABLED` | Further setup pings and order deliveries are rejected. Historical timestamps remain available. |
 
-References: [WooCommerce order properties](https://woocommerce.github.io/woocommerce-rest-api-docs/#order-properties), [native webhook delivery and signature](https://woocommerce.github.io/woocommerce-rest-api-docs/#deliverypayload). Production provider/payment validation and a real shop's delivery queue still need deployment testing; synthetic adapter tests do not prove a real checkout.
+Native setup uses a form body containing exactly one positive `webhook_id`. Query parameters,
+duplicate IDs and extra fields are rejected. Response is `200 {"status":"PING_ONLY"}`. It updates
+`lastPingAt` only and never creates a transaction, runs detection or marks the shop verified.
+Once verified, a later unsigned ping cannot downgrade the connection. Rotation clears current
+verification and ping evidence; `lastReceivedAt`/`lastOutcome` retain the last successful historical
+handling. There is no API that fabricates a verified state by sending a backend-generated self-test.
+
+Only signed `processing`/`completed` orders with a real `date_paid_gmt` enter ingestion. Unpaid,
+cancelled and refunded events return `IGNORED_NOT_PAID` without creating transactions; this can verify
+transport before onboarding activation. Paid events still require activation and the accepted JSON
+mapping. This trusts the signed shop's payment timestamp; COD status alone is not payment proof and
+VNPay payments for FraudGuard subscriptions do not establish shop-order payment.
+
+The allowlisted payload is `{total, currency, paymentMethod}`. Declare/map the fields needed by
+the accepted configuration, e.g. `amount` from `/total`. Names, addresses, billing/contact details,
+unmapped order fields and raw order bodies are discarded. `date_paid_gmt` is interpreted as UTC;
+amount, currency, payment method and positive order ID are validated before ingestion. The response
+is `{status, transaction}` with `PROCESSED`/`DUPLICATE` and the existing safe receipt, or
+`IGNORED_NOT_PAID` with `transaction: null`.
+
+Transaction identity is `woocommerce:<stable connection UUID>:<order ID>`. Secret rotation and
+pause/resume keep this identity. Equivalent retries use the existing transaction; conflicting paid
+times or mapped values return 409 without replacement. Enterprise and connection locks use one
+consistent order for deliveries and management to serialize concurrent rotation, disable and
+retries. Connection evidence commits with successful handling; failures do not acknowledge business
+success. No automatic refunds, reversals, bank verification or arbitrary merchant integrations are
+introduced by this connection management slice.
+
+**Deployment setting, not a shop credential:** set `INGESTION_PUBLIC_BASE_URL` once to the backend's
+externally reachable HTTPS origin, for example `https://api.example`. This builds `webhookUrl`
+without trusting a browser Host header. Production rejects HTTP. The local/test profile also allows
+HTTP loopback or `host.docker.internal`, defaulting to `http://localhost:8080`. For a Docker-hosted
+WooCommerce talking to a Windows backend, use `http://host.docker.internal:8080`. HTTPS shop URLs
+are required in production; local/test additionally accepts loopback/Docker-host HTTP. Shop source
+URLs reject credentials, query and fragment and canonicalize the host/default port/trailing slash.
+Keep `DATA_ENCRYPTION_KEY` stable so existing secrets remain decryptable. There is no automatic
+import of legacy env secrets: create a connection through the new API and update the shop once.
+
+**Two-sided setup for the integration contact:**
+
+1. Assigned Staff creates a connection using the shop's actual base URL and privately hands its
+   returned `webhookUrl` and one-time secret to the SME's authorized integration contact.
+2. In WooCommerce, create native `Order created` and `Order updated` webhooks, API v3, with the same
+   delivery URL and secret; enable and save them. Saving sends an unsigned reachability ping.
+3. Reload the connection metadata. A ping may show `REACHABLE_UNVERIFIED`; only a successfully
+   handled signed order event changes it to `VERIFIED`. A signed unpaid order can verify the link
+   without fabricating a payment. Use WooCommerce delivery logs to diagnose source-side failures.
+4. To disconnect, Staff disables this connection. To replace a leaked/lost credential, Staff rotates
+   it and the shop administrator updates both webhook entries. No backend restart is needed per shop.
+
+Official references: [WooCommerce native webhooks](https://woocommerce.com/document/webhooks/),
+[v3 signature and event contract](https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/).
+Migration V29 adds the connection table; earlier migrations and retained sandbox history are unchanged.
+V28 is reserved by the separate local subscription change: coordinate that migration before deploying
+V29 to a shared database; do not later renumber or edit migrations that have already been applied.
+The removed `/api/v1/sandbox/webhooks/woocommerce/*` routes and `WOOCOMMERCE_*`/`sandbox.woocommerce.*`
+settings are no longer supported. The old local shop helper scripts/guard were outside this
+backend-only change; do not use sandbox helper scripts against this API. A local WordPress setup
+that blocks private addresses must explicitly permit the new receiver URL before its native ping
+can work. The backend does not modify remote shop settings or bypass its network policies.
 
 ### Cloudinary local demo: onboarding and investigation report files
 
@@ -937,13 +1010,13 @@ Configure independent Base64-encoded 32-byte random `DATA_ENCRYPTION_KEY` and `D
 
 New migrations V14–V24 retain existing migrations and records. `EnterpriseProvisioningIT` uses isolated PostgreSQL and captured synthetic email for setup/resend/expiry/replacement/session behavior. `OperationalWorkflowIT` tests actual JWT/HTTP/database behavior for release activation, production ingestion, concurrent/cross-channel duplicates, encryption/redaction, grants, CSV/XLS/XLSX, fallback/recovery, case/report/review/expiry, notifications/audit/export, documents and library isolation. `PayloadProtectionTest` checks nonce randomness, tamper/context rejection and fail-closed missing keys. Run `./mvnw.cmd clean verify` from `backend/` with Docker.
 
-`BusinessJourneyIT` additionally starts the actual HTTP server on a random port and uses Java's HTTP client against an isolated PostgreSQL container. Its five journeys cover Free webhook/CSV deduplication and key revocation, plus Subscription fallback/recovery/investigation through each of the four final conclusions. Enterprise creation, account setup/login, Staff assignment, specification, offer creation, configuration testing/release and activation all use HTTP; only initial platform identities are seeded. External mail and AI use synthetic test adapters. This is backend end-to-end coverage, not a browser/frontend, merchant-provider or completed bank-payment test. The temporary server and database stop when the test process exits. To run just these journeys from PowerShell:
+`BusinessJourneyIT` includes a native form ping and signed order upload/retry/disable journey for enterprise merchant connections and additionally starts the actual HTTP server on a random port and uses Java's HTTP client against an isolated PostgreSQL container. Its journeys cover Free webhook/CSV deduplication and key revocation, enterprise merchant connections, and Subscription fallback/recovery/investigation through each of the four final conclusions. Enterprise creation, account setup/login, Staff assignment, specification, offer creation, configuration testing/release and activation all use HTTP; only initial platform identities are seeded. External mail and AI use synthetic test adapters. This is backend end-to-end coverage, not a browser/frontend, merchant-provider or completed bank-payment test. The temporary server and database stop when the test process exits. To run just these journeys from PowerShell:
 
 ```powershell
 .\mvnw.cmd '-Dtest=none' '-Dsurefire.failIfNoSpecifiedTests=false' '-Dit.test=BusinessJourneyIT' verify
 ```
 
-`OperationalWorkflowIT` also verifies versioned Rule Alert follow-up, encrypted findings independent of report submission, immutable period-report snapshots and tenant-scoped CSV downloads, business-email failure/retry without repeated business effects, safe Platform Admin monitoring, and signed merchant deliveries through actual ingestion/detection. `WooCommerceIngestionTest` checks unpaid COD/refund exclusion, UTC/payment payload allowlisting, HMAC/parser failures, controller body limits and harmless pings. `SmtpBusinessMailSenderTest` uses a mock transport for minimal UTF-8 content, address/link validation and sanitized failures; `OperationalTelemetryTest` checks bounded storage and absence of request contents. Automated tests never send real business emails or contact a merchant provider.
+`OperationalWorkflowIT` also verifies versioned Rule Alert follow-up, encrypted findings independent of report submission, immutable period-report snapshots and tenant-scoped CSV downloads, business-email failure/retry without repeated business effects, safe Platform Admin monitoring, and signed merchant deliveries through actual ingestion/detection, connection creation/rotation/disable, tenant isolation and concurrent retries. `WooCommerceIngestionTest` checks unpaid COD/refund exclusion, UTC/payment payload allowlisting, HMAC/parser failures, controller body limits and harmless pings. `SmtpBusinessMailSenderTest` uses a mock transport for minimal UTF-8 content, address/link validation and sanitized failures; `OperationalTelemetryTest` checks bounded storage and absence of request contents. Automated tests never send real business emails or contact a merchant provider.
 
 Remaining integration/decisions: AI support and calibration beyond the supplied Power Demand demo; live merchant payment-provider validation and refund/reversal handling; domain registration/DNS/HTTPS/host binding; production key management/backup; frontend API integration; completed VNPay bank payment/public IPN validation. These are not proven by the isolated business tests.
 

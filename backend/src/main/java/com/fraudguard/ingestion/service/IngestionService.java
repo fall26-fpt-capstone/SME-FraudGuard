@@ -21,6 +21,9 @@ public interface IngestionService {
 
     Receipt submit(String apiKey, Submit request);
 
+    /** Trusted internal boundary; caller holds an enabled merchant connection lock and verifies its signature. */
+    Receipt submitMerchant(UUID workspace, Submit request);
+
     Receipt importRow(
             UUID actor,
             UUID session,

@@ -6,8 +6,11 @@ import com.fraudguard.ingestion.dto.request.IngestionRequests.Submit;
 import com.fraudguard.ingestion.dto.response.MerchantReceipt;
 import com.fraudguard.ingestion.service.*;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.fraudguard.ingestion.entity.MerchantConnection;
+import com.fraudguard.ingestion.repository.MerchantConnectionRepository;
+import com.fraudguard.integration.storage.service.PayloadProtector;
+import com.fraudguard.workspace.service.HandoverService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,12 +24,13 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 @Service
-@ConditionalOnProperty(name = "merchant.woocommerce.enabled", havingValue = "true")
+@Transactional
 public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionService {
     private final IngestionService ingestion;
-    private final UUID connection;
-    private final byte[] secret;
-    private final String source, key;
+    private final MerchantConnectionRepository connections;
+    private final PayloadProtector protector;
+    private final Clock clock;
+    private final HandoverService handover;
     private final ObjectMapper json =
             new ObjectMapper(
                             JsonFactory.builder()
@@ -39,25 +43,16 @@ public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionServ
                                     .build())
                     .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
-    public WooCommerceIngestionServiceImpl(
-            IngestionService ingestion,
-            @Value("${merchant.woocommerce.connection-id}") UUID connection,
-            @Value("${merchant.woocommerce.secret}") String secret,
-            @Value("${merchant.woocommerce.source}") String source,
-            @Value("${merchant.woocommerce.ingestion-key}") String key) {
-        if (secret.length() < 32 || source.isBlank() || !key.matches("fg_[A-Za-z0-9_-]{43}"))
-            throw new IllegalArgumentException(
-                    "Configure merchant source, random signing secret and ingestion key");
-        this.ingestion = ingestion;
-        this.connection = connection;
-        this.secret = secret.getBytes(StandardCharsets.UTF_8);
-        this.source = source;
-        this.key = key;
+    public WooCommerceIngestionServiceImpl(IngestionService ingestion, MerchantConnectionRepository connections,
+            PayloadProtector protector, Clock clock, HandoverService handover) {
+        this.ingestion=ingestion; this.connections=connections; this.protector=protector; this.clock=clock; this.handover=handover;
     }
 
     public MerchantReceipt receive(
             UUID connection, byte[] body, String signature, String source, String topic) {
-        check(connection);
+        var configured = check(connection);
+        byte[] secret = protector.decrypt(configured.getWorkspaceId()+":merchant-connection:"+connection,
+                configured.getProtectedSecret()).getBytes(StandardCharsets.UTF_8);
         if (body.length > 262144)
             throw error(HttpStatus.PAYLOAD_TOO_LARGE, "Webhook exceeds 256 KiB");
         try {
@@ -72,10 +67,9 @@ public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionServ
         } catch (GeneralSecurityException ex) {
             throw new IllegalStateException("Webhook cryptography unavailable");
         }
-        if (!this.source.equals(source)
+        if (!configured.getSourceUrl().equals(source)
                 || !Set.of("order.created", "order.updated").contains(topic == null ? "" : topic))
             throw error(HttpStatus.BAD_REQUEST, "Expected configured source and order event");
-        ingestion.authenticate(key);
         JsonNode order;
         try {
             order = json.readTree(body);
@@ -94,7 +88,7 @@ public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionServ
         if (!Set.of("processing", "completed").contains(state)
                 || order.path("date_paid_gmt").isNull()
                 || order.path("date_paid_gmt").isMissingNode())
-            return new MerchantReceipt("IGNORED_NOT_PAID", null);
+            return received(configured, new MerchantReceipt("IGNORED_NOT_PAID", null));
         Instant paid;
         try {
             paid =
@@ -119,24 +113,36 @@ public class WooCommerceIngestionServiceImpl implements WooCommerceIngestionServ
                         .put("currency", currency)
                         .put("paymentMethod", method);
         var receipt =
-                ingestion.submit(
-                        key,
+                ingestion.submitMerchant(
+                        configured.getWorkspaceId(),
                         new Submit(
                                 "woocommerce:" + connection + ":" + order.path("id").longValue(),
                                 paid,
                                 payload));
-        return new MerchantReceipt(receipt.status(), receipt);
+        return received(configured, new MerchantReceipt(receipt.status(), receipt));
     }
 
     public void ping(UUID connection, byte[] body) {
-        check(connection);
+        var configured=check(connection);
         if (!new String(body, StandardCharsets.US_ASCII).matches("webhook_id=[1-9][0-9]{0,18}"))
             throw error(HttpStatus.BAD_REQUEST, "Invalid setup ping");
+        configured.ping(clock.instant());
+        connections.saveAndFlush(configured);
     }
 
-    private void check(UUID id) {
-        if (!connection.equals(id))
-            throw error(HttpStatus.NOT_FOUND, "Unknown merchant connection");
+    private MerchantReceipt received(MerchantConnection configured, MerchantReceipt receipt) {
+        configured.received(clock.instant(), receipt.status());
+        connections.saveAndFlush(configured);
+        return receipt;
+    }
+
+    private MerchantConnection check(UUID id) {
+        UUID workspace=connections.workspaceForConnection(id)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Merchant connection not found"));
+        // Management and delivery take the enterprise lock before the connection lock.
+        handover.lockForVerifiedPayment(workspace);
+        return connections.findForUpdate(id).filter(MerchantConnection::isEnabled)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Merchant connection not found"));
     }
 
     private ResponseStatusException error(HttpStatus status, String text) {

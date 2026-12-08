@@ -32,6 +32,8 @@ class SwaggerTest {
     @MockBean com.fraudguard.audit.service.AuditService auditService;
     @MockBean com.fraudguard.notification.service.NotificationService notificationService;
     @MockBean com.fraudguard.investigation.service.InvestigationService investigationService;
+    @MockBean com.fraudguard.ingestion.service.MerchantConnectionService merchantConnectionService;
+    @MockBean com.fraudguard.ingestion.service.WooCommerceIngestionService wooCommerceIngestionService;
     @MockBean com.fraudguard.ingestion.service.IngestionService ingestionService;
     @MockBean com.fraudguard.detection.service.DetectionService detectionService;
     @MockBean com.fraudguard.member.service.PersonnelService personnelService;
@@ -53,6 +55,11 @@ class SwaggerTest {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").value("3.0.1"))
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/woocommerce-connections'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/workspaces/{workspaceId}/woocommerce-connections/{id}/rotate-secret'].post").exists())
+                .andExpect(jsonPath("$.components.schemas.MerchantConnectionResponse.properties.webhookUrl").exists())
+                .andExpect(jsonPath("$.components.schemas.MerchantConnectionResponse.properties.secret").doesNotExist())
+                .andExpect(jsonPath("$.components.schemas.MerchantConnectionIssuedSecret.properties.secret").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/forgot-password'].post.security").doesNotExist())
