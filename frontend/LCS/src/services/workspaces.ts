@@ -9391,10 +9391,29 @@ export async function fetchWorkspaceImports(
   if (!Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(size) || size < 1 || size > 100) {
     throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "Invalid pagination query.");
   }
-  const data = await fetchWorkspaceBridgeJson(`/api/imports?page=${page}&size=${size}`, {
-    signal: options?.signal,
-    fetchImpl: options?.fetchImpl,
-  });
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  let response: Response;
+  try {
+    response = await fetchImpl(`/api/imports?page=${page}&size=${size}`, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
+  }
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    throw toWorkspaceServiceErrorFromJson(response.status, data);
+  }
   const parsed = parseWorkspaceImportList(data);
   if (!parsed) {
     throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid import history payload.");
