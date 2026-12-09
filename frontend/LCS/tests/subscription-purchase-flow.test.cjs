@@ -365,6 +365,7 @@ test('5 subscription API bridges enforce contracts, pagination, requestId valida
 test('SmeSubscriptionView reuses same requestId on retry, generates new requestId on period change, reconciles PENDING, and handles gateway unavailable', async () => {
   const { WorkspaceServiceError } = loadLcs('src/services/workspaces.ts');
   let harness;
+  let language = 'vi';
   const { SmeSubscriptionView } = loadLcs(
     'src/components/fraudguard-dashboard/SmeSubscriptionView.tsx',
     {
@@ -373,7 +374,7 @@ test('SmeSubscriptionView reuses same requestId on retry, generates new requestI
           return harness && harness.mockReact[prop] ? harness.mockReact[prop] : target[prop];
         },
       }),
-      '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) },
+      '@/context/LanguageContext': { useLanguage: () => ({ language }) },
       '@/hooks/useDialogFocus': { useDialogFocus: () => React.createRef() },
     },
   );
@@ -493,9 +494,30 @@ test('SmeSubscriptionView reuses same requestId on retry, generates new requestI
   harness.render(upgradedProps);
   tree = await harness.settle(upgradedProps);
   const upgradedTxt = collectText(tree);
+  const effectivePlanText = (rendered) => collectText(findNodes(rendered, (n) => n.type === 'span' && n.props.className === 'statValue')[0]);
+  assert.equal(effectivePlanText(tree), 'Gói trả phí (SUBSCRIPTION)');
+  language = 'en';
+  tree = harness.render(upgradedProps);
+  assert.equal(effectivePlanText(tree), 'Paid plan (SUBSCRIPTION)');
+  language = 'vi';
   assert.equal(upgradedTxt.includes('Gói đang sử dụng'), false);
   assert.equal(upgradedTxt.includes('Current plan'), false);
   assert.match(upgradedTxt, /Đang chọn/);
+
+  const expiredProps = {
+    ...props,
+    loadCurrent: async () => makeCurrent({
+      planType: 'FREE',
+      initialAllocation: { offerId: OFFER_SUB_ID, offerName: 'Old paid offer', planType: 'SUBSCRIPTION' },
+    }),
+  };
+  harness.render(expiredProps);
+  tree = await harness.settle(expiredProps);
+  assert.equal(effectivePlanText(tree), 'Gói miễn phí (FREE)');
+  language = 'en';
+  tree = harness.render(expiredProps);
+  assert.equal(effectivePlanText(tree), 'Free plan (FREE)');
+  language = 'vi';
 
   // Gateway unavailable state disables checkout button
   const noGwProps = {

@@ -760,8 +760,9 @@ export function SmeSubscriptionView({
                     <CreditCard size={16} className={subStyles.statCardIcon} aria-hidden="true" />
                   </div>
                   <span className={subStyles.statValue}>
-                    {current.planType}
-                    {current.initialAllocation ? ` (${current.initialAllocation.offerName})` : ""}
+                    {current.planType === "SUBSCRIPTION"
+                      ? vi ? "Gói trả phí (SUBSCRIPTION)" : "Paid plan (SUBSCRIPTION)"
+                      : vi ? "Gói miễn phí (FREE)" : "Free plan (FREE)"}
                   </span>
                 </div>
                 <div className={`${subStyles.statCard} ${validityCardTone}`}>
