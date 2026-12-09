@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="740" viewBox="0 0 1100 740"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Enterprise reporting</text>
+<rect x="285" y="80" width="530" height="530" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,215 213,215 365,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,331 887,331 735,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,331 887,331 735,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,331 887,331 735,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,475 213,475 365,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<ellipse cx="550.0" cy="192.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="184.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-32</text>
+<text x="550.0" y="208.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">View Investigation Reports</text>
+<ellipse cx="550.0" cy="312.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="304.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-33</text>
+<text x="550.0" y="328.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">View Enterprise Dashboard</text>
+<ellipse cx="550.0" cy="432.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="424.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-34</text>
+<text x="550.0" y="448.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Generate and Export Reports</text>
+<circle cx="105.0" cy="190" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="199" x2="105.0" y2="230" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="215" x2="127.0" y2="215" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="87.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="123.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="274.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">SME Admin</text>
+<circle cx="995.0" cy="306" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="315" x2="995.0" y2="346" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="331" x2="1017.0" y2="331" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="346" x2="977.0" y2="368" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="346" x2="1013.0" y2="368" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="390.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Operator</text>
+<circle cx="105.0" cy="450" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="459" x2="105.0" y2="490" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="475" x2="127.0" y2="475" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="490" x2="87.0" y2="512" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="490" x2="123.0" y2="512" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="534.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Investigator</text>
+<rect x="70" y="635" width="960" height="86" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="670.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">Investigator reads reports of currently assigned cases only.</text>
+<text x="550.0" y="691.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">All reports and exports retain organization, object and sensitive-field restrictions.</text>
+</svg>

@@ -1,0 +1,4517 @@
+[
+  {
+    "key": "uc-access",
+    "title": "Shared account access and notifications",
+    "width": 1100,
+    "height": 880,
+    "nodes": [
+      {
+        "id": "U1",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-01\nLog In",
+        "font": 20
+      },
+      {
+        "id": "U2",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-02\nChange Password",
+        "font": 20
+      },
+      {
+        "id": "U3",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-03\nLog Out",
+        "font": 20
+      },
+      {
+        "id": "U35",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-35\nReceive Relevant\nNotifications",
+        "font": 20
+      },
+      {
+        "id": "U36",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-36\nMonitor Platform Operations",
+        "font": 20
+      },
+      {
+        "id": "ALL",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Account holder\nPA / ST / SA / OP / IN",
+        "font": 16
+      },
+      {
+        "id": "PA",
+        "kind": "actor",
+        "x": 905,
+        "y": 352,
+        "w": 180,
+        "h": 140,
+        "text": "Platform Admin",
+        "font": 18
+      },
+      {
+        "id": "EM",
+        "kind": "actor",
+        "x": 15,
+        "y": 580,
+        "w": 180,
+        "h": 140,
+        "text": "Email Service\n«system»",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 775,
+        "w": 960,
+        "h": 86,
+        "text": "Account holder groups the five existing human roles for these shared goals only.\nIt adds no role or privilege. Email supports initial setup, not every password change.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "ALL",
+        "to": "U1",
+        "arrow": false
+      },
+      {
+        "from": "ALL",
+        "to": "U2",
+        "arrow": false
+      },
+      {
+        "from": "ALL",
+        "to": "U3",
+        "arrow": false
+      },
+      {
+        "from": "ALL",
+        "to": "U35",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U36",
+        "arrow": false
+      },
+      {
+        "from": "EM",
+        "to": "U2",
+        "arrow": false
+      },
+      {
+        "from": "EM",
+        "to": "U35",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 670,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-customers-plans",
+    "title": "Customer administration and service plans",
+    "width": 1100,
+    "height": 1240,
+    "nodes": [
+      {
+        "id": "U4",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-04\nManage Customers and\nWorkspaces",
+        "font": 20
+      },
+      {
+        "id": "U5",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-05\nAssign Implementation Staff",
+        "font": 20
+      },
+      {
+        "id": "U6",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-06\nManage Plan Catalogue",
+        "font": 20
+      },
+      {
+        "id": "U7",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-07\nGrant Initial Workspace Plan",
+        "font": 20
+      },
+      {
+        "id": "U8",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-08\nView Plans and Subscription",
+        "font": 20
+      },
+      {
+        "id": "U9",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 740,
+        "w": 370,
+        "h": 104,
+        "text": "UC-09\nManage Enterprise Members",
+        "font": 20
+      },
+      {
+        "id": "U39",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 860,
+        "w": 370,
+        "h": 104,
+        "text": "UC-39\nPurchase or Renew\nSubscription",
+        "font": 20
+      },
+      {
+        "id": "U40",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 980,
+        "w": 370,
+        "h": 104,
+        "text": "UC-40\nProcess Payment Confirmation",
+        "font": 20
+      },
+      {
+        "id": "PA",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Platform Admin",
+        "font": 18
+      },
+      {
+        "id": "ST",
+        "kind": "actor",
+        "x": 905,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Implementation\nStaff",
+        "font": 18
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 940,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "PG",
+        "kind": "actor",
+        "x": 905,
+        "y": 940,
+        "w": 180,
+        "h": 140,
+        "text": "Payment Gateway\nVNPay «system»",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 1135,
+        "w": 960,
+        "h": 86,
+        "text": "PA provisions / replaces SME Admin; assigned Staff provisions confirmed personnel.\nSME Admin administers existing personnel only (BR-04–BR-11).",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "PA",
+        "to": "U4",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U5",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U6",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U7",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U9",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U9",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U8",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U9",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U39",
+        "arrow": false
+      },
+      {
+        "from": "PG",
+        "to": "U39",
+        "arrow": false
+      },
+      {
+        "from": "PG",
+        "to": "U40",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 1030,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-specification",
+    "title": "Specifications and configuration testing",
+    "width": 1100,
+    "height": 1000,
+    "nodes": [
+      {
+        "id": "U10",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-10\nSubmit Onboarding\nSpecifications",
+        "font": 20
+      },
+      {
+        "id": "U11",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-11\nTrack Onboarding Progress",
+        "font": 20
+      },
+      {
+        "id": "U12",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-12\nConfigure Fields and Channel\nMappings",
+        "font": 20
+      },
+      {
+        "id": "U13",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-13\nConfigure Detection Rules",
+        "font": 20
+      },
+      {
+        "id": "U14",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-14\nTest Detection Configuration",
+        "font": 20
+      },
+      {
+        "id": "U46",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 740,
+        "w": 370,
+        "h": 104,
+        "text": "UC-46\nAccess Specification Files",
+        "font": 20
+      },
+      {
+        "id": "PA",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Platform Admin",
+        "font": 18
+      },
+      {
+        "id": "ST",
+        "kind": "actor",
+        "x": 905,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Implementation\nStaff",
+        "font": 18
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 700,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "DS",
+        "kind": "actor",
+        "x": 905,
+        "y": 700,
+        "w": 180,
+        "h": 140,
+        "text": "Document Storage\nCloudinary «system»",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 895,
+        "w": 960,
+        "h": 86,
+        "text": "Only assigned Staff edits mappings / rules and runs isolated samples.\nPA / own-organization SME Admin access permitted specification records (BR-17, BR-70).",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "PA",
+        "to": "U10",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U11",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U46",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U10",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U11",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U12",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U13",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U14",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U46",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U10",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U11",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U46",
+        "arrow": false
+      },
+      {
+        "from": "DS",
+        "to": "U46",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 790,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-handover",
+    "title": "Handover, configuration release and integration keys",
+    "width": 1100,
+    "height": 1000,
+    "nodes": [
+      {
+        "id": "U15",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-15\nConfirm Implementation\nReadiness",
+        "font": 20
+      },
+      {
+        "id": "U16",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-16\nApprove Workspace Handover",
+        "font": 20
+      },
+      {
+        "id": "U17",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-17\nActivate Workspace",
+        "font": 20
+      },
+      {
+        "id": "U18",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-18\nIssue or Replace API Key",
+        "font": 20
+      },
+      {
+        "id": "U19",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-19\nDisable API Key",
+        "font": 20
+      },
+      {
+        "id": "U43",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 740,
+        "w": 370,
+        "h": 104,
+        "text": "UC-43\nReview and Apply a\nConfiguration Change",
+        "font": 20
+      },
+      {
+        "id": "PA",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Platform Admin",
+        "font": 18
+      },
+      {
+        "id": "ST",
+        "kind": "actor",
+        "x": 905,
+        "y": 400,
+        "w": 180,
+        "h": 140,
+        "text": "Implementation\nStaff",
+        "font": 18
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 700,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 895,
+        "w": 960,
+        "h": 86,
+        "text": "Staff readiness → PA approval → SME Admin acceptance applies to the current revision.\nAPI keys grant submission only; SME Admin can disable, but cannot issue keys.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "PA",
+        "to": "U16",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U18",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U19",
+        "arrow": false
+      },
+      {
+        "from": "PA",
+        "to": "U43",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U15",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U18",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U19",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U43",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U17",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U19",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U43",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 790,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-ingestion",
+    "title": "Data submission and validation",
+    "width": 1100,
+    "height": 880,
+    "nodes": [
+      {
+        "id": "U20",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-20\nSubmit Observations through\nREST",
+        "font": 20
+      },
+      {
+        "id": "U21",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-21\nSubmit Observations through\nWebhook",
+        "font": 20
+      },
+      {
+        "id": "U22",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-22\nImport Production\nObservations",
+        "font": 20
+      },
+      {
+        "id": "U23",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-23\nReview Import Results",
+        "font": 20
+      },
+      {
+        "id": "U41",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-41\nValidate and Normalize\nSubmitted Data",
+        "font": 20
+      },
+      {
+        "id": "CD",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Customer Data Systems\n«system»",
+        "font": 18
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 905,
+        "y": 352,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "OP",
+        "kind": "actor",
+        "x": 15,
+        "y": 580,
+        "w": 180,
+        "h": 140,
+        "text": "Operator",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 775,
+        "w": 960,
+        "h": 86,
+        "text": "UC-41 is shared validation initiated by the submitted channel.\nInvalid / duplicate / conflicting input cannot trigger another production detection.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "CD",
+        "to": "U20",
+        "arrow": false
+      },
+      {
+        "from": "CD",
+        "to": "U21",
+        "arrow": false
+      },
+      {
+        "from": "CD",
+        "to": "U41",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U22",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U23",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U41",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U22",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U23",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U41",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 670,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-detection",
+    "title": "Detection review and history",
+    "width": 1100,
+    "height": 880,
+    "nodes": [
+      {
+        "id": "U24",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-24\nReview Production\nObservations",
+        "font": 20
+      },
+      {
+        "id": "U25",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-25\nReview Rule Alerts",
+        "font": 20
+      },
+      {
+        "id": "U26",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-26\nReview AI Alerts",
+        "font": 20
+      },
+      {
+        "id": "U38",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-38\nReview Detection History",
+        "font": 20
+      },
+      {
+        "id": "U42",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-42\nDetect Observation Anomalies",
+        "font": 20
+      },
+      {
+        "id": "OP",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Operator",
+        "font": 18
+      },
+      {
+        "id": "CD",
+        "kind": "actor",
+        "x": 905,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "Customer Data Systems\n«system»",
+        "font": 18
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 580,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "TI",
+        "kind": "actor",
+        "x": 905,
+        "y": 580,
+        "w": 180,
+        "h": 140,
+        "text": "Scheduler\n«time»",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 775,
+        "w": 960,
+        "h": 86,
+        "text": "Customer Data Systems / SME Admin initiate shared detection through accepted input.\nScheduler supplies entitlement boundary checks; AI and rules are internal capabilities.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "OP",
+        "to": "U24",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U25",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U26",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U38",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U42",
+        "arrow": false
+      },
+      {
+        "from": "CD",
+        "to": "U42",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U42",
+        "arrow": false
+      },
+      {
+        "from": "TI",
+        "to": "U42",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 670,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-investigation",
+    "title": "AI Alert investigation and conclusion",
+    "width": 1100,
+    "height": 1000,
+    "nodes": [
+      {
+        "id": "U27",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-27\nOpen Investigation Case",
+        "font": 20
+      },
+      {
+        "id": "U28",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-28\nAssign Investigation Case",
+        "font": 20
+      },
+      {
+        "id": "U29",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-29\nInvestigate Case",
+        "font": 20
+      },
+      {
+        "id": "U30",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 500,
+        "w": 370,
+        "h": 104,
+        "text": "UC-30\nSubmit Investigation Report",
+        "font": 20
+      },
+      {
+        "id": "U31",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 620,
+        "w": 370,
+        "h": 104,
+        "text": "UC-31\nConfirm Investigation\nConclusion",
+        "font": 20
+      },
+      {
+        "id": "U37",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 740,
+        "w": 370,
+        "h": 104,
+        "text": "UC-37\nView Authorized Sensitive\nFields",
+        "font": 20
+      },
+      {
+        "id": "OP",
+        "kind": "actor",
+        "x": 15,
+        "y": 400,
+        "w": 180,
+        "h": 140,
+        "text": "Operator",
+        "font": 18
+      },
+      {
+        "id": "IN",
+        "kind": "actor",
+        "x": 905,
+        "y": 400,
+        "w": 180,
+        "h": 140,
+        "text": "Investigator",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 895,
+        "w": 960,
+        "h": 86,
+        "text": "Only Operator opens / assigns cases and confirms conclusions.\nInvestigator requires current assignment; plaintext also requires an explicit field grant.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "OP",
+        "to": "U27",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U28",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U29",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U30",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U31",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U37",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U29",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U30",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U37",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 790,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "uc-reporting",
+    "title": "Enterprise reporting",
+    "width": 1100,
+    "height": 740,
+    "nodes": [
+      {
+        "id": "U32",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 104,
+        "text": "UC-32\nView Investigation Reports",
+        "font": 20
+      },
+      {
+        "id": "U33",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 260,
+        "w": 370,
+        "h": 104,
+        "text": "UC-33\nView Enterprise Dashboard",
+        "font": 20
+      },
+      {
+        "id": "U34",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 380,
+        "w": 370,
+        "h": 104,
+        "text": "UC-34\nGenerate and Export Reports",
+        "font": 20
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 180,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin",
+        "font": 18
+      },
+      {
+        "id": "OP",
+        "kind": "actor",
+        "x": 905,
+        "y": 296,
+        "w": 180,
+        "h": 140,
+        "text": "Operator",
+        "font": 18
+      },
+      {
+        "id": "IN",
+        "kind": "actor",
+        "x": 15,
+        "y": 440,
+        "w": 180,
+        "h": 140,
+        "text": "Investigator",
+        "font": 18
+      },
+      {
+        "id": "note",
+        "kind": "note",
+        "x": 70,
+        "y": 635,
+        "w": 960,
+        "h": 86,
+        "text": "Investigator reads reports of currently assigned cases only.\nAll reports and exports retain organization, object and sensitive-field restrictions.",
+        "font": 17
+      }
+    ],
+    "edges": [
+      {
+        "from": "SA",
+        "to": "U32",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U33",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U34",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U32",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U33",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U34",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U32",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 530,
+        "text": "SME-FraudGuard"
+      }
+    ],
+    "directAssociations": true
+  },
+  {
+    "key": "state-onboarding",
+    "title": "Customer onboarding lifecycle",
+    "width": 1200,
+    "height": 1182,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 590,
+        "y": 80,
+        "w": 20,
+        "h": 20,
+        "text": "",
+        "font": 20
+      },
+      {
+        "id": "Implementation",
+        "kind": "state",
+        "x": 470,
+        "y": 220,
+        "w": 260,
+        "h": 90,
+        "text": "Implementation\nin Progress",
+        "font": 22
+      },
+      {
+        "id": "Review",
+        "kind": "state",
+        "x": 470,
+        "y": 450,
+        "w": 260,
+        "h": 90,
+        "text": "Awaiting\nHandover Review",
+        "font": 22
+      },
+      {
+        "id": "Activation",
+        "kind": "state",
+        "x": 470,
+        "y": 680,
+        "w": 260,
+        "h": 90,
+        "text": "Awaiting Activation",
+        "font": 22
+      },
+      {
+        "id": "Operational",
+        "kind": "state",
+        "x": 470,
+        "y": 910,
+        "w": 260,
+        "h": 90,
+        "text": "Operational",
+        "font": 22
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 588,
+        "y": 1098,
+        "w": 24,
+        "h": 24,
+        "text": "",
+        "font": 20
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "Implementation",
+        "points": [
+          [
+            600,
+            100
+          ],
+          [
+            600,
+            220
+          ]
+        ],
+        "label": "Provision customer [BR-04]\n/ retain scoped onboarding\nrecord",
+        "labelAt": [
+          940,
+          160
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Implementation",
+        "to": "Review",
+        "points": [
+          [
+            600,
+            310
+          ],
+          [
+            600,
+            450
+          ]
+        ],
+        "label": "Staff submits readiness\n[current revision tested; BR-19,\nBR-24]\n/ retain readiness evidence",
+        "labelAt": [
+          940,
+          380
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Review",
+        "to": "Implementation",
+        "points": [
+          [
+            470,
+            495
+          ],
+          [
+            430,
+            495
+          ],
+          [
+            430,
+            265
+          ],
+          [
+            470,
+            265
+          ]
+        ],
+        "label": "Platform Admin returns\n[revision needed; BR-19–BR-20]\n/ retain comments and history",
+        "labelAt": [
+          210,
+          380
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Review",
+        "to": "Activation",
+        "points": [
+          [
+            600,
+            540
+          ],
+          [
+            600,
+            680
+          ]
+        ],
+        "label": "Platform Admin approves\n[current revision accepted;\nBR-19]\n/ retain approval",
+        "labelAt": [
+          940,
+          610
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Activation",
+        "to": "Implementation",
+        "points": [
+          [
+            730,
+            725
+          ],
+          [
+            1180,
+            725
+          ],
+          [
+            1180,
+            265
+          ],
+          [
+            730,
+            265
+          ]
+        ],
+        "label": "SME Admin requests changes\n[before acceptance; BR-20]\n/ require renewed tests and\napproval",
+        "labelAt": [
+          950,
+          498
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Activation",
+        "to": "Operational",
+        "points": [
+          [
+            600,
+            770
+          ],
+          [
+            600,
+            910
+          ]
+        ],
+        "label": "SME Admin accepts\n[current readiness and approval;\nBR-19]\n/ activate; start allocated term\n(BR-29)",
+        "labelAt": [
+          940,
+          840
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Operational",
+        "to": "end",
+        "points": [
+          [
+            600,
+            1000
+          ],
+          [
+            600,
+            1098
+          ]
+        ],
+        "label": "Initial onboarding complete",
+        "labelAt": [
+          940,
+          1050
+        ],
+        "labelFont": 22
+      }
+    ]
+  },
+  {
+    "key": "state-investigation",
+    "title": "Investigation case lifecycle",
+    "width": 1200,
+    "height": 1352,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 590,
+        "y": 80,
+        "w": 20,
+        "h": 20,
+        "text": "",
+        "font": 20
+      },
+      {
+        "id": "Open",
+        "kind": "state",
+        "x": 470,
+        "y": 250,
+        "w": 260,
+        "h": 90,
+        "text": "Open",
+        "font": 22
+      },
+      {
+        "id": "Investigating",
+        "kind": "state",
+        "x": 470,
+        "y": 510,
+        "w": 260,
+        "h": 90,
+        "text": "Investigating",
+        "font": 22
+      },
+      {
+        "id": "Pending",
+        "kind": "state",
+        "x": 470,
+        "y": 790,
+        "w": 260,
+        "h": 90,
+        "text": "Pending Review",
+        "font": 22
+      },
+      {
+        "id": "Closed",
+        "kind": "state",
+        "x": 470,
+        "y": 1070,
+        "w": 260,
+        "h": 90,
+        "text": "Closed",
+        "font": 22
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 588,
+        "y": 1268,
+        "w": 24,
+        "h": 24,
+        "text": "",
+        "font": 20
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "Open",
+        "points": [
+          [
+            600,
+            100
+          ],
+          [
+            600,
+            250
+          ]
+        ],
+        "label": "Operator creates case\n[active Subscription; eligible\nAI Alerts;\nBR-56–BR-57, BR-60] / retain\nlinks",
+        "labelAt": [
+          940,
+          175
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Open",
+        "to": "Investigating",
+        "points": [
+          [
+            555,
+            340
+          ],
+          [
+            555,
+            510
+          ]
+        ],
+        "label": "Operator starts self-\ninvestigation\n[authorized handler; BR-58,\nBR-61]\n/ retain responsibility",
+        "labelAt": [
+          220,
+          425
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Open",
+        "to": "Investigating",
+        "points": [
+          [
+            645,
+            340
+          ],
+          [
+            645,
+            510
+          ]
+        ],
+        "label": "Operator assigns first\nInvestigator\n[same-organization eligibility;\nBR-59, BR-61] / retain\nassignment",
+        "labelAt": [
+          950,
+          425
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Investigating",
+        "to": "Pending",
+        "points": [
+          [
+            600,
+            600
+          ],
+          [
+            600,
+            790
+          ]
+        ],
+        "label": "Handler submits report\n[current authorization; BR-59,\nBR-62]\n/ retain submitted report\nversion",
+        "labelAt": [
+          940,
+          695
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Pending",
+        "to": "Investigating",
+        "points": [
+          [
+            470,
+            835
+          ],
+          [
+            430,
+            835
+          ],
+          [
+            430,
+            555
+          ],
+          [
+            470,
+            555
+          ]
+        ],
+        "label": "Operator requests more work\n[comments recorded; BR-63]\n/ preserve report and comments",
+        "labelAt": [
+          220,
+          695
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Pending",
+        "to": "Closed",
+        "points": [
+          [
+            600,
+            880
+          ],
+          [
+            600,
+            1070
+          ]
+        ],
+        "label": "Operator confirms conclusion\n[allowed conclusion;\nBR-64–BR-65]\n/ retain conclusion and history",
+        "labelAt": [
+          940,
+          975
+        ],
+        "labelFont": 22
+      },
+      {
+        "from": "Closed",
+        "to": "end",
+        "points": [
+          [
+            600,
+            1160
+          ],
+          [
+            600,
+            1268
+          ]
+        ],
+        "label": "Case complete",
+        "labelAt": [
+          940,
+          1215
+        ],
+        "labelFont": 22
+      }
+    ]
+  },
+  {
+    "key": "screen-platform",
+    "title": "Platform Portal — screen flow",
+    "width": 1200,
+    "height": 1430,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 1010,
+        "y": 155,
+        "w": 20,
+        "h": 20,
+        "text": ""
+      },
+      {
+        "id": "Setup",
+        "kind": "state",
+        "x": 90,
+        "y": 130,
+        "w": 260,
+        "h": 160,
+        "text": "UI-16  Initial\npassword\nFR-02, FR-71",
+        "font": 22
+      },
+      {
+        "id": "Login",
+        "kind": "state",
+        "x": 470,
+        "y": 130,
+        "w": 260,
+        "h": 160,
+        "text": "UI-01  Sign in\nFR-01",
+        "font": 22
+      },
+      {
+        "id": "Workspaces",
+        "kind": "state",
+        "x": 470,
+        "y": 390,
+        "w": 260,
+        "h": 160,
+        "text": "UI-02  Workspaces /\nStaff\nFR-05–FR-08",
+        "font": 22
+      },
+      {
+        "id": "Configuration",
+        "kind": "state",
+        "x": 70,
+        "y": 680,
+        "w": 260,
+        "h": 160,
+        "text": "UI-05\nSpecifications /\nconfiguration\nFR-16, FR-25–FR-29",
+        "font": 22
+      },
+      {
+        "id": "Review",
+        "kind": "state",
+        "x": 470,
+        "y": 680,
+        "w": 260,
+        "h": 160,
+        "text": "UI-03  Handover /\nrelease\nFR-17–FR-19, FR-32",
+        "font": 22
+      },
+      {
+        "id": "Plans",
+        "kind": "state",
+        "x": 870,
+        "y": 680,
+        "w": 260,
+        "h": 160,
+        "text": "UI-04  Plans /\nmonitoring\nFR-09–FR-11,\nFR-64–FR-65",
+        "font": 22
+      },
+      {
+        "id": "Samples",
+        "kind": "state",
+        "x": 70,
+        "y": 960,
+        "w": 260,
+        "h": 160,
+        "text": "UI-06  Samples /\nreadiness\nFR-18, FR-30–FR-31",
+        "font": 22
+      },
+      {
+        "id": "Keys",
+        "kind": "state",
+        "x": 470,
+        "y": 960,
+        "w": 260,
+        "h": 160,
+        "text": "UI-14  Integration\nkeys\nFR-33–FR-35",
+        "font": 22
+      },
+      {
+        "id": "Provision",
+        "kind": "state",
+        "x": 870,
+        "y": 960,
+        "w": 260,
+        "h": 160,
+        "text": "UI-15  Approved\nprovisioning\nFR-06, FR-22,\nFR-70–FR-71",
+        "font": 22
+      },
+      {
+        "id": "Notices",
+        "kind": "state",
+        "x": 70,
+        "y": 1240,
+        "w": 260,
+        "h": 160,
+        "text": "UI-18  Notices /\ntarget\nlinks\nFR-62–FR-63",
+        "font": 22
+      },
+      {
+        "id": "Account",
+        "kind": "state",
+        "x": 470,
+        "y": 1240,
+        "w": 260,
+        "h": 160,
+        "text": "UI-17  Password /\nsign\nout\nFR-03–FR-04",
+        "font": 22
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "Login",
+        "label": "Open portal",
+        "labelFont": 22
+      },
+      {
+        "from": "start",
+        "to": "Setup",
+        "label": "Open setup link",
+        "labelFont": 22
+      },
+      {
+        "from": "Setup",
+        "to": "Login",
+        "label": "Complete\nsetup",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Workspaces",
+        "label": "Sign in [PA / ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Configuration",
+        "label": "Specifications\n[PA / ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Review",
+        "label": "Review [PA]\nStatus [ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Plans",
+        "label": "Plans / status [PA]",
+        "labelFont": 22
+      },
+      {
+        "from": "Configuration",
+        "to": "Samples",
+        "label": "Test / readiness [ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Samples",
+        "to": "Review",
+        "label": "Submit readiness [ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Keys",
+        "label": "Manage keys [PA / ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Provision",
+        "label": "Approved accounts\n[PA / ST]",
+        "labelFont": 22
+      },
+      {
+        "from": "Workspaces",
+        "to": "Notices",
+        "label": "Notices\n[PA / ST]",
+        "labelFont": 22,
+        "points": [
+          [
+            470,
+            470
+          ],
+          [
+            40,
+            470
+          ],
+          [
+            40,
+            1320
+          ],
+          [
+            70,
+            1320
+          ]
+        ],
+        "labelAt": [
+          150,
+          1180
+        ]
+      },
+      {
+        "from": "Workspaces",
+        "to": "Account",
+        "label": "Account controls\n[PA / ST]",
+        "labelFont": 22
+      }
+    ]
+  },
+  {
+    "key": "screen-customer",
+    "title": "Customer Portal — screen flow",
+    "width": 1200,
+    "height": 1470,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 1010,
+        "y": 310,
+        "w": 20,
+        "h": 20,
+        "text": ""
+      },
+      {
+        "id": "Setup",
+        "kind": "state",
+        "x": 90,
+        "y": 280,
+        "w": 260,
+        "h": 160,
+        "text": "UI-16  Initial\npassword\nFR-02, FR-71",
+        "font": 22
+      },
+      {
+        "id": "Login",
+        "kind": "state",
+        "x": 470,
+        "y": 280,
+        "w": 260,
+        "h": 160,
+        "text": "UI-01  Sign in\nFR-01",
+        "font": 22
+      },
+      {
+        "id": "Onboarding",
+        "kind": "state",
+        "x": 70,
+        "y": 600,
+        "w": 260,
+        "h": 160,
+        "text": "UI-08  Onboarding /\nacceptance\nFR-16–FR-17, FR-20",
+        "font": 22
+      },
+      {
+        "id": "Overview",
+        "kind": "state",
+        "x": 470,
+        "y": 600,
+        "w": 260,
+        "h": 160,
+        "text": "UI-07  Overview /\nexports\nFR-58–FR-61",
+        "font": 22
+      },
+      {
+        "id": "Cases",
+        "kind": "state",
+        "x": 870,
+        "y": 600,
+        "w": 260,
+        "h": 160,
+        "text": "UI-12  Case queue /\nreview\nFR-51–FR-53,\nFR-55–FR-57",
+        "font": 22
+      },
+      {
+        "id": "Administration",
+        "kind": "state",
+        "x": 70,
+        "y": 940,
+        "w": 260,
+        "h": 160,
+        "text": "UI-09  Plans /\npersonnel\nFR-12–FR-14, FR-21,\nFR-69",
+        "font": 22
+      },
+      {
+        "id": "Imports",
+        "kind": "state",
+        "x": 470,
+        "y": 940,
+        "w": 260,
+        "h": 160,
+        "text": "UI-10  Import /\nresults\nFR-38, FR-45–FR-46",
+        "font": 22
+      },
+      {
+        "id": "Report",
+        "kind": "state",
+        "x": 870,
+        "y": 940,
+        "w": 260,
+        "h": 180,
+        "text": "UI-13  Case findings\n/\nreport\nFR-50, FR-54–FR-55,\nFR-59",
+        "font": 22
+      },
+      {
+        "id": "Keys",
+        "kind": "state",
+        "x": 70,
+        "y": 1280,
+        "w": 260,
+        "h": 160,
+        "text": "UI-14  Integration\nkeys\nFR-35 (disable only)",
+        "font": 22
+      },
+      {
+        "id": "Specification",
+        "kind": "state",
+        "x": 470,
+        "y": 1280,
+        "w": 260,
+        "h": 160,
+        "text": "UI-05  Own\nspecifications\nFR-16, FR-66–FR-68",
+        "font": 22
+      },
+      {
+        "id": "Alerts",
+        "kind": "state",
+        "x": 870,
+        "y": 1280,
+        "w": 260,
+        "h": 160,
+        "text": "UI-11  Alerts /\nhistory\nFR-44, FR-47–FR-49",
+        "font": 22
+      },
+      {
+        "id": "Account",
+        "kind": "state",
+        "x": 70.0,
+        "y": 80,
+        "w": 260,
+        "h": 160,
+        "text": "UI-17  Password /\nsign\nout\nFR-03–FR-04",
+        "font": 22
+      },
+      {
+        "id": "Notices",
+        "kind": "state",
+        "x": 870.0,
+        "y": 80,
+        "w": 260,
+        "h": 160,
+        "text": "UI-18  Notices /\ntarget\nlinks\nFR-62–FR-63",
+        "font": 22
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "Login",
+        "label": "Open portal",
+        "labelFont": 22
+      },
+      {
+        "from": "start",
+        "to": "Setup",
+        "label": "Open setup link",
+        "labelFont": 22
+      },
+      {
+        "from": "Setup",
+        "to": "Login",
+        "label": "Complete\nsetup",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Onboarding",
+        "label": "Sign in [SA]\nPre-activation",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Overview",
+        "label": "Sign in [SA/OP]\nOperational",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Cases",
+        "label": "Sign in [IN]\nAssigned scope",
+        "labelFont": 22
+      },
+      {
+        "from": "Onboarding",
+        "to": "Overview",
+        "label": "Accept\n[SA]\n[BR-19]",
+        "labelFont": 22
+      },
+      {
+        "from": "Overview",
+        "to": "Administration",
+        "label": "Plans / personnel\n[SA]",
+        "labelFont": 22
+      },
+      {
+        "from": "Administration",
+        "to": "Keys",
+        "label": "Disable key [SA]",
+        "labelFont": 22
+      },
+      {
+        "from": "Onboarding",
+        "to": "Specification",
+        "label": "Own specifications\n[SA]",
+        "labelFont": 22
+      },
+      {
+        "from": "Overview",
+        "to": "Imports",
+        "label": "Import / results\n[SA / OP]",
+        "labelFont": 22
+      },
+      {
+        "from": "Overview",
+        "to": "Alerts",
+        "label": "Alerts / history [OP]",
+        "labelFont": 22
+      },
+      {
+        "from": "Overview",
+        "to": "Cases",
+        "label": "Cases\n[OP]",
+        "labelFont": 22
+      },
+      {
+        "from": "Cases",
+        "to": "Report",
+        "label": "Open case / report\n[OP / assigned IN]",
+        "labelFont": 22
+      },
+      {
+        "from": "Overview",
+        "to": "Report",
+        "label": "Read report [SA]",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Account",
+        "label": "After sign-in:\naccount\n[SA / OP / IN]",
+        "labelFont": 22
+      },
+      {
+        "from": "Login",
+        "to": "Notices",
+        "label": "After sign-in:\nnotices\n[SA / OP / IN]",
+        "labelFont": 22
+      },
+      {
+        "from": "Alerts",
+        "to": "Cases",
+        "label": "Request eligible case\n[OP]\n[BR-56–BR-57]",
+        "labelFont": 22
+      },
+      {
+        "from": "Notices",
+        "to": "Cases",
+        "label": "Follow authorized\ncase\n[OP / assigned IN]",
+        "labelFont": 22
+      }
+    ]
+  },
+  {
+    "key": "activity-wf01",
+    "title": "WF-01 — Enterprise setup and handover",
+    "width": 1480,
+    "height": 3160,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 536,
+        "y": 110,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "provision",
+        "kind": "action",
+        "x": 420,
+        "y": 185,
+        "w": 260,
+        "h": 160,
+        "text": "Create enterprise;\nassign Staff",
+        "font": 26
+      },
+      {
+        "id": "invite",
+        "kind": "action",
+        "x": 1140,
+        "y": 385,
+        "w": 260,
+        "h": 160,
+        "text": "Check unique\ndomain; create\nworkspace; email\nsetup link",
+        "font": 26
+      },
+      {
+        "id": "login",
+        "kind": "action",
+        "x": 60,
+        "y": 585,
+        "w": 260,
+        "h": 160,
+        "text": "Set password; log in\nto workspace",
+        "font": 26
+      },
+      {
+        "id": "spec",
+        "kind": "action",
+        "x": 60,
+        "y": 785,
+        "w": 260,
+        "h": 160,
+        "text": "Submit specification\nand sample data",
+        "font": 26
+      },
+      {
+        "id": "configEntry",
+        "kind": "merge",
+        "x": 846,
+        "y": 995,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "configure",
+        "kind": "action",
+        "x": 780,
+        "y": 1075,
+        "w": 260,
+        "h": 160,
+        "text": "Confirm\nspecification;\nconfigure draft",
+        "font": 26
+      },
+      {
+        "id": "test",
+        "kind": "action",
+        "x": 1140,
+        "y": 1285,
+        "w": 260,
+        "h": 160,
+        "text": "Test samples;\nremove test\npayloads",
+        "font": 26
+      },
+      {
+        "id": "ready",
+        "kind": "diamond",
+        "x": 760,
+        "y": 1495,
+        "w": 300,
+        "h": 210,
+        "text": "Ready?\n[BR-19,24]",
+        "font": 24
+      },
+      {
+        "id": "submit",
+        "kind": "action",
+        "x": 780,
+        "y": 1775,
+        "w": 260,
+        "h": 160,
+        "text": "Confirm readiness;\nsubmit revision",
+        "font": 26
+      },
+      {
+        "id": "approve",
+        "kind": "diamond",
+        "x": 400,
+        "y": 1995,
+        "w": 300,
+        "h": 210,
+        "text": "Approve?\n[BR-19–20]",
+        "font": 24
+      },
+      {
+        "id": "await",
+        "kind": "action",
+        "x": 1140,
+        "y": 2255,
+        "w": 260,
+        "h": 160,
+        "text": "Await SME\nactivation",
+        "font": 26
+      },
+      {
+        "id": "accept",
+        "kind": "diamond",
+        "x": 40,
+        "y": 2455,
+        "w": 300,
+        "h": 210,
+        "text": "Accept?\n[BR-19–20]",
+        "font": 24
+      },
+      {
+        "id": "reviseEntry",
+        "kind": "merge",
+        "x": 846,
+        "y": 2240,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "revise",
+        "kind": "action",
+        "x": 780,
+        "y": 2340,
+        "w": 260,
+        "h": 160,
+        "text": "Retain change\nrequest; revise and\nretest",
+        "font": 26
+      },
+      {
+        "id": "activate",
+        "kind": "action",
+        "x": 1140,
+        "y": 2825,
+        "w": 260,
+        "h": 160,
+        "text": "Activate enterprise;\nstart granted\nSubscription",
+        "font": 26
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 1256,
+        "y": 3060,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      }
+    ],
+    "edges": [
+      {
+        "to": "provision",
+        "labelFont": 24,
+        "from": "start"
+      },
+      {
+        "to": "invite",
+        "labelFont": 24,
+        "from": "provision"
+      },
+      {
+        "to": "login",
+        "labelFont": 24,
+        "from": "invite"
+      },
+      {
+        "to": "spec",
+        "labelFont": 24,
+        "from": "login"
+      },
+      {
+        "to": "configEntry",
+        "labelFont": 24,
+        "from": "spec"
+      },
+      {
+        "to": "configure",
+        "labelFont": 24,
+        "from": "configEntry"
+      },
+      {
+        "to": "test",
+        "labelFont": 24,
+        "from": "configure"
+      },
+      {
+        "to": "ready",
+        "labelFont": 24,
+        "from": "test"
+      },
+      {
+        "to": "submit",
+        "labelFont": 24,
+        "from": "ready",
+        "label": "Yes"
+      },
+      {
+        "to": "reviseEntry",
+        "labelFont": 24,
+        "from": "ready",
+        "label": "No",
+        "points": [
+          [
+            1060,
+            1600
+          ],
+          [
+            1100,
+            1600
+          ],
+          [
+            1100,
+            2254
+          ],
+          [
+            874,
+            2254
+          ]
+        ],
+        "labelAt": [
+          1140,
+          1770
+        ]
+      },
+      {
+        "to": "approve",
+        "labelFont": 24,
+        "from": "submit",
+        "points": [
+          [
+            910,
+            1935
+          ],
+          [
+            910,
+            1965
+          ],
+          [
+            550,
+            1965
+          ],
+          [
+            550,
+            1995
+          ]
+        ]
+      },
+      {
+        "to": "await",
+        "labelFont": 24,
+        "from": "approve",
+        "label": "Yes",
+        "points": [
+          [
+            550,
+            2205
+          ],
+          [
+            550,
+            2300
+          ],
+          [
+            1120,
+            2300
+          ],
+          [
+            1120,
+            2335
+          ],
+          [
+            1140,
+            2335
+          ]
+        ],
+        "labelAt": [
+          550,
+          2260
+        ]
+      },
+      {
+        "to": "reviseEntry",
+        "labelFont": 24,
+        "from": "approve",
+        "label": "Return",
+        "points": [
+          [
+            700,
+            2100
+          ],
+          [
+            860,
+            2100
+          ],
+          [
+            860,
+            2240
+          ]
+        ],
+        "labelAt": [
+          790,
+          2060
+        ]
+      },
+      {
+        "to": "accept",
+        "labelFont": 24,
+        "from": "await",
+        "points": [
+          [
+            1270,
+            2415
+          ],
+          [
+            1270,
+            2560
+          ],
+          [
+            340,
+            2560
+          ]
+        ]
+      },
+      {
+        "to": "activate",
+        "labelFont": 24,
+        "from": "accept",
+        "label": "Accept",
+        "points": [
+          [
+            190,
+            2665
+          ],
+          [
+            190,
+            2905
+          ],
+          [
+            1140,
+            2905
+          ]
+        ]
+      },
+      {
+        "to": "reviseEntry",
+        "labelFont": 24,
+        "from": "accept",
+        "label": "Changes",
+        "points": [
+          [
+            190,
+            2455
+          ],
+          [
+            190,
+            2225
+          ],
+          [
+            820,
+            2225
+          ],
+          [
+            820,
+            2254
+          ],
+          [
+            846,
+            2254
+          ]
+        ],
+        "labelAt": [
+          400,
+          2260
+        ]
+      },
+      {
+        "to": "revise",
+        "labelFont": 24,
+        "from": "reviseEntry"
+      },
+      {
+        "to": "configEntry",
+        "labelFont": 24,
+        "from": "revise",
+        "label": "Rework",
+        "points": [
+          [
+            910,
+            2500
+          ],
+          [
+            910,
+            2540
+          ],
+          [
+            740,
+            2540
+          ],
+          [
+            740,
+            1009
+          ],
+          [
+            846,
+            1009
+          ]
+        ],
+        "labelAt": [
+          700,
+          1150
+        ]
+      },
+      {
+        "to": "end",
+        "labelFont": 24,
+        "from": "activate"
+      }
+    ],
+    "frames": [
+      {
+        "x": 10,
+        "y": 65,
+        "w": 360,
+        "h": 3070,
+        "text": "SME Admin"
+      },
+      {
+        "x": 370,
+        "y": 65,
+        "w": 360,
+        "h": 3070,
+        "text": "Platform Admin"
+      },
+      {
+        "x": 730,
+        "y": 65,
+        "w": 360,
+        "h": 3070,
+        "text": "Implementation Staff"
+      },
+      {
+        "x": 1090,
+        "y": 65,
+        "w": 380,
+        "h": 3070,
+        "text": "SME-FraudGuard"
+      }
+    ]
+  },
+  {
+    "key": "activity-wf02",
+    "title": "WF-02 — Electricity and order-count detection from CSV",
+    "width": 2000,
+    "height": 3940,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 176,
+        "y": 110,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "upload",
+        "kind": "action",
+        "x": 60,
+        "y": 190,
+        "w": 260,
+        "h": 160,
+        "text": "Import electricity or\norder-count CSV",
+        "font": 26
+      },
+      {
+        "id": "fileValid",
+        "kind": "diamond",
+        "x": 730,
+        "y": 410,
+        "w": 300,
+        "h": 210,
+        "text": "Readable file?\n[BR-35,38]",
+        "font": 24
+      },
+      {
+        "id": "reject",
+        "kind": "action",
+        "x": 410,
+        "y": 440,
+        "w": 260,
+        "h": 160,
+        "text": "Reject unreadable\nfile / missing\ncolumns",
+        "font": 26
+      },
+      {
+        "id": "rejectEnd",
+        "kind": "final",
+        "x": 526,
+        "y": 670,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "rows",
+        "kind": "action",
+        "x": 750,
+        "y": 710,
+        "w": 260,
+        "h": 160,
+        "text": "Validate and\nnormalize; report\ninvalid rows; keep\nvalid rows",
+        "font": 26
+      },
+      {
+        "id": "hasRows",
+        "kind": "diamond",
+        "x": 730,
+        "y": 950,
+        "w": 300,
+        "h": 210,
+        "text": "New valid rows?\n[BR-37,39–41]",
+        "font": 24
+      },
+      {
+        "id": "empty",
+        "kind": "action",
+        "x": 410,
+        "y": 990,
+        "w": 260,
+        "h": 160,
+        "text": "Return row\noutcomes; no new\ndetection",
+        "font": 26
+      },
+      {
+        "id": "emptyEnd",
+        "kind": "final",
+        "x": 526,
+        "y": 1235,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "domain",
+        "kind": "diamond",
+        "x": 730,
+        "y": 1260,
+        "w": 300,
+        "h": 210,
+        "text": "Data type?\n[BR-18,36]",
+        "font": 24
+      },
+      {
+        "id": "electric",
+        "kind": "action",
+        "x": 430,
+        "y": 1540,
+        "w": 260,
+        "h": 160,
+        "text": "Prepare electricity\nreadings and\nintervals",
+        "font": 26
+      },
+      {
+        "id": "orders",
+        "kind": "action",
+        "x": 1230,
+        "y": 1540,
+        "w": 260,
+        "h": 160,
+        "text": "Prepare order\ncounts per time\ninterval",
+        "font": 26
+      },
+      {
+        "id": "domainMerge",
+        "kind": "merge",
+        "x": 866,
+        "y": 1775,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "plan",
+        "kind": "diamond",
+        "x": 730,
+        "y": 1860,
+        "w": 300,
+        "h": 210,
+        "text": "Applicable plan?\n[BR-26–27]",
+        "font": 24
+      },
+      {
+        "id": "rulesEntry",
+        "kind": "merge",
+        "x": 546,
+        "y": 2140,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "rules",
+        "kind": "action",
+        "x": 430,
+        "y": 2230,
+        "w": 260,
+        "h": 160,
+        "text": "Run active rules:\npower by time slot;\norders by window",
+        "font": 26
+      },
+      {
+        "id": "ai",
+        "kind": "action",
+        "x": 1230,
+        "y": 2140,
+        "w": 260,
+        "h": 160,
+        "text": "Evaluate\ncorresponding time\nseries with AI",
+        "font": 26
+      },
+      {
+        "id": "aiResult",
+        "kind": "diamond",
+        "x": 1210,
+        "y": 2390,
+        "w": 300,
+        "h": 210,
+        "text": "AI result?\n[BR-47–50]",
+        "font": 24
+      },
+      {
+        "id": "fallback",
+        "kind": "action",
+        "x": 830,
+        "y": 2470,
+        "w": 260,
+        "h": 160,
+        "text": "Set Fallback source;\nkeep Subscription;\nuse configured rules",
+        "font": 26
+      },
+      {
+        "id": "match",
+        "kind": "diamond",
+        "x": 410,
+        "y": 2570,
+        "w": 300,
+        "h": 210,
+        "text": "Any rule match?\n[BR-44]",
+        "font": 24
+      },
+      {
+        "id": "ruleAlert",
+        "kind": "action",
+        "x": 430,
+        "y": 2870,
+        "w": 260,
+        "h": 160,
+        "text": "Create one Rule\nAlert; retain all\nreasons and Rule /\nFallback source",
+        "font": 26
+      },
+      {
+        "id": "normalMerge",
+        "kind": "merge",
+        "x": 986,
+        "y": 2800,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "normal",
+        "kind": "action",
+        "x": 870,
+        "y": 2890,
+        "w": 260,
+        "h": 160,
+        "text": "Retain Normal\nresult; no new alert",
+        "font": 26
+      },
+      {
+        "id": "aiAlert",
+        "kind": "action",
+        "x": 1230,
+        "y": 2870,
+        "w": 260,
+        "h": 160,
+        "text": "Create linked AI\nAlert; retain interval\nand data",
+        "font": 26
+      },
+      {
+        "id": "outcomeMerge",
+        "kind": "merge",
+        "x": 866,
+        "y": 3160,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "retain",
+        "kind": "action",
+        "x": 750,
+        "y": 3240,
+        "w": 260,
+        "h": 160,
+        "text": "Retain scoped\nresults, alerts and\nrow outcomes",
+        "font": 26
+      },
+      {
+        "id": "review",
+        "kind": "action",
+        "x": 60,
+        "y": 3460,
+        "w": 260,
+        "h": 160,
+        "text": "Review available\nalerts and related\ndata",
+        "font": 26
+      },
+      {
+        "id": "dashboard",
+        "kind": "action",
+        "x": 1680,
+        "y": 3680,
+        "w": 260,
+        "h": 160,
+        "text": "View own enterprise\ntrends and alerts",
+        "font": 26
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 1796,
+        "y": 3870,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "alerts",
+        "kind": "diamond",
+        "x": 730,
+        "y": 3440,
+        "w": 300,
+        "h": 210,
+        "text": "Any alerts?\n[BR-44,48]",
+        "font": 24
+      },
+      {
+        "id": "dashboardEntry",
+        "kind": "merge",
+        "x": 1796,
+        "y": 3600,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      }
+    ],
+    "edges": [
+      {
+        "to": "upload",
+        "labelFont": 24,
+        "from": "start"
+      },
+      {
+        "to": "fileValid",
+        "labelFont": 24,
+        "from": "upload",
+        "points": [
+          [
+            320,
+            270
+          ],
+          [
+            880,
+            270
+          ],
+          [
+            880,
+            410
+          ]
+        ]
+      },
+      {
+        "to": "reject",
+        "labelFont": 24,
+        "from": "fileValid",
+        "label": "No"
+      },
+      {
+        "to": "rejectEnd",
+        "labelFont": 24,
+        "from": "reject"
+      },
+      {
+        "to": "rows",
+        "labelFont": 24,
+        "from": "fileValid",
+        "label": "Yes"
+      },
+      {
+        "to": "hasRows",
+        "labelFont": 24,
+        "from": "rows"
+      },
+      {
+        "to": "empty",
+        "labelFont": 24,
+        "from": "hasRows",
+        "label": "No"
+      },
+      {
+        "to": "emptyEnd",
+        "labelFont": 24,
+        "from": "empty"
+      },
+      {
+        "to": "domain",
+        "labelFont": 24,
+        "from": "hasRows",
+        "label": "Yes"
+      },
+      {
+        "to": "electric",
+        "labelFont": 24,
+        "from": "domain",
+        "label": "Electricity"
+      },
+      {
+        "to": "orders",
+        "labelFont": 24,
+        "from": "domain",
+        "label": "Order count"
+      },
+      {
+        "to": "domainMerge",
+        "labelFont": 24,
+        "from": "electric"
+      },
+      {
+        "to": "domainMerge",
+        "labelFont": 24,
+        "from": "orders"
+      },
+      {
+        "to": "plan",
+        "labelFont": 24,
+        "from": "domainMerge"
+      },
+      {
+        "to": "rulesEntry",
+        "labelFont": 24,
+        "from": "plan",
+        "label": "Free"
+      },
+      {
+        "to": "ai",
+        "labelFont": 24,
+        "from": "plan",
+        "label": "Subscription"
+      },
+      {
+        "to": "rules",
+        "labelFont": 24,
+        "from": "rulesEntry"
+      },
+      {
+        "to": "match",
+        "labelFont": 24,
+        "from": "rules"
+      },
+      {
+        "to": "aiResult",
+        "labelFont": 24,
+        "from": "ai"
+      },
+      {
+        "to": "aiAlert",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Anomaly"
+      },
+      {
+        "to": "normalMerge",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Normal"
+      },
+      {
+        "to": "fallback",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Failure"
+      },
+      {
+        "to": "rulesEntry",
+        "labelFont": 24,
+        "from": "fallback",
+        "label": "Fallback"
+      },
+      {
+        "to": "ruleAlert",
+        "labelFont": 24,
+        "from": "match",
+        "label": "Yes"
+      },
+      {
+        "to": "normalMerge",
+        "labelFont": 24,
+        "from": "match",
+        "label": "No"
+      },
+      {
+        "to": "normal",
+        "labelFont": 24,
+        "from": "normalMerge"
+      },
+      {
+        "to": "outcomeMerge",
+        "labelFont": 24,
+        "from": "ruleAlert"
+      },
+      {
+        "to": "outcomeMerge",
+        "labelFont": 24,
+        "from": "normal"
+      },
+      {
+        "to": "outcomeMerge",
+        "labelFont": 24,
+        "from": "aiAlert"
+      },
+      {
+        "to": "retain",
+        "labelFont": 24,
+        "from": "outcomeMerge"
+      },
+      {
+        "to": "alerts",
+        "labelFont": 24,
+        "from": "retain"
+      },
+      {
+        "to": "review",
+        "labelFont": 24,
+        "from": "alerts",
+        "label": "Yes"
+      },
+      {
+        "to": "dashboardEntry",
+        "labelFont": 24,
+        "from": "alerts",
+        "label": "No"
+      },
+      {
+        "to": "dashboardEntry",
+        "labelFont": 24,
+        "from": "review"
+      },
+      {
+        "to": "dashboard",
+        "labelFont": 24,
+        "from": "dashboardEntry"
+      },
+      {
+        "to": "end",
+        "labelFont": 24,
+        "from": "dashboard"
+      }
+    ],
+    "frames": [
+      {
+        "x": 10,
+        "y": 65,
+        "w": 360,
+        "h": 3850,
+        "text": "Operator"
+      },
+      {
+        "x": 370,
+        "y": 65,
+        "w": 1260,
+        "h": 3850,
+        "text": "SME-FraudGuard"
+      },
+      {
+        "x": 1630,
+        "y": 65,
+        "w": 360,
+        "h": 3850,
+        "text": "SME Admin"
+      }
+    ]
+  },
+  {
+    "key": "activity-wf03",
+    "title": "WF-03 — Order-event detection through REST API",
+    "width": 2260,
+    "height": 3450,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 176,
+        "y": 110,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "send",
+        "kind": "action",
+        "x": 60,
+        "y": 190,
+        "w": 260,
+        "h": 160,
+        "text": "Send order event\nwith API key",
+        "font": 26
+      },
+      {
+        "id": "key",
+        "kind": "diamond",
+        "x": 710,
+        "y": 410,
+        "w": 300,
+        "h": 210,
+        "text": "Authorized key?\n[BR-42–43]",
+        "font": 24
+      },
+      {
+        "id": "deny",
+        "kind": "action",
+        "x": 410,
+        "y": 440,
+        "w": 260,
+        "h": 160,
+        "text": "Reject request; no\nrecord or alert",
+        "font": 26
+      },
+      {
+        "id": "denyEnd",
+        "kind": "final",
+        "x": 526,
+        "y": 650,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "validate",
+        "kind": "action",
+        "x": 730,
+        "y": 710,
+        "w": 260,
+        "h": 160,
+        "text": "Validate; normalize;\nresolve event\nidentity",
+        "font": 26
+      },
+      {
+        "id": "valid",
+        "kind": "diamond",
+        "x": 710,
+        "y": 950,
+        "w": 300,
+        "h": 210,
+        "text": "New valid event?\n[BR-36–41]",
+        "font": 24
+      },
+      {
+        "id": "invalid",
+        "kind": "action",
+        "x": 410,
+        "y": 990,
+        "w": 260,
+        "h": 160,
+        "text": "Return invalid /\nduplicate / conflict\noutcome",
+        "font": 26
+      },
+      {
+        "id": "invalidEnd",
+        "kind": "final",
+        "x": 526,
+        "y": 1210,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "plan",
+        "kind": "diamond",
+        "x": 710,
+        "y": 1260,
+        "w": 300,
+        "h": 210,
+        "text": "Applicable plan?\n[BR-26–27]",
+        "font": 24
+      },
+      {
+        "id": "ruleEntry",
+        "kind": "merge",
+        "x": 526,
+        "y": 1550,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "rules",
+        "kind": "action",
+        "x": 410,
+        "y": 1640,
+        "w": 260,
+        "h": 160,
+        "text": "Evaluate active\nrules; retain\nmatched conditions",
+        "font": 26
+      },
+      {
+        "id": "series",
+        "kind": "action",
+        "x": 1190,
+        "y": 1540,
+        "w": 260,
+        "h": 160,
+        "text": "Build order-count\nintervals from\nevents",
+        "font": 26
+      },
+      {
+        "id": "ai",
+        "kind": "action",
+        "x": 1190,
+        "y": 1760,
+        "w": 260,
+        "h": 160,
+        "text": "Evaluate order-count\ntime series with AI",
+        "font": 26
+      },
+      {
+        "id": "aiResult",
+        "kind": "diamond",
+        "x": 1170,
+        "y": 1990,
+        "w": 300,
+        "h": 210,
+        "text": "AI result?\n[BR-47–50]",
+        "font": 24
+      },
+      {
+        "id": "fallback",
+        "kind": "action",
+        "x": 790,
+        "y": 1990,
+        "w": 260,
+        "h": 160,
+        "text": "Set Fallback source;\nkeep Subscription;\nuse configured rules",
+        "font": 26
+      },
+      {
+        "id": "match",
+        "kind": "diamond",
+        "x": 390,
+        "y": 1990,
+        "w": 300,
+        "h": 210,
+        "text": "Any rule match?\n[BR-44]",
+        "font": 24
+      },
+      {
+        "id": "ruleAlert",
+        "kind": "action",
+        "x": 410,
+        "y": 2340,
+        "w": 260,
+        "h": 160,
+        "text": "Create one Rule\nAlert; retain all\nmatched reasons",
+        "font": 26
+      },
+      {
+        "id": "normalMerge",
+        "kind": "merge",
+        "x": 906,
+        "y": 2300,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "normal",
+        "kind": "action",
+        "x": 790,
+        "y": 2390,
+        "w": 260,
+        "h": 160,
+        "text": "Retain Normal; no\nnew alert",
+        "font": 26
+      },
+      {
+        "id": "aiAlert",
+        "kind": "action",
+        "x": 1190,
+        "y": 2340,
+        "w": 260,
+        "h": 160,
+        "text": "Create AI Alert for\nthe anomalous\ninterval",
+        "font": 26
+      },
+      {
+        "id": "alertMerge",
+        "kind": "merge",
+        "x": 1666,
+        "y": 2600,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "review",
+        "kind": "action",
+        "x": 1580,
+        "y": 2690,
+        "w": 260,
+        "h": 160,
+        "text": "Review available\nalerts; mark Rule\nAlert viewed",
+        "font": 26
+      },
+      {
+        "id": "resultMerge",
+        "kind": "merge",
+        "x": 906,
+        "y": 2920,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "dashboard",
+        "kind": "action",
+        "x": 1940,
+        "y": 3080,
+        "w": 260,
+        "h": 160,
+        "text": "View own enterprise\norder trends and\nalerts",
+        "font": 26
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 2056,
+        "y": 3360,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      }
+    ],
+    "edges": [
+      {
+        "to": "send",
+        "labelFont": 24,
+        "from": "start"
+      },
+      {
+        "to": "key",
+        "labelFont": 24,
+        "from": "send",
+        "points": [
+          [
+            320,
+            270
+          ],
+          [
+            860,
+            270
+          ],
+          [
+            860,
+            410
+          ]
+        ]
+      },
+      {
+        "to": "deny",
+        "labelFont": 24,
+        "from": "key",
+        "label": "No"
+      },
+      {
+        "to": "denyEnd",
+        "labelFont": 24,
+        "from": "deny"
+      },
+      {
+        "to": "validate",
+        "labelFont": 24,
+        "from": "key",
+        "label": "Yes"
+      },
+      {
+        "to": "valid",
+        "labelFont": 24,
+        "from": "validate"
+      },
+      {
+        "to": "invalid",
+        "labelFont": 24,
+        "from": "valid",
+        "label": "No"
+      },
+      {
+        "to": "invalidEnd",
+        "labelFont": 24,
+        "from": "invalid"
+      },
+      {
+        "to": "plan",
+        "labelFont": 24,
+        "from": "valid",
+        "label": "Yes"
+      },
+      {
+        "to": "ruleEntry",
+        "labelFont": 24,
+        "from": "plan",
+        "label": "Free"
+      },
+      {
+        "to": "series",
+        "labelFont": 24,
+        "from": "plan",
+        "label": "Subscription"
+      },
+      {
+        "to": "rules",
+        "labelFont": 24,
+        "from": "ruleEntry"
+      },
+      {
+        "to": "match",
+        "labelFont": 24,
+        "from": "rules"
+      },
+      {
+        "to": "ai",
+        "labelFont": 24,
+        "from": "series"
+      },
+      {
+        "to": "aiResult",
+        "labelFont": 24,
+        "from": "ai"
+      },
+      {
+        "to": "aiAlert",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Anomaly"
+      },
+      {
+        "to": "normalMerge",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Normal"
+      },
+      {
+        "to": "fallback",
+        "labelFont": 24,
+        "from": "aiResult",
+        "label": "Failure"
+      },
+      {
+        "to": "ruleEntry",
+        "labelFont": 24,
+        "from": "fallback",
+        "label": "Fallback"
+      },
+      {
+        "to": "ruleAlert",
+        "labelFont": 24,
+        "from": "match",
+        "label": "Yes"
+      },
+      {
+        "to": "normalMerge",
+        "labelFont": 24,
+        "from": "match",
+        "label": "No"
+      },
+      {
+        "to": "normal",
+        "labelFont": 24,
+        "from": "normalMerge"
+      },
+      {
+        "to": "resultMerge",
+        "labelFont": 24,
+        "from": "normal"
+      },
+      {
+        "to": "alertMerge",
+        "labelFont": 24,
+        "from": "ruleAlert"
+      },
+      {
+        "to": "alertMerge",
+        "labelFont": 24,
+        "from": "aiAlert"
+      },
+      {
+        "to": "review",
+        "labelFont": 24,
+        "from": "alertMerge"
+      },
+      {
+        "to": "resultMerge",
+        "labelFont": 24,
+        "from": "review"
+      },
+      {
+        "to": "dashboard",
+        "labelFont": 24,
+        "from": "resultMerge"
+      },
+      {
+        "to": "end",
+        "labelFont": 24,
+        "from": "dashboard"
+      }
+    ],
+    "frames": [
+      {
+        "x": 10,
+        "y": 65,
+        "w": 360,
+        "h": 3360,
+        "text": "Customer Sales System"
+      },
+      {
+        "x": 370,
+        "y": 65,
+        "w": 1160,
+        "h": 3360,
+        "text": "SME-FraudGuard"
+      },
+      {
+        "x": 1530,
+        "y": 65,
+        "w": 360,
+        "h": 3360,
+        "text": "Operator"
+      },
+      {
+        "x": 1890,
+        "y": 65,
+        "w": 360,
+        "h": 3360,
+        "text": "SME Admin"
+      }
+    ]
+  },
+  {
+    "key": "activity-wf04",
+    "title": "WF-04 — AI-alert investigation and reporting",
+    "width": 2000,
+    "height": 3500,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 176,
+        "y": 110,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "select",
+        "kind": "action",
+        "x": 60,
+        "y": 190,
+        "w": 260,
+        "h": 160,
+        "text": "Select related AI\nAlerts; request one\ncase",
+        "font": 26
+      },
+      {
+        "id": "eligible",
+        "kind": "diamond",
+        "x": 500,
+        "y": 410,
+        "w": 300,
+        "h": 210,
+        "text": "Eligible alerts?\n[BR-56–57]",
+        "font": 24
+      },
+      {
+        "id": "deny",
+        "kind": "action",
+        "x": 960,
+        "y": 440,
+        "w": 260,
+        "h": 160,
+        "text": "Reject case request",
+        "font": 26
+      },
+      {
+        "id": "denyEnd",
+        "kind": "final",
+        "x": 1076,
+        "y": 650,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "open",
+        "kind": "action",
+        "x": 520,
+        "y": 730,
+        "w": 260,
+        "h": 160,
+        "text": "Create case; link\nalerts; set Open",
+        "font": 26
+      },
+      {
+        "id": "assign",
+        "kind": "action",
+        "x": 60,
+        "y": 950,
+        "w": 260,
+        "h": 160,
+        "text": "Assign Investigator",
+        "font": 26
+      },
+      {
+        "id": "investigating",
+        "kind": "action",
+        "x": 520,
+        "y": 1170,
+        "w": 260,
+        "h": 160,
+        "text": "Set Investigating;\nretain assignment\nhistory",
+        "font": 26
+      },
+      {
+        "id": "investigationEntry",
+        "kind": "merge",
+        "x": 1416,
+        "y": 1410,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "findings",
+        "kind": "action",
+        "x": 1320,
+        "y": 1490,
+        "w": 260,
+        "h": 160,
+        "text": "Review linked data;\nrecord findings",
+        "font": 26
+      },
+      {
+        "id": "submit",
+        "kind": "action",
+        "x": 1320,
+        "y": 1720,
+        "w": 260,
+        "h": 160,
+        "text": "Submit investigation\nreport",
+        "font": 26
+      },
+      {
+        "id": "pending",
+        "kind": "action",
+        "x": 520,
+        "y": 1950,
+        "w": 260,
+        "h": 160,
+        "text": "Retain report; set\nPending Review",
+        "font": 26
+      },
+      {
+        "id": "review",
+        "kind": "diamond",
+        "x": 40,
+        "y": 2200,
+        "w": 300,
+        "h": 210,
+        "text": "More evidence?\n[BR-63–65]",
+        "font": 24
+      },
+      {
+        "id": "comments",
+        "kind": "action",
+        "x": 60,
+        "y": 2530,
+        "w": 260,
+        "h": 160,
+        "text": "Record reasons;\nrequest additional\nwork",
+        "font": 26
+      },
+      {
+        "id": "return",
+        "kind": "action",
+        "x": 520,
+        "y": 2530,
+        "w": 260,
+        "h": 160,
+        "text": "Retain report and\nreasons; return to\nInvestigating",
+        "font": 26
+      },
+      {
+        "id": "conclusion",
+        "kind": "action",
+        "x": 60,
+        "y": 2820,
+        "w": 260,
+        "h": 160,
+        "text": "Confirm allowed\nfinal conclusion",
+        "font": 26
+      },
+      {
+        "id": "closed",
+        "kind": "action",
+        "x": 520,
+        "y": 3030,
+        "w": 260,
+        "h": 160,
+        "text": "Set Closed; retain\nreport, conclusion\nand history",
+        "font": 26
+      },
+      {
+        "id": "dashboard",
+        "kind": "action",
+        "x": 1680,
+        "y": 3230,
+        "w": 260,
+        "h": 160,
+        "text": "View confirmed\nreport and\nconclusion",
+        "font": 26
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 1796,
+        "y": 3420,
+        "w": 28,
+        "h": 28,
+        "text": "",
+        "font": 26
+      }
+    ],
+    "edges": [
+      {
+        "to": "select",
+        "labelFont": 24,
+        "from": "start"
+      },
+      {
+        "to": "eligible",
+        "labelFont": 24,
+        "from": "select"
+      },
+      {
+        "to": "deny",
+        "labelFont": 24,
+        "from": "eligible",
+        "label": "No"
+      },
+      {
+        "to": "denyEnd",
+        "labelFont": 24,
+        "from": "deny"
+      },
+      {
+        "to": "open",
+        "labelFont": 24,
+        "from": "eligible",
+        "label": "Yes"
+      },
+      {
+        "to": "assign",
+        "labelFont": 24,
+        "from": "open"
+      },
+      {
+        "to": "investigating",
+        "labelFont": 24,
+        "from": "assign"
+      },
+      {
+        "to": "investigationEntry",
+        "labelFont": 24,
+        "from": "investigating"
+      },
+      {
+        "to": "findings",
+        "labelFont": 24,
+        "from": "investigationEntry"
+      },
+      {
+        "to": "submit",
+        "labelFont": 24,
+        "from": "findings"
+      },
+      {
+        "to": "pending",
+        "labelFont": 24,
+        "from": "submit"
+      },
+      {
+        "to": "review",
+        "labelFont": 24,
+        "from": "pending"
+      },
+      {
+        "to": "comments",
+        "labelFont": 24,
+        "from": "review",
+        "label": "Yes"
+      },
+      {
+        "to": "return",
+        "labelFont": 24,
+        "from": "comments"
+      },
+      {
+        "to": "investigationEntry",
+        "labelFont": 24,
+        "from": "return",
+        "label": "More work"
+      },
+      {
+        "to": "conclusion",
+        "labelFont": 24,
+        "from": "review",
+        "label": "No"
+      },
+      {
+        "to": "closed",
+        "labelFont": 24,
+        "from": "conclusion"
+      },
+      {
+        "to": "dashboard",
+        "labelFont": 24,
+        "from": "closed"
+      },
+      {
+        "to": "end",
+        "labelFont": 24,
+        "from": "dashboard"
+      }
+    ],
+    "frames": [
+      {
+        "x": 10,
+        "y": 65,
+        "w": 360,
+        "h": 3410,
+        "text": "Operator"
+      },
+      {
+        "x": 370,
+        "y": 65,
+        "w": 900,
+        "h": 3410,
+        "text": "SME-FraudGuard"
+      },
+      {
+        "x": 1270,
+        "y": 65,
+        "w": 360,
+        "h": 3410,
+        "text": "Investigator"
+      },
+      {
+        "x": 1630,
+        "y": 65,
+        "w": 360,
+        "h": 3410,
+        "text": "SME Admin"
+      }
+    ]
+  },
+  {
+    "key": "activity-overall",
+    "title": "Overall business flow — SME-FraudGuard",
+    "width": 1340,
+    "height": 1770,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "initial",
+        "x": 15,
+        "y": 100,
+        "w": 24,
+        "h": 24,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "needs",
+        "kind": "action",
+        "x": 15,
+        "y": 150,
+        "w": 190,
+        "h": 120,
+        "text": "Request\nservice",
+        "font": 26
+      },
+      {
+        "id": "setup",
+        "kind": "action",
+        "x": 235,
+        "y": 300,
+        "w": 190,
+        "h": 120,
+        "text": "Set up scope;\nassign Staff",
+        "font": 26
+      },
+      {
+        "id": "config",
+        "kind": "action",
+        "x": 455,
+        "y": 450,
+        "w": 190,
+        "h": 120,
+        "text": "WF-01\nConfigure;\ntest samples",
+        "font": 26
+      },
+      {
+        "id": "approve",
+        "kind": "action",
+        "x": 235,
+        "y": 620,
+        "w": 190,
+        "h": 120,
+        "text": "Approve\nrevision\n[BR-19]",
+        "font": 26
+      },
+      {
+        "id": "accept",
+        "kind": "action",
+        "x": 15,
+        "y": 790,
+        "w": 190,
+        "h": 120,
+        "text": "Accept\nhandover\n[BR-19]",
+        "font": 26
+      },
+      {
+        "id": "detect",
+        "kind": "action",
+        "x": 675,
+        "y": 960,
+        "w": 190,
+        "h": 120,
+        "text": "WF-02 / 03\nValidate;\ndetect",
+        "font": 26
+      },
+      {
+        "id": "review",
+        "kind": "diamond",
+        "x": 895,
+        "y": 1130,
+        "w": 190,
+        "h": 160,
+        "text": "Case?\n[BR-56]",
+        "font": 26
+      },
+      {
+        "id": "investigate",
+        "kind": "action",
+        "x": 1115,
+        "y": 1350,
+        "w": 190,
+        "h": 120,
+        "text": "WF-04\nInvestigate;\nsubmit report",
+        "font": 26
+      },
+      {
+        "id": "conclude",
+        "kind": "action",
+        "x": 895,
+        "y": 1530,
+        "w": 190,
+        "h": 120,
+        "text": "Review;\nconclude\n[BR-63–65]",
+        "font": 26
+      },
+      {
+        "id": "end",
+        "kind": "final",
+        "x": 675,
+        "y": 1690,
+        "w": 26,
+        "h": 26,
+        "text": "",
+        "font": 26
+      },
+      {
+        "id": "done",
+        "kind": "merge",
+        "x": 700,
+        "y": 1640,
+        "w": 24,
+        "h": 24,
+        "text": ""
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "needs"
+      },
+      {
+        "from": "needs",
+        "to": "setup"
+      },
+      {
+        "from": "setup",
+        "to": "config"
+      },
+      {
+        "from": "config",
+        "to": "approve"
+      },
+      {
+        "from": "approve",
+        "to": "accept"
+      },
+      {
+        "from": "accept",
+        "to": "detect"
+      },
+      {
+        "from": "detect",
+        "to": "review"
+      },
+      {
+        "from": "review",
+        "to": "investigate",
+        "label": "Yes",
+        "labelFont": 24
+      },
+      {
+        "from": "review",
+        "to": "done",
+        "label": "No",
+        "labelFont": 24
+      },
+      {
+        "from": "investigate",
+        "to": "conclude"
+      },
+      {
+        "from": "conclude",
+        "to": "done"
+      },
+      {
+        "from": "done",
+        "to": "end"
+      }
+    ],
+    "frames": [
+      {
+        "x": 5,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "SME Admin"
+      },
+      {
+        "x": 225,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "Platform Admin"
+      },
+      {
+        "x": 445,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "Impl. Staff"
+      },
+      {
+        "x": 665,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "System"
+      },
+      {
+        "x": 885,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "Operator"
+      },
+      {
+        "x": 1105,
+        "y": 60,
+        "w": 220,
+        "h": 1680,
+        "text": "Investigator"
+      }
+    ]
+  },
+  {
+    "key": "uc-overview",
+    "title": "Use-case overview — principal goals",
+    "width": 1100,
+    "height": 1390,
+    "directAssociations": true,
+    "nodes": [
+      {
+        "id": "PA",
+        "kind": "actor",
+        "x": 15,
+        "y": 150,
+        "w": 180,
+        "h": 140,
+        "text": "Platform Admin"
+      },
+      {
+        "id": "ST",
+        "kind": "actor",
+        "x": 905,
+        "y": 290,
+        "w": 180,
+        "h": 140,
+        "text": "Implementation\nStaff"
+      },
+      {
+        "id": "SA",
+        "kind": "actor",
+        "x": 15,
+        "y": 590,
+        "w": 180,
+        "h": 140,
+        "text": "SME Admin"
+      },
+      {
+        "id": "CD",
+        "kind": "actor",
+        "x": 905,
+        "y": 590,
+        "w": 180,
+        "h": 140,
+        "text": "Customer Data\nSystems «system»"
+      },
+      {
+        "id": "OP",
+        "kind": "actor",
+        "x": 15,
+        "y": 1030,
+        "w": 180,
+        "h": 140,
+        "text": "Operator"
+      },
+      {
+        "id": "IN",
+        "kind": "actor",
+        "x": 905,
+        "y": 1030,
+        "w": 180,
+        "h": 140,
+        "text": "Investigator"
+      },
+      {
+        "id": "U4",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 140,
+        "w": 370,
+        "h": 120,
+        "text": "UC-04\nManage Customers\nand Workspaces",
+        "font": 22
+      },
+      {
+        "id": "U12",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 280,
+        "w": 370,
+        "h": 120,
+        "text": "UC-12\nConfigure Fields and\nChannel Mappings",
+        "font": 22
+      },
+      {
+        "id": "U17",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 420,
+        "w": 370,
+        "h": 120,
+        "text": "UC-17\nActivate Workspace",
+        "font": 22
+      },
+      {
+        "id": "U20",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 560,
+        "w": 370,
+        "h": 120,
+        "text": "UC-20\nSubmit Observations\nthrough REST",
+        "font": 22
+      },
+      {
+        "id": "U26",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 700,
+        "w": 370,
+        "h": 120,
+        "text": "UC-26\nReview AI Alerts",
+        "font": 22
+      },
+      {
+        "id": "U27",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 840,
+        "w": 370,
+        "h": 120,
+        "text": "UC-27\nOpen Investigation\nCase",
+        "font": 22
+      },
+      {
+        "id": "U29",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 980,
+        "w": 370,
+        "h": 120,
+        "text": "UC-29\nInvestigate Case",
+        "font": 22
+      },
+      {
+        "id": "U32",
+        "kind": "ellipse",
+        "x": 365,
+        "y": 1120,
+        "w": 370,
+        "h": 120,
+        "text": "UC-32\nView Investigation\nReports",
+        "font": 22
+      }
+    ],
+    "edges": [
+      {
+        "from": "PA",
+        "to": "U4",
+        "arrow": false
+      },
+      {
+        "from": "ST",
+        "to": "U12",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U17",
+        "arrow": false
+      },
+      {
+        "from": "SA",
+        "to": "U32",
+        "arrow": false
+      },
+      {
+        "from": "CD",
+        "to": "U20",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U26",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U27",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U29",
+        "arrow": false
+      },
+      {
+        "from": "OP",
+        "to": "U32",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U29",
+        "arrow": false
+      },
+      {
+        "from": "IN",
+        "to": "U32",
+        "arrow": false
+      }
+    ],
+    "frames": [
+      {
+        "x": 285,
+        "y": 80,
+        "w": 530,
+        "h": 1240,
+        "text": "SME-FraudGuard"
+      }
+    ]
+  }
+]

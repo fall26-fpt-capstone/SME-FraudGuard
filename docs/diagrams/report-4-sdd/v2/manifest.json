@@ -1,0 +1,252 @@
+[
+  {
+    "key": "component",
+    "figure": "Figure 1.1-1",
+    "title": "System architecture and intended hosted technology profile",
+    "slot": "1.1",
+    "caption": "Figure 1.1-1. SME-FraudGuard system architecture and intended hosted technology profile.",
+    "kind": "architecture",
+    "width": 3000,
+    "height": 2250
+  },
+  {
+    "key": "deployment",
+    "figure": "Figure 1.2-1",
+    "title": "Local Docker deployment profile",
+    "slot": "1.2",
+    "caption": "Figure 1.2-1. The local Compose profile separates application runtimes, private data services and the external merchant demonstration.",
+    "kind": "deployment",
+    "width": 2480,
+    "height": 3080
+  },
+  {
+    "key": "concept-setup",
+    "figure": "Figure 2.1-1a",
+    "title": "Conceptual view \u2014 customer preparation and plans",
+    "slot": "2.1",
+    "caption": "Figure 2.1-1a. Customer preparation and commercial terms are distinct business concepts.",
+    "kind": "conceptual",
+    "width": 2200,
+    "height": 656
+  },
+  {
+    "key": "concept-detection",
+    "figure": "Figure 2.1-1b",
+    "title": "Conceptual view \u2014 observations and detection",
+    "slot": "2.1",
+    "caption": "Figure 2.1-1b. Accepted observations retain configuration and detection provenance.",
+    "kind": "conceptual",
+    "width": 1003,
+    "height": 922
+  },
+  {
+    "key": "concept-cases",
+    "figure": "Figure 2.1-1c",
+    "title": "Conceptual view \u2014 investigation and retained outcomes",
+    "slot": "2.1",
+    "caption": "Figure 2.1-1c. Cases retain human findings and reports without converting anomaly into proven fraud.",
+    "kind": "conceptual",
+    "width": 1599,
+    "height": 507
+  },
+  {
+    "key": "logical-identity",
+    "figure": "Figure 2.2-1a",
+    "title": "Identity and credential history",
+    "slot": "2.2",
+    "caption": "Figure 2.2-1a. Identity and credential history: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1690,
+    "height": 1323
+  },
+  {
+    "key": "logical-onboarding",
+    "figure": "Figure 2.2-1b",
+    "title": "Enterprise preparation and handover",
+    "slot": "2.2",
+    "caption": "Figure 2.2-1b. Enterprise preparation and handover: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1832,
+    "height": 1671
+  },
+  {
+    "key": "logical-commercial",
+    "figure": "Figure 2.2-1c",
+    "title": "Offers, purchases and entitlement",
+    "slot": "2.2",
+    "caption": "Figure 2.2-1c. Offers, purchases and entitlement: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1768,
+    "height": 1578
+  },
+  {
+    "key": "logical-configuration",
+    "figure": "Figure 2.2-2a",
+    "title": "Versioned configuration and application",
+    "slot": "2.2",
+    "caption": "Figure 2.2-2a. Versioned configuration and application: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1287,
+    "height": 1854
+  },
+  {
+    "key": "logical-ingestion",
+    "figure": "Figure 2.2-2b",
+    "title": "Accepted input and file outcomes",
+    "slot": "2.2",
+    "caption": "Figure 2.2-2b. Accepted input and file outcomes: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1398,
+    "height": 1323
+  },
+  {
+    "key": "logical-detection",
+    "figure": "Figure 2.2-2c",
+    "title": "Attempts, alerts and AI controls",
+    "slot": "2.2",
+    "caption": "Figure 2.2-2c. Attempts, alerts and AI controls: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1252,
+    "height": 1396
+  },
+  {
+    "key": "logical-investigation",
+    "figure": "Figure 2.2-3a",
+    "title": "Investigation lifecycle and reports",
+    "slot": "2.2",
+    "caption": "Figure 2.2-3a. Investigation lifecycle and reports: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1231,
+    "height": 975
+  },
+  {
+    "key": "logical-reporting",
+    "figure": "Figure 2.2-3b",
+    "title": "Reporting, notices, audit and field access",
+    "slot": "2.2",
+    "caption": "Figure 2.2-3b. Reporting, notices, audit and field access: declared keys and lifecycle fields; full columns and cross-view references remain in the source schema.",
+    "kind": "logical",
+    "width": 1231,
+    "height": 1359
+  },
+  {
+    "key": "class-detection",
+    "figure": "Figure 3.1-1",
+    "title": "Core responsibilities \u2014 configuration and detection",
+    "slot": "3.1",
+    "caption": "Figure 3.1-1. Services own configuration, identity and detection guards while adapters isolate the private model contract.",
+    "kind": "class",
+    "width": 2280,
+    "height": 2908
+  },
+  {
+    "key": "class-cases",
+    "figure": "Figure 3.1-2",
+    "title": "Core responsibilities \u2014 cases, payment and delivery",
+    "slot": "3.1",
+    "caption": "Figure 3.1-2. Case guards, verified entitlement and independent email delivery remain separate service responsibilities.",
+    "kind": "class",
+    "width": 2280,
+    "height": 3158
+  },
+  {
+    "key": "sequence-handover",
+    "figure": "Figure 3.2-1",
+    "title": "Exact-revision readiness, approval and activation",
+    "slot": "3.2.1",
+    "caption": "Figure 3.2-1. Staff readiness, PA approval and SME acceptance apply to the same tested revision before operation starts.",
+    "kind": "sequence",
+    "width": 1900,
+    "height": 1908
+  },
+  {
+    "key": "sequence-detection",
+    "figure": "Figure 3.2-2",
+    "title": "Accepted identity, AI fallback and retained recovery",
+    "slot": "3.2.2",
+    "caption": "Figure 3.2-2. Initial acceptance and detection share a transaction while fallback and recovery preserve identity and prior evidence.",
+    "kind": "sequence",
+    "width": 2104,
+    "height": 2623
+  },
+  {
+    "key": "sequence-investigation",
+    "figure": "Figure 3.2-3",
+    "title": "Case linkage and immutable report review",
+    "slot": "3.2.3",
+    "caption": "Figure 3.2-3. Case guards prevent invalid linkage and retain each submitted report through return or confirmed closure.",
+    "kind": "sequence",
+    "width": 1725,
+    "height": 1819
+  },
+  {
+    "key": "sequence-payment",
+    "figure": "Figure 3.2-4",
+    "title": "Verified payment and one-time entitlement",
+    "slot": "3.2.4",
+    "caption": "Figure 3.2-4. Signed provider context and locked idempotent application prevent duplicate paid entitlement effects.",
+    "kind": "sequence",
+    "width": 2166,
+    "height": 1855
+  },
+  {
+    "key": "sequence-email",
+    "figure": "Figure 3.2-5",
+    "title": "Committed notices and independent email dispatch",
+    "slot": "3.2.5",
+    "caption": "Figure 3.2-5. Notification records commit with the business action while scheduled email delivery fails or retries independently.",
+    "kind": "sequence",
+    "width": 2134,
+    "height": 1789
+  },
+  {
+    "key": "algorithm-routing",
+    "figure": "Figure 3.3-1",
+    "title": "Algorithm 1 \u2014 normalization and plan routing",
+    "slot": "3.3",
+    "caption": "Figure 3.3-1. Typed validation, scoped identity and entitlement routing produce reconciled outcomes without fabricated Normal results.",
+    "kind": "algorithm",
+    "width": 3202,
+    "height": 3249
+  },
+  {
+    "key": "algorithm-electricity",
+    "figure": "Figure 3.3-2",
+    "title": "Algorithm 2 \u2014 pinned electricity inference",
+    "slot": "3.3",
+    "caption": "Figure 3.3-2. Validated electricity inputs follow the pinned model procedure and fail explicitly when inference is unavailable.",
+    "kind": "algorithm",
+    "width": 954,
+    "height": 2892
+  },
+  {
+    "key": "ui-configuration",
+    "figure": "Figure 3.5-1",
+    "title": "Configuration and sample evidence",
+    "slot": "3.5",
+    "caption": "Figure 3.5-1. Configuration and sample evidence remain tied to an exact candidate before readiness and acceptance.",
+    "kind": "ui",
+    "width": 2800,
+    "height": 2140
+  },
+  {
+    "key": "ui-observations",
+    "figure": "Figure 3.5-2",
+    "title": "Import outcomes and detection",
+    "slot": "3.5",
+    "caption": "Figure 3.5-2. Import outcomes reconcile every row while detection source and failures remain distinct.",
+    "kind": "ui",
+    "width": 2800,
+    "height": 2140
+  },
+  {
+    "key": "ui-investigation",
+    "figure": "Figure 3.5-3",
+    "title": "Case report and Operator review",
+    "slot": "3.5",
+    "caption": "Figure 3.5-3. Assigned work and immutable submissions support an explicit Operator decision instead of automatic closure.",
+    "kind": "ui",
+    "width": 2800,
+    "height": 2140
+  }
+]

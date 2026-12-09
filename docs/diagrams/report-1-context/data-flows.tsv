@@ -1,0 +1,19 @@
+ID	External entity	Direction relative to SME-FraudGuard	Data
+flow01	platform	IN	Customer / plan data, role assignments, approval decisions
+flow02	platform	OUT	Platform status, customer / plan records, approval information
+flow03	staff	IN	Requirements, data specifications, rules, samples, readiness records
+flow04	staff	OUT	Assigned customers, configuration and sample-test results
+flow05	admin	IN	Requirements, handover and access decisions, subscription selections
+flow06	admin	OUT	Onboarding status, plan / access records, dashboards and reports
+flow07	operator	IN	CSV / Excel records, review findings, case assignments, conclusions
+flow08	operator	OUT	Input / detection results, alerts, series history, cases and reports
+flow09	investigator	IN	Investigation findings, case updates and investigation reports
+flow10	investigator	OUT	Assigned cases, alerts, relevant data and recorded history
+flow11	data	OUT	Validation results and receipt status
+flow12	data	IN	Time-stamped electricity or order records (API / Webhook)
+flow13	mail	OUT	Account-setup and notification messages
+flow14	mail	IN	Dispatch acceptance or failure
+flow15	payment	OUT	Subscription payment requests and references
+flow16	payment	IN	Payment confirmations and payment status
+flow17	storage	OUT	Protected documents and retrieval requests
+flow18	storage	IN	Stored files, file references and status

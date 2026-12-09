@@ -8,7 +8,7 @@ Java 21, Spring Boot 3.3.5, Maven Wrapper, Spring Data JPA, PostgreSQL, Flyway, 
 
 ## Specification and responsibility
 
-Use [Report 3 functional requirements](../docs/02_Reports/Report3_SRS/sections/functional-requirements.md) and [Report 4 detailed design](../docs/02_Reports/Report4_SDD/sections/detailed-design.md). Report 4 signatures express proposed responsibilities, not approved Java/HTTP contracts. Its provisional ERD is not a final database schema.
+Use the main [Report 3 requirements](../docs/02_Reports/Report3_SRS/README.md) and [Report 4 design](../docs/02_Reports/Report4_SDD/README.md). The contracts and migrations below describe implementation; report traceability does not establish executed acceptance tests or a live-schema reconciliation.
 
 One backend maintainer owns the application. The team reviews shared contracts/schema changes before implementation. The former Dev A/Dev B ownership split is retired.
 
@@ -538,7 +538,7 @@ Publish with `{ "version":0, "jsonTestId":"<uuid>", "csvTestId":"<uuid>", "revie
 
 Sample rows/results exist only during the synchronous request/response and are never written to configuration tables, files, audit events, production transactions, alerts or cases. No background job or durable sample-retention store exists. Persisted test receipts contain actor/time/version references and aggregate counts only; event records contain action/reference metadata. A frontend integrating these APIs must not persist returned sample data indefinitely in browser storage. Error/HTTP logging must remain free of request bodies.
 
-`ConfigurationEvaluator` is the public contract intended for reuse by future production detection; there is no second production evaluator yet. Production REST/key-authenticated webhook ingestion, cross-channel identity, library CRUD and rule/fallback execution are documented below. Other merchant adapters, AI support beyond the Power Demand demo and frontend operational screens remain separate work. No migration prior to V8 is modified. V8 adds configuration draft, receipt, release and metadata-event tables without seeding business data.
+`ConfigurationEvaluator` is the shared public contract used by configuration sample execution and production rule/fallback detection in `DetectionServiceImpl`. Production REST/key-authenticated webhook ingestion, cross-channel identity, library CRUD and rule/fallback execution are documented below. Other merchant adapters, AI support beyond the Power Demand demo and frontend operational screens remain separate work. No migration prior to V8 is modified. V8 adds configuration draft, receipt, release and metadata-event tables without seeding business data.
 
 Validation: run `./mvnw.cmd clean verify` on Windows (Docker required). `ConfigurationEvaluatorTest` covers JSON/CSV equivalence, exact decimal boundaries, optional-empty semantics, quoted CSV, redaction, row errors, schema/type rejection and offset-aware instants. `RuleConfigurationIT` exercises real JWT/HTTP security and PostgreSQL draft/test/release/readiness behavior, stale evidence, scoped receipts, revocation, malformed inputs and concurrent edits. These API tests do not prove frontend integration or WooCommerce webhook delivery.
 

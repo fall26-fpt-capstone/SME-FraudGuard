@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Attempts, alerts and AI controls
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "detection_attempts" as detection_attempts {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* transaction_id : UUID <<UK group>>
+* release_id : UUID
+* source : VARCHAR(20) <<UK group>>
+.. 6 additional columns in source DDL ..
+}
+entity "detection_alerts" as detection_alerts {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* transaction_id : UUID <<UK group>>
+* attempt_id : UUID <<FK, UK group>>
+* source : VARCHAR(10) <<UK group>>
+* version : BIGINT
+.. 3 additional columns in source DDL ..
+}
+entity "alert_review_events" as alert_review_events {
+* id : UUID <<PK>>
+* alert_id : UUID <<FK, UK group>>
+* actor_id : UUID <<FK>>
+* alert_version : BIGINT <<UK group>>
+.. 2 additional columns in source DDL ..
+}
+entity "ai_connection_settings" as ai_connection_settings {
+* id : UUID <<PK>>
+* version : BIGINT
+  updated_by : UUID <<FK>>
+* enabled : BOOLEAN
+.. 1 additional columns in source DDL ..
+}
+entity "ai_connection_events" as ai_connection_events {
+* id : UUID <<PK>>
+* actor_id : UUID <<FK>>
+* action : VARCHAR(40)
+* setting_version : BIGINT
+.. 1 additional columns in source DDL ..
+}
+detection_attempts -[hidden]right- detection_alerts
+detection_attempts -[hidden]down- alert_review_events
+alert_review_events -[hidden]right- ai_connection_settings
+alert_review_events -[hidden]down- ai_connection_events
+detection_alerts ||--o{ alert_review_events
+detection_attempts ||--o| detection_alerts
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

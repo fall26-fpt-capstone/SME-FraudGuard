@@ -1,0 +1,3362 @@
+{
+  "tables": {
+    "transactions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id              UUID         PRIMARY KEY",
+          "tail": "         PRIMARY KEY"
+        },
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "definition": "tenant_id       VARCHAR(64)  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "transaction_id",
+          "type": "VARCHAR(128)",
+          "definition": "transaction_id  VARCHAR(128) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at     TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "source_channel",
+          "type": "VARCHAR(32)",
+          "definition": "source_channel  VARCHAR(32)  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "semantic_fields",
+          "type": "JSONB",
+          "definition": "semantic_fields JSONB        NOT NULL DEFAULT '{}'::jsonb",
+          "tail": "        NOT NULL DEFAULT '{}'::jsonb"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at      TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at      TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT uq_transactions_tenant_txn UNIQUE (tenant_id, transaction_id)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V1__init.sql"
+    },
+    "rules": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id              UUID         PRIMARY KEY",
+          "tail": "         PRIMARY KEY"
+        },
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "definition": "tenant_id       VARCHAR(64)  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "definition": "name            VARCHAR(255) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "definition": "description     TEXT",
+          "tail": ""
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "definition": "status          VARCHAR(32)  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "current_version",
+          "type": "INTEGER",
+          "definition": "current_version INTEGER      NOT NULL DEFAULT 0",
+          "tail": "      NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at      TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at      TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT uq_rules_tenant_name UNIQUE (tenant_id, name)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V1__init.sql"
+    },
+    "rule_versions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id             UUID         PRIMARY KEY",
+          "tail": "         PRIMARY KEY"
+        },
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "definition": "tenant_id      VARCHAR(64)  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "rule_id",
+          "type": "UUID",
+          "definition": "rule_id        UUID         NOT NULL REFERENCES rules (id)",
+          "tail": "         NOT NULL REFERENCES rules (id)"
+        },
+        {
+          "name": "version_number",
+          "type": "INTEGER",
+          "definition": "version_number INTEGER      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "definition",
+          "type": "JSONB",
+          "definition": "definition     JSONB        NOT NULL DEFAULT '{}'::jsonb",
+          "tail": "        NOT NULL DEFAULT '{}'::jsonb"
+        },
+        {
+          "name": "published",
+          "type": "BOOLEAN",
+          "definition": "published      BOOLEAN      NOT NULL DEFAULT FALSE",
+          "tail": "      NOT NULL DEFAULT FALSE"
+        },
+        {
+          "name": "created_by",
+          "type": "VARCHAR(128)",
+          "definition": "created_by     VARCHAR(128)",
+          "tail": ""
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at     TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at     TIMESTAMPTZ  NOT NULL",
+          "tail": "  NOT NULL"
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT uq_rule_versions_rule_version UNIQUE (rule_id, version_number)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V1__init.sql"
+    },
+    "cases": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id             UUID             PRIMARY KEY",
+          "tail": "             PRIMARY KEY"
+        },
+        {
+          "name": "tenant_id",
+          "type": "VARCHAR(64)",
+          "definition": "tenant_id      VARCHAR(64)      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "transaction_id",
+          "type": "VARCHAR(128)",
+          "definition": "transaction_id VARCHAR(128)     NOT NULL",
+          "tail": "     NOT NULL"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(32)",
+          "definition": "status         VARCHAR(32)      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "severity",
+          "type": "VARCHAR(16)",
+          "definition": "severity       VARCHAR(16)      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "score",
+          "type": "DOUBLE",
+          "definition": "score          DOUBLE PRECISION NOT NULL",
+          "tail": " PRECISION NOT NULL"
+        },
+        {
+          "name": "assignee",
+          "type": "VARCHAR(128)",
+          "definition": "assignee       VARCHAR(128)",
+          "tail": ""
+        },
+        {
+          "name": "opened_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "opened_at      TIMESTAMPTZ      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "resolved_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "resolved_at    TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at     TIMESTAMPTZ      NOT NULL",
+          "tail": "      NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at     TIMESTAMPTZ      NOT NULL",
+          "tail": "      NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V1__init.sql"
+    },
+    "auth_accounts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "login_name",
+          "type": "VARCHAR(128)",
+          "definition": "login_name VARCHAR(128) NOT NULL UNIQUE",
+          "tail": " NOT NULL UNIQUE"
+        },
+        {
+          "name": "password_hash",
+          "type": "VARCHAR(255)",
+          "definition": "password_hash VARCHAR(255) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(32)",
+          "definition": "role VARCHAR(32) NOT NULL CHECK (role IN (\n        'PLATFORM_ADMIN', 'IMPLEMENTATION_STAFF', 'SME_ADMIN', 'OPERATOR', 'INVESTIGATOR'))",
+          "tail": " NOT NULL CHECK (role IN (\n        'PLATFORM_ADMIN', 'IMPLEMENTATION_STAFF', 'SME_ADMIN', 'OPERATOR', 'INVESTIGATOR'))"
+        },
+        {
+          "name": "workspace_id",
+          "type": "VARCHAR(64)",
+          "definition": "workspace_id VARCHAR(64)",
+          "tail": ""
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "definition": "enabled BOOLEAN NOT NULL DEFAULT TRUE",
+          "tail": " NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "must_change_password",
+          "type": "BOOLEAN",
+          "definition": "must_change_password BOOLEAN NOT NULL DEFAULT TRUE",
+          "tail": " NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "display_name",
+          "type": "VARCHAR(120)",
+          "definition": "ADD COLUMN display_name VARCHAR(120)\n    CHECK (display_name IS NULL OR length(trim(display_name)) > 0)",
+          "tail": "\n    CHECK (display_name IS NULL OR length(trim(display_name)) > 0)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "ADD COLUMN version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "access_revision",
+          "type": "BIGINT",
+          "definition": "ADD COLUMN access_revision BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "contact_email",
+          "type": "VARCHAR(254)",
+          "definition": "ADD COLUMN contact_email VARCHAR(254)",
+          "tail": ""
+        },
+        {
+          "name": "setup_pending",
+          "type": "BOOLEAN",
+          "definition": "ADD COLUMN setup_pending BOOLEAN NOT NULL DEFAULT FALSE",
+          "tail": " NOT NULL DEFAULT FALSE"
+        },
+        {
+          "name": "setup_token_hash",
+          "type": "VARCHAR(64)",
+          "definition": "ADD COLUMN setup_token_hash VARCHAR(64)",
+          "tail": ""
+        },
+        {
+          "name": "setup_expires_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "ADD COLUMN setup_expires_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "delivery_status",
+          "type": "VARCHAR(20)",
+          "definition": "ADD COLUMN delivery_status VARCHAR(20) NOT NULL DEFAULT 'NOT_REQUIRED'\n    CHECK (delivery_status IN ('NOT_REQUIRED','PENDING','SENT'))",
+          "tail": " NOT NULL DEFAULT 'NOT_REQUIRED'\n    CHECK (delivery_status IN ('NOT_REQUIRED','PENDING','SENT'))"
+        },
+        {
+          "name": "credential_revision",
+          "type": "BIGINT",
+          "definition": "ADD COLUMN credential_revision BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "deleted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "ADD COLUMN deleted_at TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT ck_auth_account_scope CHECK (\n        (role IN ('PLATFORM_ADMIN', 'IMPLEMENTATION_STAFF') AND workspace_id IS NULL) OR\n        (role IN ('SME_ADMIN', 'OPERATOR', 'INVESTIGATOR') AND workspace_id IS NOT NULL\n            AND length(trim(workspace_id)) > 0))",
+        "RENAME COLUMN workspace_id TO workspace_key",
+        "DROP CONSTRAINT ck_auth_account_scope",
+        "ADD CONSTRAINT ck_auth_account_scope CHECK (\n    (role IN ('PLATFORM_ADMIN', 'IMPLEMENTATION_STAFF') AND workspace_id IS NULL AND workspace_key IS NULL) OR\n    (role IN ('SME_ADMIN', 'OPERATOR', 'INVESTIGATOR') AND workspace_id IS NOT NULL AND workspace_key IS NOT NULL)\n)",
+        "ADD CONSTRAINT fk_auth_account_workspace\n    FOREIGN KEY (workspace_id, workspace_key) REFERENCES workspaces(id, workspace_key)",
+        "ADD CONSTRAINT chk_deleted_account_disabled CHECK(deleted_at IS NULL OR enabled=FALSE)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V2__auth_accounts_and_sessions.sql"
+    },
+    "auth_sessions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "workspace_id",
+          "type": "VARCHAR(64)",
+          "definition": "workspace_id VARCHAR(64)",
+          "tail": ""
+        },
+        {
+          "name": "platform_scope",
+          "type": "BOOLEAN",
+          "definition": "platform_scope BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "revoked",
+          "type": "BOOLEAN",
+          "definition": "revoked BOOLEAN NOT NULL DEFAULT FALSE",
+          "tail": " NOT NULL DEFAULT FALSE"
+        }
+      ],
+      "constraints": [
+        "RENAME COLUMN workspace_id TO workspace_key",
+        "ADD CONSTRAINT fk_auth_session_workspace\n    FOREIGN KEY (workspace_id, workspace_key) REFERENCES workspaces(id, workspace_key)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V2__auth_accounts_and_sessions.sql"
+    },
+    "subscription_plan_offers": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(120)",
+          "definition": "name VARCHAR(120) NOT NULL CHECK (length(trim(name)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(name)) > 0)"
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(2000)",
+          "definition": "description VARCHAR(2000) NOT NULL CHECK (length(trim(description)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(description)) > 0)"
+        },
+        {
+          "name": "plan_type",
+          "type": "VARCHAR(20)",
+          "definition": "plan_type VARCHAR(20) NOT NULL CHECK (plan_type IN ('FREE', 'SUBSCRIPTION'))",
+          "tail": " NOT NULL CHECK (plan_type IN ('FREE', 'SUBSCRIPTION'))"
+        },
+        {
+          "name": "monthly_price",
+          "type": "NUMERIC(19,4)",
+          "definition": "monthly_price NUMERIC(19,4) NOT NULL CHECK (monthly_price >= 0)",
+          "tail": " NOT NULL CHECK (monthly_price >= 0)"
+        },
+        {
+          "name": "annual_price",
+          "type": "NUMERIC(19,4)",
+          "definition": "annual_price NUMERIC(19,4) NOT NULL CHECK (annual_price >= 0)",
+          "tail": " NOT NULL CHECK (annual_price >= 0)"
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "definition": "currency VARCHAR(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$')",
+          "tail": " NOT NULL CHECK (currency ~ '^[A-Z]{3}$')"
+        },
+        {
+          "name": "tax_treatment",
+          "type": "VARCHAR(500)",
+          "definition": "tax_treatment VARCHAR(500) NOT NULL CHECK (length(trim(tax_treatment)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(tax_treatment)) > 0)"
+        },
+        {
+          "name": "available",
+          "type": "BOOLEAN",
+          "definition": "available BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "deleted",
+          "type": "BOOLEAN",
+          "definition": "ADD COLUMN deleted BOOLEAN NOT NULL DEFAULT FALSE",
+          "tail": " NOT NULL DEFAULT FALSE"
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT ck_free_offer_prices CHECK (plan_type <> 'FREE' OR (monthly_price = 0 AND annual_price = 0))",
+        "ADD CONSTRAINT ck_deleted_offer_unavailable CHECK (NOT deleted OR NOT available)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V3__plan_offer_catalogue.sql"
+    },
+    "subscription_plan_offer_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "offer_id",
+          "type": "UUID",
+          "definition": "offer_id UUID NOT NULL REFERENCES subscription_plan_offers(id)",
+          "tail": " NOT NULL REFERENCES subscription_plan_offers(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(16)",
+          "definition": "action VARCHAR(16) NOT NULL CHECK (action IN ('CREATED', 'UPDATED', 'RETIRED'))",
+          "tail": " NOT NULL CHECK (action IN ('CREATED', 'UPDATED', 'RETIRED'))"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(120)",
+          "definition": "name VARCHAR(120) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "description",
+          "type": "VARCHAR(2000)",
+          "definition": "description VARCHAR(2000) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "plan_type",
+          "type": "VARCHAR(20)",
+          "definition": "plan_type VARCHAR(20) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "monthly_price",
+          "type": "NUMERIC(19,4)",
+          "definition": "monthly_price NUMERIC(19,4) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "annual_price",
+          "type": "NUMERIC(19,4)",
+          "definition": "annual_price NUMERIC(19,4) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "definition": "currency VARCHAR(3) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "tax_treatment",
+          "type": "VARCHAR(500)",
+          "definition": "tax_treatment VARCHAR(500) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "available",
+          "type": "BOOLEAN",
+          "definition": "available BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "changed_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "changed_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE (offer_id, version)",
+        "DROP CONSTRAINT subscription_plan_offer_history_action_check",
+        "ADD CONSTRAINT subscription_plan_offer_history_action_check\n    CHECK (action IN ('CREATED','UPDATED','RETIRED','DELETED'))"
+      ],
+      "source": "backend/src/main/resources/db/migration/V3__plan_offer_catalogue.sql"
+    },
+    "workspaces": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_key",
+          "type": "VARCHAR(64)",
+          "definition": "workspace_key VARCHAR(64) NOT NULL UNIQUE CHECK (workspace_key ~ '^[a-z0-9][a-z0-9-]{0,63}$')",
+          "tail": " NOT NULL UNIQUE CHECK (workspace_key ~ '^[a-z0-9][a-z0-9-]{0,63}$')"
+        },
+        {
+          "name": "enterprise_name",
+          "type": "VARCHAR(255)",
+          "definition": "enterprise_name VARCHAR(255) NOT NULL CHECK (length(trim(enterprise_name)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(enterprise_name)) > 0)"
+        },
+        {
+          "name": "contact_name",
+          "type": "VARCHAR(120)",
+          "definition": "contact_name VARCHAR(120) NOT NULL CHECK (length(trim(contact_name)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(contact_name)) > 0)"
+        },
+        {
+          "name": "contact_email",
+          "type": "VARCHAR(254)",
+          "definition": "contact_email VARCHAR(254) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "contact_phone",
+          "type": "VARCHAR(40)",
+          "definition": "contact_phone VARCHAR(40)",
+          "tail": ""
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "ADD CONSTRAINT uq_workspace_id_key UNIQUE (id, workspace_key)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql"
+    },
+    "workspace_staff_assignments": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "staff_id",
+          "type": "UUID",
+          "definition": "staff_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "active",
+          "type": "BOOLEAN",
+          "definition": "active BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "assigned_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "assigned_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id, staff_id)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql"
+    },
+    "workspace_specifications": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID PRIMARY KEY REFERENCES workspaces(id)",
+          "tail": " PRIMARY KEY REFERENCES workspaces(id)"
+        },
+        {
+          "name": "business_specification",
+          "type": "VARCHAR(10000)",
+          "definition": "business_specification VARCHAR(10000) NOT NULL CHECK (length(trim(business_specification)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(business_specification)) > 0)"
+        },
+        {
+          "name": "field_descriptions",
+          "type": "VARCHAR(10000)",
+          "definition": "field_descriptions VARCHAR(10000)",
+          "tail": ""
+        },
+        {
+          "name": "known_anomaly_conditions",
+          "type": "VARCHAR(10000)",
+          "definition": "known_anomaly_conditions VARCHAR(10000)",
+          "tail": ""
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql"
+    },
+    "workspace_history": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)",
+          "definition": "action VARCHAR(32) NOT NULL CHECK (action IN ('METADATA_UPDATED', 'STAFF_ASSIGNED', 'STAFF_REMOVED',\n        'SPECIFICATION_CREATED', 'SPECIFICATION_UPDATED'))",
+          "tail": " NOT NULL CHECK (action IN ('METADATA_UPDATED', 'STAFF_ASSIGNED', 'STAFF_REMOVED',\n        'SPECIFICATION_CREATED', 'SPECIFICATION_UPDATED'))"
+        },
+        {
+          "name": "workspace_version",
+          "type": "BIGINT",
+          "definition": "workspace_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "definition": "details TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "actor_name",
+          "type": "VARCHAR(128)",
+          "definition": "ADD COLUMN actor_name VARCHAR(128)",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "DROP CONSTRAINT workspace_history_action_check",
+        "ADD CONSTRAINT workspace_history_action_check CHECK (action IN (\n    'METADATA_UPDATED', 'STAFF_ASSIGNED', 'STAFF_REMOVED', 'SPECIFICATION_CREATED', 'SPECIFICATION_UPDATED',\n    'HANDOVER_READY', 'HANDOVER_APPROVED', 'HANDOVER_RETURNED', 'HANDOVER_CHANGES_REQUESTED', 'WORKSPACE_ACTIVATED'\n))",
+        "DROP CONSTRAINT workspace_history_action_check",
+        "ADD CONSTRAINT workspace_history_action_check CHECK (action IN (\n    'WORKSPACE_CREATED','METADATA_UPDATED','STAFF_ASSIGNED','STAFF_REMOVED','SPECIFICATION_CREATED','SPECIFICATION_UPDATED',\n    'HANDOVER_READY','HANDOVER_APPROVED','HANDOVER_RETURNED','HANDOVER_CHANGES_REQUESTED','WORKSPACE_ACTIVATED'))"
+      ],
+      "source": "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql"
+    },
+    "consultation_requests": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "enterprise_name",
+          "type": "VARCHAR(255)",
+          "definition": "enterprise_name VARCHAR(255) NOT NULL CHECK (length(trim(enterprise_name)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(enterprise_name)) > 0)"
+        },
+        {
+          "name": "contact_name",
+          "type": "VARCHAR(120)",
+          "definition": "contact_name VARCHAR(120) NOT NULL CHECK (length(trim(contact_name)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(contact_name)) > 0)"
+        },
+        {
+          "name": "contact_email",
+          "type": "VARCHAR(254)",
+          "definition": "contact_email VARCHAR(254)",
+          "tail": ""
+        },
+        {
+          "name": "contact_phone",
+          "type": "VARCHAR(40)",
+          "definition": "contact_phone VARCHAR(40)",
+          "tail": ""
+        },
+        {
+          "name": "website",
+          "type": "VARCHAR(255)",
+          "definition": "website VARCHAR(255)",
+          "tail": ""
+        },
+        {
+          "name": "message",
+          "type": "VARCHAR(2000)",
+          "definition": "message VARCHAR(2000) NOT NULL CHECK (length(trim(message)) > 0)",
+          "tail": " NOT NULL CHECK (length(trim(message)) > 0)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "definition": "status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING', 'CONSULTED'))",
+          "tail": " NOT NULL CHECK (status IN ('PENDING', 'CONSULTED'))"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "consulted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "consulted_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "consulted_by",
+          "type": "UUID",
+          "definition": "consulted_by UUID",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "CHECK (nullif(trim(contact_email), '') IS NOT NULL OR nullif(trim(contact_phone), '') IS NOT NULL)",
+        "CHECK ((status = 'PENDING' AND consulted_at IS NULL AND consulted_by IS NULL)\n        OR (status = 'CONSULTED' AND consulted_at IS NOT NULL AND consulted_by IS NOT NULL))"
+      ],
+      "source": "backend/src/main/resources/db/migration/V6__consultation_requests.sql"
+    },
+    "configuration_drafts": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID PRIMARY KEY REFERENCES workspaces(id)",
+          "tail": " PRIMARY KEY REFERENCES workspaces(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "specification_version",
+          "type": "BIGINT",
+          "definition": "specification_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "definition",
+          "type": "JSONB",
+          "definition": "definition JSONB NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql"
+    },
+    "configuration_tests": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "receipt",
+          "type": "JSONB",
+          "definition": "receipt JSONB NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql"
+    },
+    "configuration_releases": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "number",
+          "type": "BIGINT",
+          "definition": "number BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "draft_version",
+          "type": "BIGINT",
+          "definition": "draft_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "snapshot",
+          "type": "JSONB",
+          "definition": "snapshot JSONB NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "readiness_by",
+          "type": "UUID",
+          "definition": "readiness_by UUID",
+          "tail": ""
+        },
+        {
+          "name": "readiness_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "readiness_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "confirmation_reference",
+          "type": "VARCHAR(2000)",
+          "definition": "confirmation_reference VARCHAR(2000)",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id, number)",
+        "UNIQUE(workspace_id, draft_version)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql"
+    },
+    "configuration_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "definition": "action VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(100)",
+          "definition": "reference VARCHAR(100) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql"
+    },
+    "sandbox_webhook_receipts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "connection_id",
+          "type": "UUID",
+          "definition": "connection_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "payload_sha256",
+          "type": "VARCHAR(64)",
+          "definition": "payload_sha256 VARCHAR(64) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "source_order_id",
+          "type": "BIGINT",
+          "definition": "source_order_id BIGINT NOT NULL CHECK (source_order_id > 0)",
+          "tail": " NOT NULL CHECK (source_order_id > 0)"
+        },
+        {
+          "name": "received_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "received_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP",
+          "tail": " NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        }
+      ],
+      "constraints": [
+        "UNIQUE (connection_id, payload_sha256)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V9__sandbox_webhook_receipts.sql"
+    },
+    "workspace_handovers": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID PRIMARY KEY REFERENCES workspaces(id)",
+          "tail": " PRIMARY KEY REFERENCES workspaces(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "draft_version",
+          "type": "BIGINT",
+          "definition": "draft_version BIGINT",
+          "tail": ""
+        },
+        {
+          "name": "specification_version",
+          "type": "BIGINT",
+          "definition": "specification_version BIGINT",
+          "tail": ""
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "ready_by",
+          "type": "UUID",
+          "definition": "ready_by UUID",
+          "tail": ""
+        },
+        {
+          "name": "ready_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "ready_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "approved_by",
+          "type": "UUID",
+          "definition": "approved_by UUID",
+          "tail": ""
+        },
+        {
+          "name": "approved_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "approved_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "activated_by",
+          "type": "UUID",
+          "definition": "activated_by UUID",
+          "tail": ""
+        },
+        {
+          "name": "activated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "activated_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "comment",
+          "type": "VARCHAR(2000)",
+          "definition": "comment VARCHAR(2000)",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "CHECK ((ready_at IS NULL) = (ready_by IS NULL))",
+        "CHECK ((approved_at IS NULL) = (approved_by IS NULL))",
+        "CHECK ((activated_at IS NULL) = (activated_by IS NULL))",
+        "CHECK (approved_at IS NULL OR ready_at IS NOT NULL)",
+        "CHECK (activated_at IS NULL OR approved_at IS NOT NULL)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V10__workspace_handover.sql"
+    },
+    "workspace_plan_allocations": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID PRIMARY KEY REFERENCES workspaces(id)",
+          "tail": " PRIMARY KEY REFERENCES workspaces(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "offer_id",
+          "type": "UUID",
+          "definition": "offer_id UUID NOT NULL REFERENCES subscription_plan_offers(id)",
+          "tail": " NOT NULL REFERENCES subscription_plan_offers(id)"
+        },
+        {
+          "name": "offer_name",
+          "type": "VARCHAR(120)",
+          "definition": "offer_name VARCHAR(120) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "plan_type",
+          "type": "VARCHAR(20)",
+          "definition": "plan_type VARCHAR(20) NOT NULL CHECK (plan_type IN ('FREE','SUBSCRIPTION'))",
+          "tail": " NOT NULL CHECK (plan_type IN ('FREE','SUBSCRIPTION'))"
+        },
+        {
+          "name": "period",
+          "type": "VARCHAR(8)",
+          "definition": "period VARCHAR(8) CHECK (period IN ('MONTH','YEAR'))",
+          "tail": " CHECK (period IN ('MONTH','YEAR'))"
+        },
+        {
+          "name": "allocated_by",
+          "type": "UUID",
+          "definition": "allocated_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "allocated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "allocated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "offer_version",
+          "type": "BIGINT",
+          "definition": "ADD COLUMN offer_version BIGINT",
+          "tail": ""
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(19,4)",
+          "definition": "ADD COLUMN amount NUMERIC(19,4)",
+          "tail": ""
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "definition": "ADD COLUMN currency VARCHAR(3)",
+          "tail": ""
+        },
+        {
+          "name": "tax_treatment",
+          "type": "VARCHAR(500)",
+          "definition": "ADD COLUMN tax_treatment VARCHAR(500)",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "CHECK ((plan_type='FREE' AND period IS NULL) OR (plan_type='SUBSCRIPTION' AND period IS NOT NULL))",
+        "ADD CONSTRAINT allocation_price_snapshot CHECK (\n        (offer_version IS NULL AND amount IS NULL AND currency IS NULL AND tax_treatment IS NULL)\n        OR (offer_version IS NOT NULL AND offer_version >= 0 AND amount IS NOT NULL AND amount >= 0\n            AND currency IS NOT NULL AND currency ~ '^[A-Z]{3}$' AND tax_treatment IS NOT NULL)\n    )"
+      ],
+      "source": "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql"
+    },
+    "subscription_purchases": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "reference",
+          "type": "VARCHAR(32)",
+          "definition": "reference VARCHAR(32) NOT NULL UNIQUE",
+          "tail": " NOT NULL UNIQUE"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "requested_by",
+          "type": "UUID",
+          "definition": "requested_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "request_id",
+          "type": "UUID",
+          "definition": "request_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "offer_id",
+          "type": "UUID",
+          "definition": "offer_id UUID NOT NULL REFERENCES subscription_plan_offers(id)",
+          "tail": " NOT NULL REFERENCES subscription_plan_offers(id)"
+        },
+        {
+          "name": "offer_name",
+          "type": "VARCHAR(120)",
+          "definition": "offer_name VARCHAR(120) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "offer_version",
+          "type": "BIGINT",
+          "definition": "offer_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "period",
+          "type": "VARCHAR(8)",
+          "definition": "period VARCHAR(8) NOT NULL CHECK (period IN ('MONTH','YEAR'))",
+          "tail": " NOT NULL CHECK (period IN ('MONTH','YEAR'))"
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(19,4)",
+          "definition": "amount NUMERIC(19,4) NOT NULL CHECK (amount>0)",
+          "tail": " NOT NULL CHECK (amount>0)"
+        },
+        {
+          "name": "currency",
+          "type": "VARCHAR(3)",
+          "definition": "currency VARCHAR(3) NOT NULL CHECK(currency='VND')",
+          "tail": " NOT NULL CHECK(currency='VND')"
+        },
+        {
+          "name": "tax_treatment",
+          "type": "VARCHAR(500)",
+          "definition": "tax_treatment VARCHAR(500) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "merchant_code",
+          "type": "VARCHAR(8)",
+          "definition": "merchant_code VARCHAR(8) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "definition": "status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING','PAID','FAILED','CANCELLED'))",
+          "tail": " NOT NULL CHECK (status IN ('PENDING','PAID','FAILED','CANCELLED'))"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "checkout_expires_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "checkout_expires_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "checkout_url",
+          "type": "TEXT",
+          "definition": "checkout_url TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "provider_transaction_no",
+          "type": "VARCHAR(15)",
+          "definition": "provider_transaction_no VARCHAR(15)",
+          "tail": ""
+        },
+        {
+          "name": "response_code",
+          "type": "VARCHAR(2)",
+          "definition": "response_code VARCHAR(2)",
+          "tail": ""
+        },
+        {
+          "name": "transaction_status",
+          "type": "VARCHAR(2)",
+          "definition": "transaction_status VARCHAR(2)",
+          "tail": ""
+        },
+        {
+          "name": "paid_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "paid_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "applied_from",
+          "type": "TIMESTAMPTZ",
+          "definition": "applied_from TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "applied_until",
+          "type": "TIMESTAMPTZ",
+          "definition": "applied_until TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "UNIQUE (workspace_id,request_id)",
+        "UNIQUE (merchant_code,provider_transaction_no)",
+        "CHECK (checkout_expires_at>created_at)",
+        "CHECK (status<>'PAID' OR (provider_transaction_no IS NOT NULL AND paid_at IS NOT NULL AND applied_from IS NOT NULL AND applied_until>applied_from))"
+      ],
+      "source": "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql"
+    },
+    "subscription_terms": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "offer_id",
+          "type": "UUID",
+          "definition": "offer_id UUID NOT NULL REFERENCES subscription_plan_offers(id)",
+          "tail": " NOT NULL REFERENCES subscription_plan_offers(id)"
+        },
+        {
+          "name": "offer_name",
+          "type": "VARCHAR(120)",
+          "definition": "offer_name VARCHAR(120) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(16)",
+          "definition": "source VARCHAR(16) NOT NULL CHECK(source IN ('INITIAL','VNPAY'))",
+          "tail": " NOT NULL CHECK(source IN ('INITIAL','VNPAY'))"
+        },
+        {
+          "name": "source_id",
+          "type": "UUID",
+          "definition": "source_id UUID NOT NULL UNIQUE",
+          "tail": " NOT NULL UNIQUE"
+        },
+        {
+          "name": "starts_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "starts_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "expires_at TIMESTAMPTZ NOT NULL CHECK(expires_at>starts_at)",
+          "tail": " NOT NULL CHECK(expires_at>starts_at)"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql"
+    },
+    "subscription_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "definition": "action VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "reference",
+          "type": "UUID",
+          "definition": "reference UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "details",
+          "type": "TEXT",
+          "definition": "details TEXT NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql"
+    },
+    "auth_account_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)",
+          "definition": "action VARCHAR(32) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "confirmation_reference",
+          "type": "VARCHAR(2000)",
+          "definition": "confirmation_reference VARCHAR(2000)",
+          "tail": ""
+        },
+        {
+          "name": "requester",
+          "type": "VARCHAR(254)",
+          "definition": "requester VARCHAR(254)",
+          "tail": ""
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(32)",
+          "definition": "role VARCHAR(32) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "definition": "enabled BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "account_version",
+          "type": "BIGINT",
+          "definition": "account_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V14__enterprise_account_provisioning.sql"
+    },
+    "member_field_permissions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "field_name",
+          "type": "VARCHAR(64)",
+          "definition": "field_name VARCHAR(64) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "granted_by",
+          "type": "UUID",
+          "definition": "granted_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "granted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "granted_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id,account_id,field_name)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V15__member_field_permissions.sql"
+    },
+    "detection_attempts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "transaction_id",
+          "type": "UUID",
+          "definition": "transaction_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "transaction_time",
+          "type": "TIMESTAMPTZ",
+          "definition": "transaction_time TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(20)",
+          "definition": "source VARCHAR(20) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "outcome",
+          "type": "VARCHAR(10)",
+          "definition": "outcome VARCHAR(10) NOT NULL CHECK(outcome IN ('NORMAL','ABNORMAL'))",
+          "tail": " NOT NULL CHECK(outcome IN ('NORMAL','ABNORMAL'))"
+        },
+        {
+          "name": "evaluator_version",
+          "type": "VARCHAR(100)",
+          "definition": "evaluator_version VARCHAR(100) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "model_version",
+          "type": "VARCHAR(100)",
+          "definition": "model_version VARCHAR(100)",
+          "tail": ""
+        },
+        {
+          "name": "evidence",
+          "type": "TEXT",
+          "definition": "evidence TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(transaction_id,source)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V16__detection_attempts_alerts.sql"
+    },
+    "detection_alerts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "transaction_id",
+          "type": "UUID",
+          "definition": "transaction_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "attempt_id",
+          "type": "UUID",
+          "definition": "attempt_id UUID NOT NULL UNIQUE REFERENCES detection_attempts(id)",
+          "tail": " NOT NULL UNIQUE REFERENCES detection_attempts(id)"
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(10)",
+          "definition": "source VARCHAR(10) NOT NULL CHECK(source IN ('RULE','AI'))",
+          "tail": " NOT NULL CHECK(source IN ('RULE','AI'))"
+        },
+        {
+          "name": "evidence",
+          "type": "TEXT",
+          "definition": "evidence TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "ADD COLUMN version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "flagged",
+          "type": "BOOLEAN",
+          "definition": "ADD COLUMN flagged BOOLEAN NOT NULL DEFAULT FALSE",
+          "tail": " NOT NULL DEFAULT FALSE"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(transaction_id,source)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V16__detection_attempts_alerts.sql"
+    },
+    "ingestion_keys": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(120)",
+          "definition": "label VARCHAR(120) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "key_hash",
+          "type": "VARCHAR(64)",
+          "definition": "key_hash VARCHAR(64) NOT NULL UNIQUE",
+          "tail": " NOT NULL UNIQUE"
+        },
+        {
+          "name": "issued_by",
+          "type": "UUID",
+          "definition": "issued_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "issued_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "issued_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "revoked_by",
+          "type": "UUID",
+          "definition": "revoked_by UUID",
+          "tail": ""
+        },
+        {
+          "name": "revoked_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "revoked_at TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V17__production_ingestion.sql"
+    },
+    "ingested_transactions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "external_id_hash",
+          "type": "VARCHAR(64)",
+          "definition": "external_id_hash VARCHAR(64) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "accepted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "accepted_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "channel",
+          "type": "VARCHAR(8)",
+          "definition": "channel VARCHAR(8) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "protected_values",
+          "type": "TEXT",
+          "definition": "protected_values TEXT NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id,external_id_hash)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V17__production_ingestion.sql"
+    },
+    "ingestion_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "transaction_id",
+          "type": "UUID",
+          "definition": "transaction_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)",
+          "definition": "action VARCHAR(32) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "fields",
+          "type": "TEXT",
+          "definition": "fields TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V17__production_ingestion.sql"
+    },
+    "investigation_cases": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "definition": "created_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "assigned_to",
+          "type": "UUID",
+          "definition": "assigned_to UUID",
+          "tail": ""
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "definition": "status VARCHAR(20) NOT NULL CHECK(status IN ('OPEN','INVESTIGATING','PENDING_REVIEW','CLOSED'))",
+          "tail": " NOT NULL CHECK(status IN ('OPEN','INVESTIGATING','PENDING_REVIEW','CLOSED'))"
+        },
+        {
+          "name": "protected_details",
+          "type": "TEXT",
+          "definition": "protected_details TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "conclusion",
+          "type": "VARCHAR(32)",
+          "definition": "conclusion VARCHAR(32) CHECK(conclusion IN ('CONFIRMED_FRAUD','ABNORMAL_LEGITIMATE','FALSE_ALERT','INSUFFICIENT_EVIDENCE'))",
+          "tail": " CHECK(conclusion IN ('CONFIRMED_FRAUD','ABNORMAL_LEGITIMATE','FALSE_ALERT','INSUFFICIENT_EVIDENCE'))"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "CHECK ((status='CLOSED')=(conclusion IS NOT NULL))"
+      ],
+      "source": "backend/src/main/resources/db/migration/V18__investigation_cases.sql"
+    },
+    "investigation_case_alerts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "case_id",
+          "type": "UUID",
+          "definition": "case_id UUID NOT NULL REFERENCES investigation_cases(id)",
+          "tail": " NOT NULL REFERENCES investigation_cases(id)"
+        },
+        {
+          "name": "alert_id",
+          "type": "UUID",
+          "definition": "alert_id UUID NOT NULL UNIQUE REFERENCES detection_alerts(id)",
+          "tail": " NOT NULL UNIQUE REFERENCES detection_alerts(id)"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V18__investigation_cases.sql"
+    },
+    "investigation_reports": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "case_id",
+          "type": "UUID",
+          "definition": "case_id UUID NOT NULL REFERENCES investigation_cases(id)",
+          "tail": " NOT NULL REFERENCES investigation_cases(id)"
+        },
+        {
+          "name": "number",
+          "type": "BIGINT",
+          "definition": "number BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "submitted_by",
+          "type": "UUID",
+          "definition": "submitted_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "protected_report",
+          "type": "TEXT",
+          "definition": "protected_report TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "submitted_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(case_id,number)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V18__investigation_cases.sql"
+    },
+    "investigation_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "case_id",
+          "type": "UUID",
+          "definition": "case_id UUID NOT NULL REFERENCES investigation_cases(id)",
+          "tail": " NOT NULL REFERENCES investigation_cases(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)",
+          "definition": "action VARCHAR(32) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "case_version",
+          "type": "BIGINT",
+          "definition": "case_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "protected_note",
+          "type": "TEXT",
+          "definition": "protected_note TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V18__investigation_cases.sql"
+    },
+    "audit_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "definition": "action VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "object_id",
+          "type": "UUID",
+          "definition": "object_id UUID",
+          "tail": ""
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V19__audit_and_notifications.sql"
+    },
+    "user_notifications": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "recipient_id",
+          "type": "UUID",
+          "definition": "recipient_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(40)",
+          "definition": "kind VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "reference_id",
+          "type": "UUID",
+          "definition": "reference_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "read_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "read_at TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V19__audit_and_notifications.sql"
+    },
+    "ingestion_imports": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "submitted_by",
+          "type": "UUID",
+          "definition": "submitted_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "definition": "status VARCHAR(16) NOT NULL CHECK(status IN ('PROCESSING','COMPLETED','FAILED'))",
+          "tail": " NOT NULL CHECK(status IN ('PROCESSING','COMPLETED','FAILED'))"
+        },
+        {
+          "name": "total",
+          "type": "INTEGER",
+          "definition": "total INTEGER NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "accepted",
+          "type": "INTEGER",
+          "definition": "accepted INTEGER NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "duplicates",
+          "type": "INTEGER",
+          "definition": "duplicates INTEGER NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "errors",
+          "type": "INTEGER",
+          "definition": "errors INTEGER NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "results",
+          "type": "TEXT",
+          "definition": "results TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "completed_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "completed_at TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V20__import_progress.sql"
+    },
+    "rule_library_entries": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "rule_code",
+          "type": "VARCHAR(100)",
+          "definition": "rule_code VARCHAR(100) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "definition",
+          "type": "TEXT",
+          "definition": "definition TEXT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "deleted",
+          "type": "BOOLEAN",
+          "definition": "deleted BOOLEAN NOT NULL DEFAULT FALSE",
+          "tail": " NOT NULL DEFAULT FALSE"
+        },
+        {
+          "name": "updated_by",
+          "type": "UUID",
+          "definition": "updated_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id,rule_code)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V21__rule_library_and_documents.sql"
+    },
+    "onboarding_documents": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "uploaded_by",
+          "type": "UUID",
+          "definition": "uploaded_by UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "uploaded_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "uploaded_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "byte_size",
+          "type": "BIGINT",
+          "definition": "byte_size BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "protected_document",
+          "type": "TEXT",
+          "definition": "protected_document TEXT NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V21__rule_library_and_documents.sql"
+    },
+    "alert_review_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "alert_id",
+          "type": "UUID",
+          "definition": "alert_id UUID NOT NULL REFERENCES detection_alerts(id)",
+          "tail": " NOT NULL REFERENCES detection_alerts(id)"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "alert_version",
+          "type": "BIGINT",
+          "definition": "alert_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "flagged",
+          "type": "BOOLEAN",
+          "definition": "flagged BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "UNIQUE(alert_id,alert_version)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V22__alert_review_history.sql"
+    },
+    "generated_reports": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "generated_by",
+          "type": "UUID",
+          "definition": "generated_by UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "generated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "generated_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "period_from",
+          "type": "TIMESTAMPTZ",
+          "definition": "period_from TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "period_to",
+          "type": "TIMESTAMPTZ",
+          "definition": "period_to TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(20)",
+          "definition": "category VARCHAR(20) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "counts",
+          "type": "TEXT",
+          "definition": "counts TEXT NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "CHECK(period_from<period_to)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V23__generated_enterprise_reports.sql"
+    },
+    "notification_email_deliveries": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY REFERENCES user_notifications(id)",
+          "tail": " PRIMARY KEY REFERENCES user_notifications(id)"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "recipient_id",
+          "type": "UUID",
+          "definition": "recipient_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "definition": "status VARCHAR(16) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "definition": "attempts INTEGER NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "next_attempt_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "submitted_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "failure_code",
+          "type": "VARCHAR(40)",
+          "definition": "failure_code VARCHAR(40)",
+          "tail": ""
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V24__business_email_outbox.sql"
+    },
+    "ai_connection_settings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "enabled",
+          "type": "BOOLEAN",
+          "definition": "enabled BOOLEAN NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "updated_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "updated_by",
+          "type": "UUID",
+          "definition": "updated_by UUID REFERENCES auth_accounts(id)",
+          "tail": " REFERENCES auth_accounts(id)"
+        }
+      ],
+      "constraints": [
+        "CONSTRAINT ai_connection_singleton CHECK (id = '00000000-0000-0000-0000-000000000001')"
+      ],
+      "source": "backend/src/main/resources/db/migration/V25__ai_connection_control.sql"
+    },
+    "ai_connection_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "definition": "action VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "setting_version",
+          "type": "BIGINT",
+          "definition": "setting_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V25__ai_connection_control.sql"
+    },
+    "auth_password_resets": {
+      "columns": [
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID PRIMARY KEY REFERENCES auth_accounts(id)",
+          "tail": " PRIMARY KEY REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "generation",
+          "type": "BIGINT",
+          "definition": "generation BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "token_hash",
+          "type": "VARCHAR(64)",
+          "definition": "token_hash VARCHAR(64)",
+          "tail": ""
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "expires_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "access_revision",
+          "type": "BIGINT",
+          "definition": "access_revision BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "credential_revision",
+          "type": "BIGINT",
+          "definition": "credential_revision BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "last_requested_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "last_requested_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "window_started_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "window_started_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "requests",
+          "type": "INTEGER",
+          "definition": "requests INTEGER NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V26__account_recovery_lifecycle.sql"
+    },
+    "auth_recovery_mail": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "kind",
+          "type": "VARCHAR(24)",
+          "definition": "kind VARCHAR(24) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "generation",
+          "type": "BIGINT",
+          "definition": "generation BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(16)",
+          "definition": "status VARCHAR(16) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "definition": "attempts INTEGER NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "next_attempt_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "next_attempt_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "created_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V26__account_recovery_lifecycle.sql"
+    },
+    "auth_recovery_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "account_id",
+          "type": "UUID",
+          "definition": "account_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID REFERENCES workspaces(id)",
+          "tail": " REFERENCES workspaces(id)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(32)",
+          "definition": "action VARCHAR(32) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [],
+      "source": "backend/src/main/resources/db/migration/V26__account_recovery_lifecycle.sql"
+    },
+    "configuration_applications": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL REFERENCES workspaces(id)",
+          "tail": " NOT NULL REFERENCES workspaces(id)"
+        },
+        {
+          "name": "version",
+          "type": "BIGINT",
+          "definition": "version BIGINT NOT NULL DEFAULT 0",
+          "tail": " NOT NULL DEFAULT 0"
+        },
+        {
+          "name": "base_release_id",
+          "type": "UUID",
+          "definition": "base_release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(24)",
+          "definition": "status VARCHAR(24) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "confirmation_reference",
+          "type": "VARCHAR(2000)",
+          "definition": "confirmation_reference VARCHAR(2000) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "submitted_by",
+          "type": "UUID",
+          "definition": "submitted_by UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "submitted_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "submitted_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "reviewed_by",
+          "type": "UUID",
+          "definition": "reviewed_by UUID REFERENCES auth_accounts(id)",
+          "tail": " REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "reviewed_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "reviewed_at TIMESTAMPTZ",
+          "tail": ""
+        },
+        {
+          "name": "applied_by",
+          "type": "UUID",
+          "definition": "applied_by UUID REFERENCES auth_accounts(id)",
+          "tail": " REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "applied_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "applied_at TIMESTAMPTZ",
+          "tail": ""
+        }
+      ],
+      "constraints": [
+        "UNIQUE(workspace_id,id)",
+        "CHECK(base_release_id<>release_id)",
+        "CHECK(status IN ('SUBMITTED','APPROVED','RETURNED','CHANGES_REQUESTED','SUPERSEDED','APPLIED'))",
+        "FOREIGN KEY(workspace_id,base_release_id) REFERENCES configuration_releases(workspace_id,id)",
+        "FOREIGN KEY(workspace_id,release_id) REFERENCES configuration_releases(workspace_id,id)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V27__post_activation_configuration.sql"
+    },
+    "operating_configurations": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID PRIMARY KEY REFERENCES workspaces(id)",
+          "tail": " PRIMARY KEY REFERENCES workspaces(id)"
+        },
+        {
+          "name": "release_id",
+          "type": "UUID",
+          "definition": "release_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "application_id",
+          "type": "UUID",
+          "definition": "application_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "applied_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "applied_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "FOREIGN KEY(workspace_id,release_id) REFERENCES configuration_releases(workspace_id,id)",
+        "FOREIGN KEY(workspace_id,application_id) REFERENCES configuration_applications(workspace_id,id)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V27__post_activation_configuration.sql"
+    },
+    "configuration_application_events": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "definition": "id UUID PRIMARY KEY",
+          "tail": " PRIMARY KEY"
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "definition": "workspace_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "application_id",
+          "type": "UUID",
+          "definition": "application_id UUID NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "actor_id",
+          "type": "UUID",
+          "definition": "actor_id UUID NOT NULL REFERENCES auth_accounts(id)",
+          "tail": " NOT NULL REFERENCES auth_accounts(id)"
+        },
+        {
+          "name": "action",
+          "type": "VARCHAR(40)",
+          "definition": "action VARCHAR(40) NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "application_version",
+          "type": "BIGINT",
+          "definition": "application_version BIGINT NOT NULL",
+          "tail": " NOT NULL"
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR(2000)",
+          "definition": "note VARCHAR(2000)",
+          "tail": ""
+        },
+        {
+          "name": "occurred_at",
+          "type": "TIMESTAMPTZ",
+          "definition": "occurred_at TIMESTAMPTZ NOT NULL",
+          "tail": " NOT NULL"
+        }
+      ],
+      "constraints": [
+        "FOREIGN KEY(workspace_id,application_id) REFERENCES configuration_applications(workspace_id,id)"
+      ],
+      "source": "backend/src/main/resources/db/migration/V27__post_activation_configuration.sql"
+    }
+  },
+  "foreignKeys": [
+    [
+      "rule_versions",
+      "rule_id",
+      "rules",
+      "id"
+    ],
+    [
+      "auth_accounts",
+      "workspace_id, workspace_key",
+      "workspaces",
+      "id, workspace_key"
+    ],
+    [
+      "auth_sessions",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "auth_sessions",
+      "workspace_id, workspace_key",
+      "workspaces",
+      "id, workspace_key"
+    ],
+    [
+      "subscription_plan_offer_history",
+      "offer_id",
+      "subscription_plan_offers",
+      "id"
+    ],
+    [
+      "workspace_staff_assignments",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "workspace_specifications",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "workspace_history",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_drafts",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_tests",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_releases",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "workspace_handovers",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "workspace_plan_allocations",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "workspace_plan_allocations",
+      "offer_id",
+      "subscription_plan_offers",
+      "id"
+    ],
+    [
+      "subscription_purchases",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "subscription_purchases",
+      "offer_id",
+      "subscription_plan_offers",
+      "id"
+    ],
+    [
+      "subscription_terms",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "subscription_terms",
+      "offer_id",
+      "subscription_plan_offers",
+      "id"
+    ],
+    [
+      "subscription_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "auth_account_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "auth_account_events",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "member_field_permissions",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "member_field_permissions",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "detection_attempts",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "detection_alerts",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "detection_alerts",
+      "attempt_id",
+      "detection_attempts",
+      "id"
+    ],
+    [
+      "ingestion_keys",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "ingested_transactions",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "ingestion_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "investigation_cases",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "investigation_case_alerts",
+      "case_id",
+      "investigation_cases",
+      "id"
+    ],
+    [
+      "investigation_case_alerts",
+      "alert_id",
+      "detection_alerts",
+      "id"
+    ],
+    [
+      "investigation_reports",
+      "case_id",
+      "investigation_cases",
+      "id"
+    ],
+    [
+      "investigation_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "investigation_events",
+      "case_id",
+      "investigation_cases",
+      "id"
+    ],
+    [
+      "audit_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "user_notifications",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "user_notifications",
+      "recipient_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "ingestion_imports",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "rule_library_entries",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "onboarding_documents",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "alert_review_events",
+      "alert_id",
+      "detection_alerts",
+      "id"
+    ],
+    [
+      "alert_review_events",
+      "actor_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "generated_reports",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "generated_reports",
+      "generated_by",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "notification_email_deliveries",
+      "id",
+      "user_notifications",
+      "id"
+    ],
+    [
+      "notification_email_deliveries",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "notification_email_deliveries",
+      "recipient_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "ai_connection_settings",
+      "updated_by",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "ai_connection_events",
+      "actor_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "auth_password_resets",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "auth_recovery_mail",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "auth_recovery_events",
+      "account_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "auth_recovery_events",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_applications",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "configuration_applications",
+      "submitted_by",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "configuration_applications",
+      "reviewed_by",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "configuration_applications",
+      "applied_by",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "configuration_applications",
+      "workspace_id,base_release_id",
+      "configuration_releases",
+      "workspace_id,id"
+    ],
+    [
+      "configuration_applications",
+      "workspace_id,release_id",
+      "configuration_releases",
+      "workspace_id,id"
+    ],
+    [
+      "operating_configurations",
+      "workspace_id",
+      "workspaces",
+      "id"
+    ],
+    [
+      "operating_configurations",
+      "workspace_id,release_id",
+      "configuration_releases",
+      "workspace_id,id"
+    ],
+    [
+      "operating_configurations",
+      "workspace_id,application_id",
+      "configuration_applications",
+      "workspace_id,id"
+    ],
+    [
+      "configuration_application_events",
+      "actor_id",
+      "auth_accounts",
+      "id"
+    ],
+    [
+      "configuration_application_events",
+      "workspace_id,application_id",
+      "configuration_applications",
+      "workspace_id,id"
+    ]
+  ],
+  "migrationFiles": [
+    "backend/src/main/resources/db/migration/V1__init.sql",
+    "backend/src/main/resources/db/migration/V2__auth_accounts_and_sessions.sql",
+    "backend/src/main/resources/db/migration/V3__plan_offer_catalogue.sql",
+    "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql",
+    "backend/src/main/resources/db/migration/V5__auth_workspace_uuid.sql",
+    "backend/src/main/resources/db/migration/V6__consultation_requests.sql",
+    "backend/src/main/resources/db/migration/V7__account_and_workspace_actor_names.sql",
+    "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql",
+    "backend/src/main/resources/db/migration/V9__sandbox_webhook_receipts.sql",
+    "backend/src/main/resources/db/migration/V10__workspace_handover.sql",
+    "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql",
+    "backend/src/main/resources/db/migration/V12__handover_history_actions.sql",
+    "backend/src/main/resources/db/migration/V13__unused_plan_deletion.sql",
+    "backend/src/main/resources/db/migration/V14__enterprise_account_provisioning.sql",
+    "backend/src/main/resources/db/migration/V15__member_field_permissions.sql",
+    "backend/src/main/resources/db/migration/V16__detection_attempts_alerts.sql",
+    "backend/src/main/resources/db/migration/V17__production_ingestion.sql",
+    "backend/src/main/resources/db/migration/V18__investigation_cases.sql",
+    "backend/src/main/resources/db/migration/V19__audit_and_notifications.sql",
+    "backend/src/main/resources/db/migration/V20__import_progress.sql",
+    "backend/src/main/resources/db/migration/V21__rule_library_and_documents.sql",
+    "backend/src/main/resources/db/migration/V22__alert_review_history.sql",
+    "backend/src/main/resources/db/migration/V23__generated_enterprise_reports.sql",
+    "backend/src/main/resources/db/migration/V24__business_email_outbox.sql",
+    "backend/src/main/resources/db/migration/V25__ai_connection_control.sql",
+    "backend/src/main/resources/db/migration/V26__account_recovery_lifecycle.sql",
+    "backend/src/main/resources/db/migration/V27__post_activation_configuration.sql",
+    "backend/src/main/resources/db/migration/V28__initial_plan_price_snapshot.sql",
+    "backend/src/main/resources/db/migration/V29__platform_revenue_index.sql"
+  ]
+}

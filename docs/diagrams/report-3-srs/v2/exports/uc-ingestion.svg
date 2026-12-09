@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="880" viewBox="0 0 1100 880"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Data submission and validation</text>
+<rect x="285" y="80" width="530" height="670" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,215 213,215 365,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,387 887,387 735,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,387 887,387 735,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,387 887,387 735,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,615 213,615 365,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,615 213,615 365,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,615 213,615 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<ellipse cx="550.0" cy="192.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="172.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-20</text>
+<text x="550.0" y="196.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Submit Observations through</text>
+<text x="550.0" y="220.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">REST</text>
+<ellipse cx="550.0" cy="312.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="292.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-21</text>
+<text x="550.0" y="316.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Submit Observations through</text>
+<text x="550.0" y="340.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Webhook</text>
+<ellipse cx="550.0" cy="432.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="412.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-22</text>
+<text x="550.0" y="436.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Import Production</text>
+<text x="550.0" y="460.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Observations</text>
+<ellipse cx="550.0" cy="552.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="544.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-23</text>
+<text x="550.0" y="568.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Review Import Results</text>
+<ellipse cx="550.0" cy="672.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="652.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-41</text>
+<text x="550.0" y="676.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Validate and Normalize</text>
+<text x="550.0" y="700.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Submitted Data</text>
+<circle cx="105.0" cy="190" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="199" x2="105.0" y2="230" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="215" x2="127.0" y2="215" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="87.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="123.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="274.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Customer Data Systems</text>
+<text x="105.0" y="296.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">«system»</text>
+<circle cx="995.0" cy="362" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="371" x2="995.0" y2="402" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="387" x2="1017.0" y2="387" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="402" x2="977.0" y2="424" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="402" x2="1013.0" y2="424" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="446.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">SME Admin</text>
+<circle cx="105.0" cy="590" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="599" x2="105.0" y2="630" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="615" x2="127.0" y2="615" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="630" x2="87.0" y2="652" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="630" x2="123.0" y2="652" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="674.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Operator</text>
+<rect x="70" y="775" width="960" height="86" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="810.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">UC-41 is shared validation initiated by the submitted channel.</text>
+<text x="550.0" y="831.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">Invalid / duplicate / conflicting input cannot trigger another production detection.</text>
+</svg>

@@ -1,0 +1,94 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Algorithm 1 — normalization and plan routing
+skinparam conditionStyle InsideDiamond
+
+start
+:01 Authorize source / account and
+resolve enterprise;
+if (Authorized scope and accepted\nrelease?) then (yes)
+ :02 Select accepted / retained
+release;
+else (no)
+ :Return denied / unavailable; no production write;
+ stop
+endif
+if (03 Readable file and required\nsource columns?) then (yes)
+else (no)
+ :Reject whole file before rows;
+ stop
+endif
+while (More readable rows?) is (yes)
+ :04 Map identity, time and typed
+fields;
+ if (05 Required values / type / time\nvalid?) then (yes)
+  :06 Resolve scoped source identity;
+  if (07 Existing identity?) then (yes)
+   if (Normalized content equivalent?) then (yes)
+    :07 Retain prior outcome — duplicate;
+   else (no)
+    :07 Record conflict; never overwrite;
+   endif
+  else (no)
+   :08 Retain protected observation and
+selected release;
+   :09 Resolve initial / historical
+entitlement;
+   if (10 Free?) then (yes)
+    :10 Evaluate all enabled rules;
+   else (Subscription)
+    :11 Request bounded AI classification;
+    if (12 Usable response?) then (yes)
+     :12 Retain Normal / Anomaly and model
+version;
+    else (no)
+     :13 Evaluate accepted rules;
+     :13 Retain RULE_FALLBACK; keep entitlement;
+    endif
+   endif
+   :14 Persist the appropriate attempt
+and provenance;
+   if (14–15 Anomalous result?) then (yes)
+    :14–15 Retain source-specific alert;
+   else (Normal)
+    :15 No new alert;
+   endif
+  endif
+ else (no)
+  :05 Record invalid row; continue;
+ endif
+ :16 Retain safe outcome counts /
+history / notices;
+endwhile (no)
+:17 Return reconciled outcomes; no external sanction;
+stop
+note right
+ Input: authorized bounded record / readable import.
+ Output: retained per-row outcomes and source-specific detection.
+ Accepted-row persistence and initial detection share a transaction.
+ Unexpected unhandled row failure rolls that row transaction back.
+end note
+
+@enduml

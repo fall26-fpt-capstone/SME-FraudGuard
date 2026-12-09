@@ -1,0 +1,94 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Offers, purchases and entitlement
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "workspace_plan_allocations" as workspace_plan_allocations {
+* workspace_id : UUID <<PK, FK>>
+* version : BIGINT
+* offer_id : UUID <<FK>>
+* offer_name : VARCHAR(120)
+.. 8 additional columns in source DDL ..
+}
+entity "subscription_plan_offers" as subscription_plan_offers {
+* id : UUID <<PK>>
+* version : BIGINT
+* name : VARCHAR(120)
+* description : VARCHAR(2000)
+.. 9 additional columns in source DDL ..
+}
+entity "subscription_plan_offer_history" as subscription_plan_offer_history {
+* id : UUID <<PK>>
+* offer_id : UUID <<FK, UK group>>
+* version : BIGINT <<UK group>>
+* actor_id : UUID
+.. 11 additional columns in source DDL ..
+}
+entity "subscription_purchases" as subscription_purchases {
+* id : UUID <<PK>>
+* reference : VARCHAR(32) <<UK group>>
+* workspace_id : UUID <<FK, UK group>>
+* request_id : UUID <<UK group>>
+* offer_id : UUID <<FK>>
+* merchant_code : VARCHAR(8) <<UK group>>
+* status : VARCHAR(16)
+  provider_transaction_no : VARCHAR(15) <<UK group>>
+.. 15 additional columns in source DDL ..
+}
+entity "subscription_terms" as subscription_terms {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* offer_id : UUID <<FK>>
+* source : VARCHAR(16)
+* source_id : UUID <<UK group>>
+* starts_at : TIMESTAMPTZ
+* expires_at : TIMESTAMPTZ
+.. 1 additional columns in source DDL ..
+}
+entity "subscription_events" as subscription_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+  actor_id : UUID
+* action : VARCHAR(40)
+.. 3 additional columns in source DDL ..
+}
+workspace_plan_allocations -[hidden]right- subscription_plan_offers
+workspace_plan_allocations -[hidden]down- subscription_plan_offer_history
+subscription_plan_offer_history -[hidden]right- subscription_purchases
+subscription_plan_offer_history -[hidden]down- subscription_terms
+subscription_terms -[hidden]right- subscription_events
+subscription_plan_offers ||--o{ subscription_plan_offer_history
+subscription_plan_offers ||--o{ subscription_purchases
+subscription_plan_offers ||--o{ subscription_terms
+subscription_plan_offers ||--o{ workspace_plan_allocations
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

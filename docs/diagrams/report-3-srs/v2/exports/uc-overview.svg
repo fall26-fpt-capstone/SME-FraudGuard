@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1390" viewBox="0 0 1100 1390"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Use-case overview — principal goals</text>
+<rect x="285" y="80" width="530" height="1240" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,185 213,185 365,200.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,325 887,325 735,340.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,625 213,625 365,480.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,625 213,625 365,1180.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,625 887,625 735,620.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,1065 213,1065 365,760.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,1065 213,1065 365,900.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,1065 213,1065 365,1040.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,1065 213,1065 365,1180.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,1065 887,1065 735,1040.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,1065 887,1065 735,1180.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<circle cx="105.0" cy="160" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="169" x2="105.0" y2="200" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="185" x2="127.0" y2="185" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="200" x2="87.0" y2="222" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="200" x2="123.0" y2="222" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="244.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Platform Admin</text>
+<circle cx="995.0" cy="300" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="309" x2="995.0" y2="340" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="325" x2="1017.0" y2="325" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="340" x2="977.0" y2="362" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="340" x2="1013.0" y2="362" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="384.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Implementation</text>
+<text x="995.0" y="406.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Staff</text>
+<circle cx="105.0" cy="600" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="609" x2="105.0" y2="640" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="625" x2="127.0" y2="625" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="640" x2="87.0" y2="662" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="640" x2="123.0" y2="662" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="684.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">SME Admin</text>
+<circle cx="995.0" cy="600" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="609" x2="995.0" y2="640" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="625" x2="1017.0" y2="625" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="640" x2="977.0" y2="662" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="640" x2="1013.0" y2="662" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="684.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Customer Data</text>
+<text x="995.0" y="706.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Systems «system»</text>
+<circle cx="105.0" cy="1040" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="1049" x2="105.0" y2="1080" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="1065" x2="127.0" y2="1065" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="1080" x2="87.0" y2="1102" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="1080" x2="123.0" y2="1102" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="1124.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Operator</text>
+<circle cx="995.0" cy="1040" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="1049" x2="995.0" y2="1080" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="1065" x2="1017.0" y2="1065" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="1080" x2="977.0" y2="1102" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="1080" x2="1013.0" y2="1102" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="1124.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Investigator</text>
+<ellipse cx="550.0" cy="200.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="179.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-04</text>
+<text x="550.0" y="205.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Manage Customers</text>
+<text x="550.0" y="231.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">and Workspaces</text>
+<ellipse cx="550.0" cy="340.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="319.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-12</text>
+<text x="550.0" y="345.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Configure Fields and</text>
+<text x="550.0" y="371.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Channel Mappings</text>
+<ellipse cx="550.0" cy="480.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="472.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-17</text>
+<text x="550.0" y="498.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Activate Workspace</text>
+<ellipse cx="550.0" cy="620.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="599.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-20</text>
+<text x="550.0" y="625.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Submit Observations</text>
+<text x="550.0" y="651.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">through REST</text>
+<ellipse cx="550.0" cy="760.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="752.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-26</text>
+<text x="550.0" y="778.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Review AI Alerts</text>
+<ellipse cx="550.0" cy="900.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="879.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-27</text>
+<text x="550.0" y="905.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Open Investigation</text>
+<text x="550.0" y="931.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Case</text>
+<ellipse cx="550.0" cy="1040.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="1032.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-29</text>
+<text x="550.0" y="1058.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Investigate Case</text>
+<ellipse cx="550.0" cy="1180.0" rx="185.0" ry="60.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="1159.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UC-32</text>
+<text x="550.0" y="1185.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">View Investigation</text>
+<text x="550.0" y="1211.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Reports</text>
+</svg>

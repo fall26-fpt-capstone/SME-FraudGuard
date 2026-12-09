@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1210" viewBox="0 0 1240 1210">
+<title>SME-FraudGuard — planned iterations and report milestones</title>
+<rect width="100%" height="100%" fill="white"/>
+<text x="22.00" y="51.54" font-family="Calibri,Arial,sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#17212B">SME-FraudGuard — Iterations and delivery milestones</text>
+<text x="22.00" y="90.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="400" text-anchor="start" fill="#17212B">Planning baseline · 25 September–6 December 2026</text>
+<text x="22.00" y="156.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Iteration / delivery gate</text>
+<text x="442.71" y="132.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17212B">SEP</text>
+<text x="644.44" y="132.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17212B">OCT</text>
+<text x="977.01" y="132.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17212B">NOV</text>
+<text x="1173.29" y="132.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17212B">DEC</text>
+<text x="410.00" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">25/09</text>
+<line x1="410.00" y1="182.00" x2="410.00" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="486.33" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">02/10</text>
+<line x1="486.33" y1="182.00" x2="486.33" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="562.66" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">09/10</text>
+<line x1="562.66" y1="182.00" x2="562.66" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="638.99" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">16/10</text>
+<line x1="638.99" y1="182.00" x2="638.99" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="715.32" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">23/10</text>
+<line x1="715.32" y1="182.00" x2="715.32" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="791.64" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">30/10</text>
+<line x1="791.64" y1="182.00" x2="791.64" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="867.97" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">06/11</text>
+<line x1="867.97" y1="182.00" x2="867.97" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="944.30" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">13/11</text>
+<line x1="944.30" y1="182.00" x2="944.30" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="1020.63" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">20/11</text>
+<line x1="1020.63" y1="182.00" x2="1020.63" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="1096.96" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">27/11</text>
+<line x1="1096.96" y1="182.00" x2="1096.96" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<text x="1173.29" y="168.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17212B">04/12</text>
+<line x1="1173.29" y1="182.00" x2="1173.29" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<line x1="1206.00" y1="182.00" x2="1206.00" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<line x1="475.42" y1="182.00" x2="475.42" y2="661.00" stroke="#8895A2" stroke-width="1" stroke-dasharray="5 5"/>
+<text x="22.00" y="214.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Preparation (before Review 1)</text>
+<text x="22.00" y="238.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">25 Sep–30 Sep</text>
+<rect x="410.00" y="206.00" width="65.42" height="24.00" fill="#78838E"/>
+<text x="22.00" y="268.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Review 1 — construction entry</text>
+<text x="22.00" y="292.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">30 Sep</text>
+<polygon points="469.97,262.00 479.97,272.00 469.97,282.00 459.97,272.00" fill="#C00000"/>
+<text x="22.00" y="328.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#17212B">CONSTRUCTION · CODING FROM 01 OCT</text>
+<text x="22.00" y="366.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It1 · Setup and first login</text>
+<text x="22.00" y="390.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">01 Oct–14 Oct · WF-01</text>
+<rect x="475.42" y="358.00" width="152.66" height="24.00" fill="#315E78"/>
+<text x="551.75" y="377.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It1</text>
+<polygon points="622.63,362.00 630.63,370.00 622.63,378.00 614.63,370.00" fill="#C00000"/>
+<line x1="628.08" y1="383.00" x2="628.08" y2="412.00" stroke="#315E78" stroke-width="2"/>
+<text x="22.00" y="421.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It2 · Isolated configuration tests</text>
+<text x="22.00" y="445.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">15 Oct–28 Oct · WF-01</text>
+<rect x="628.08" y="413.00" width="152.66" height="24.00" fill="#315E78"/>
+<text x="704.41" y="432.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It2</text>
+<polygon points="775.29,417.00 783.29,425.00 775.29,433.00 767.29,425.00" fill="#C00000"/>
+<line x1="780.74" y1="438.00" x2="780.74" y2="467.00" stroke="#315E78" stroke-width="2"/>
+<text x="22.00" y="476.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It3 · Handover and Free detection</text>
+<text x="22.00" y="500.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">29 Oct–11 Nov · WF-01 / WF-02 / WF-03</text>
+<rect x="780.74" y="468.00" width="152.66" height="24.00" fill="#315E78"/>
+<text x="857.07" y="487.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It3</text>
+<polygon points="927.95,472.00 935.95,480.00 927.95,488.00 919.95,480.00" fill="#C00000"/>
+<line x1="933.40" y1="493.00" x2="933.40" y2="522.00" stroke="#315E78" stroke-width="2"/>
+<text x="22.00" y="531.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It4 · AI / fallback and rule review</text>
+<text x="22.00" y="555.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">12 Nov–22 Nov · WF-02 / WF-03</text>
+<rect x="933.40" y="523.00" width="119.95" height="24.00" fill="#315E78"/>
+<text x="993.37" y="542.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It4</text>
+<polygon points="1047.89,527.00 1055.89,535.00 1047.89,543.00 1039.89,535.00" fill="#C00000"/>
+<line x1="1053.34" y1="548.00" x2="1053.34" y2="577.00" stroke="#315E78" stroke-width="2"/>
+<text x="22.00" y="586.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It5 · Integrated investigation</text>
+<text x="22.00" y="610.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">23 Nov–29 Nov · WF-01–WF-04</text>
+<rect x="1053.34" y="578.00" width="76.33" height="24.00" fill="#315E78"/>
+<text x="1091.51" y="597.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It5</text>
+<polygon points="1124.22,582.00 1132.22,590.00 1124.22,598.00 1116.22,590.00" fill="#C00000"/>
+<line x1="1129.67" y1="603.00" x2="1129.67" y2="632.00" stroke="#315E78" stroke-width="2"/>
+<text x="22.00" y="641.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">It6 · Reproducible release demo</text>
+<text x="22.00" y="665.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">30 Nov–06 Dec · WF-01–WF-04</text>
+<rect x="1129.67" y="633.00" width="76.33" height="24.00" fill="#315E78"/>
+<text x="1167.84" y="652.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="white">It6</text>
+<polygon points="1200.55,637.00 1208.55,645.00 1200.55,653.00 1192.55,645.00" fill="#C00000"/>
+<text x="22.00" y="703.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#17212B">REPORTS AND RELEASE GATES</text>
+<text x="22.00" y="734.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Report 1</text>
+<text x="22.00" y="758.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">04 Oct</text>
+<polygon points="513.59,728.00 523.59,738.00 513.59,748.00 503.59,738.00" fill="#C00000"/>
+<text x="22.00" y="781.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Report 2</text>
+<text x="22.00" y="805.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">11 Oct</text>
+<polygon points="589.92,775.00 599.92,785.00 589.92,795.00 579.92,785.00" fill="#C00000"/>
+<text x="22.00" y="828.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Report 3</text>
+<text x="22.00" y="852.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">01 Nov</text>
+<polygon points="818.90,822.00 828.90,832.00 818.90,842.00 808.90,832.00" fill="#C00000"/>
+<text x="22.00" y="875.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Report 4</text>
+<text x="22.00" y="899.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">22 Nov</text>
+<polygon points="1047.89,869.00 1057.89,879.00 1047.89,889.00 1037.89,879.00" fill="#C00000"/>
+<text x="22.00" y="922.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">AI / integrated demo checkpoint</text>
+<text x="22.00" y="946.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">29 Nov</text>
+<polygon points="1124.22,916.00 1134.22,926.00 1124.22,936.00 1114.22,926.00" fill="#C00000"/>
+<text x="22.00" y="969.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Reports 5 and 6</text>
+<text x="22.00" y="993.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">04 Dec</text>
+<polygon points="1178.74,963.00 1188.74,973.00 1178.74,983.00 1168.74,973.00" fill="#C00000"/>
+<text x="22.00" y="1016.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Release candidate</text>
+<text x="22.00" y="1040.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">05 Dec</text>
+<polygon points="1189.64,1010.00 1199.64,1020.00 1189.64,1030.00 1179.64,1020.00" fill="#C00000"/>
+<text x="22.00" y="1063.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#17212B">Report 7, slides and handover</text>
+<text x="22.00" y="1087.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#465360">06 Dec</text>
+<polygon points="1200.55,1057.00 1210.55,1067.00 1200.55,1077.00 1190.55,1067.00" fill="#C00000"/>
+<line x1="20.00" y1="298.00" x2="1206.00" y2="298.00" stroke="#D9DFE5" stroke-width="1"/>
+<line x1="20.00" y1="670.00" x2="1206.00" y2="670.00" stroke="#D9DFE5" stroke-width="1"/>
+<line x1="20.00" y1="1090.00" x2="1206.00" y2="1090.00" stroke="#D9DFE5" stroke-width="1"/>
+<rect x="22.00" y="1111.00" width="34.00" height="15.00" fill="#315E78"/>
+<text x="66.00" y="1124.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#17212B">Iteration</text>
+<polygon points="231.00,1111.00 239.00,1119.00 231.00,1127.00 223.00,1119.00" fill="#C00000"/>
+<text x="250.00" y="1124.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#17212B">Planned demo / deadline</text>
+<text x="580.00" y="1124.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#17212B">Bars include their stated end date.</text>
+<text x="22.00" y="1162.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#17212B">Dates are planning targets, not completion or approval evidence.</text>
+<text x="22.00" y="1191.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#17212B">AI checkpoint: 29 Nov. Supervisor research sign-off date remains unconfirmed.</text>
+</svg>

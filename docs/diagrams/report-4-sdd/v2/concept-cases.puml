@@ -1,0 +1,46 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Conceptual view — investigation and retained outcomes
+entity "Enterprise" as Enterprise
+entity "User account" as User
+entity "Alert" as Alert
+entity "Investigation case" as Case
+entity "Investigation report" as Report
+entity "Generated report" as Generated
+entity "Notification" as Notice
+entity "Audit event" as Audit
+Enterprise ||--o{ Case : owns
+Case |o--|{ Alert : links eligible AI signals
+User |o--o{ Case : is current handler of
+Case ||--o{ Report : retains immutable submissions
+Enterprise ||--o{ Generated : requests authorized
+User ||--o{ Notice : receives relevant
+Enterprise |o--o{ Audit : has scoped action history
+note bottom
+Cases retain human findings and reports without converting anomaly into proven fraud.
+Only same-enterprise eligible AI Alerts may join a case; each alert joins at most one.
+The current handler and object/field permissions govern access independently of notices.
+end note
+@enduml

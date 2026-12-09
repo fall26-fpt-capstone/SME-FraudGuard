@@ -1,0 +1,63 @@
+Generated 2026-12-09 by generate_inventory.py; working-tree source, not a deployment claim.
+
+backend/src/main/java/com/fraudguard
+  audit
+  auth
+  common
+  configuration
+  detection
+  ingestion
+  integration
+  investigation
+  member
+  notification
+  reporting
+  subscription
+  workspace
+
+frontend/LCS/src
+  app
+  assets
+  components
+  config
+  context
+  data
+  hooks
+  layouts
+  routes
+  services
+  types
+  utils
+
+frontend/LCS_landingpage/src
+  app
+  lib
+
+ai-service
+  model-spec.json
+  model.py
+  power-configuration.json
+  prepare_csv.py
+  requirements.txt
+  server.py
+  test_power.py
+  verify_backend.py
+
+infra
+  tests
+  woocommerce
+
+Backend module subdirectories:
+  audit: controller, dto, entity, mapper, repository, service
+  auth: config, controller, dto, entity, mapper, repository, security, service
+  common: config, dto, exception, persistence, security, service
+  configuration: controller, dto, entity, mapper, repository, service
+  detection: controller, dto, entity, mapper, repository, service
+  ingestion: config, controller, dto, entity, mapper, repository, service
+  integration: ai, email, payment, storage
+  investigation: controller, dto, entity, mapper, repository, service
+  member: controller, dto, entity, mapper, repository, service
+  notification: config, controller, dto, entity, mapper, repository, service
+  reporting: controller, dto, entity, mapper, repository, service
+  subscription: controller, dto, entity, mapper, repository, service
+  workspace: controller, dto, entity, mapper, repository, service

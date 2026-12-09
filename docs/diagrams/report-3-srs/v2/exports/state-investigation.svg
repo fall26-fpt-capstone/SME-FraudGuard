@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1352" viewBox="0 0 1200 1352"><rect width="100%" height="100%" fill="white"/>
+<text x="600.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Investigation case lifecycle</text>
+<polyline points="600,100 600,250" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,250 596.0,240.0 604.0,240.0" fill="#444"/>
+<polyline points="555,340 555,510" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="555,510 551.0,500.0 559.0,500.0" fill="#444"/>
+<polyline points="645,340 645,510" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="645,510 641.0,500.0 649.0,500.0" fill="#444"/>
+<polyline points="600,600 600,790" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,790 596.0,780.0 604.0,780.0" fill="#444"/>
+<polyline points="470,835 430,835 430,555 470,555" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="470,555 460.0,559.0 460.0,551.0" fill="#444"/>
+<polyline points="600,880 600,1070" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,1070 596.0,1060.0 604.0,1060.0" fill="#444"/>
+<polyline points="600,1160 600,1268" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,1268 596.0,1258.0 604.0,1258.0" fill="#444"/>
+<ellipse cx="600.0" cy="90.0" rx="10.0" ry="10.0" fill="#222" stroke="#222" stroke-width="1.5"/>
+<rect x="470" y="250" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="300.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Open</text>
+<rect x="470" y="510" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="560.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Investigating</text>
+<rect x="470" y="790" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="840.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Pending Review</text>
+<rect x="470" y="1070" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="1120.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Closed</text>
+<ellipse cx="600.0" cy="1280.0" rx="12.0" ry="12.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="600.0" cy="1280.0" r="7.0" fill="#222"/>
+<rect x="805.25" y="106.0" width="269.5" height="138.0" fill="white"/>
+<text x="940" y="128.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operator creates case</text>
+<text x="940" y="154.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[active Subscription; eligible</text>
+<text x="940" y="180.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">AI Alerts;</text>
+<text x="940" y="206.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-56–BR-57, BR-60] / retain</text>
+<text x="940" y="232.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">links</text>
+<rect x="91.25" y="356.0" width="257.5" height="138.0" fill="white"/>
+<text x="220" y="378.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operator starts self-</text>
+<text x="220" y="404.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">investigation</text>
+<text x="220" y="430.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[authorized handler; BR-58,</text>
+<text x="220" y="456.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-61]</text>
+<text x="220" y="482.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain responsibility</text>
+<rect x="812.25" y="356.0" width="275.5" height="138.0" fill="white"/>
+<text x="950" y="378.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operator assigns first</text>
+<text x="950" y="404.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Investigator</text>
+<text x="950" y="430.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[same-organization eligibility;</text>
+<text x="950" y="456.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-59, BR-61] / retain</text>
+<text x="950" y="482.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">assignment</text>
+<rect x="800.75" y="626.0" width="278.5" height="138.0" fill="white"/>
+<text x="940" y="648.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Handler submits report</text>
+<text x="940" y="674.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[current authorization; BR-59,</text>
+<text x="940" y="700.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-62]</text>
+<text x="940" y="726.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain submitted report</text>
+<text x="940" y="752.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">version</text>
+<rect x="68.5" y="652.0" width="303.0" height="86.0" fill="white"/>
+<text x="220" y="674.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operator requests more work</text>
+<text x="220" y="700.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[comments recorded; BR-63]</text>
+<text x="220" y="726.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ preserve report and comments</text>
+<rect x="798.25" y="919.0" width="283.5" height="112.0" fill="white"/>
+<text x="940" y="941.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operator confirms conclusion</text>
+<text x="940" y="967.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[allowed conclusion;</text>
+<text x="940" y="993.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-64–BR-65]</text>
+<text x="940" y="1019.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain conclusion and history</text>
+<rect x="868.5" y="1198.0" width="143.0" height="34.0" fill="white"/>
+<text x="940" y="1220.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Case complete</text>
+</svg>

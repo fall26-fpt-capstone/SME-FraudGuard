@@ -1,0 +1,55 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Conceptual view — customer preparation and plans
+entity "Enterprise" as Enterprise
+entity "User account" as User
+entity "Specification" as Spec
+entity "Specification document" as Document
+entity "Detection configuration" as Config
+entity "Rule" as Rule
+entity "Sample test" as Test
+entity "Configuration release" as Release
+entity "Handover decision" as Decision
+entity "Plan offer" as Offer
+entity "Purchase" as Purchase
+entity "Subscription term" as Term
+Enterprise ||--o{ User : has customer members
+User }o--o{ Enterprise : Staff serves
+Enterprise ||--o| Spec : confirms current
+Spec ||--o{ Document : is supported by
+Enterprise ||--o| Config : prepares
+Config ||--o{ Rule : defines
+Config ||--o{ Test : is checked by
+Config ||--o{ Release : publishes immutable
+Release ||--o{ Decision : is reviewed through
+Enterprise ||--o{ Purchase : requests
+Offer ||--o{ Purchase : defines snapshotted terms for
+Enterprise ||--o{ Term : retains
+note bottom
+Customer preparation and commercial terms are distinct business concepts.
+Platform accounts have no customer ownership. Staff assignment is many-to-many.
+Specification, rules and tests do not create production records or start a term.
+end note
+@enduml

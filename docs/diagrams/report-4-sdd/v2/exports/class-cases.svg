@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="1579" viewBox="0 0 1140 1579">
+<rect width="100%" height="100%" fill="white"/>
+<text x="570" y="45.870000000000005" font-family="Calibri,Arial,sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#222222">Core classes — cases, payment and delivery</text>
+<text x="570" y="77.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#222222">Selected source members; actor/session parameters omitted</text>
+<polyline points="520,250.5 520,225.5 620,225.5" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="620,225.5 607.0,231.5 607.0,219.5" fill="#444444" stroke="#444444"/>
+<polyline points="277.5,401 277.5,471" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="277.5,471 271.5,458.0 283.5,458.0" fill="#444444" stroke="#444444"/>
+<polyline points="520,609.0 520,559.0 620,559.0" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="620,559.0 607.0,565.0 607.0,553.0" fill="#444444" stroke="#444444"/>
+<polyline points="277.5,401 20,401 20,817 277.5,817" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="277.5,817 264.5,823.0 264.5,811.0" fill="#444444" stroke="#444444"/>
+<polyline points="520,1126.0 602,1126.0 602,892.5 620,892.5" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="620,892.5 607.0,898.5 607.0,886.5" fill="#444444" stroke="#444444"/>
+<polyline points="862.5,968 862.5,1063" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="7 5"/>
+<polygon points="862.5,1063 856.5,1050.0 868.5,1050.0" fill="#444444" stroke="#444444"/>
+<rect x="35" y="100" width="485" height="301" fill="white" stroke="#333333"/>
+<text x="277.5" y="123.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Service»</text>
+<text x="277.5" y="151.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">InvestigationServiceImpl</text>
+<polyline points="35,170 520,170" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="194.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-subscriptions: SubscriptionService</text>
+<polyline points="35,199 520,199" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="221.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+create(request: CaseRequests.Create):</text>
+<text x="47" y="246.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Case</text>
+<text x="47" y="271.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+assign(id: UUID, request:</text>
+<text x="47" y="296.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">CaseRequests.Assign): Case</text>
+<text x="47" y="321.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+submit(id: UUID, request:</text>
+<text x="47" y="346.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">CaseRequests.Report): Report</text>
+<text x="47" y="371.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+review(id: UUID, request:</text>
+<text x="47" y="396.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">CaseRequests.Review): Case</text>
+<rect x="620" y="100" width="485" height="251" fill="white" stroke="#333333"/>
+<text x="862.5" y="123.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Entity»</text>
+<text x="862.5" y="151.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">InvestigationCase</text>
+<polyline points="620,170 1105,170" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="194.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-status: String</text>
+<text x="632" y="219.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-version: Long</text>
+<polyline points="620,224 1105,224" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="246.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+assign(user: UUID, now: Instant): void</text>
+<text x="632" y="271.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+submit(now: Instant): void</text>
+<text x="632" y="296.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+review(approved: boolean, conclusion:</text>
+<text x="632" y="321.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Conclusion, now:</text>
+<text x="632" y="346.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Instant): void</text>
+<rect x="35" y="471" width="485" height="276" fill="white" stroke="#333333"/>
+<text x="277.5" y="494.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Service»</text>
+<text x="277.5" y="522.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">SubscriptionServiceImpl</text>
+<polyline points="35,541 520,541" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="565.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-gateway: VnpayGateway</text>
+<polyline points="35,570 520,570" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="592.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+entitlement(workspace: UUID, at:</text>
+<text x="47" y="617.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Instant): Entitlement</text>
+<text x="47" y="642.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+notifyPayment(parameters:</text>
+<text x="47" y="667.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Map&lt;String,List&lt;String&gt;&gt;): Ipn</text>
+<text x="47" y="692.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+paymentReturn(parameters:</text>
+<text x="47" y="717.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Map&lt;String,List&lt;String&gt;&gt;):</text>
+<text x="47" y="742.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">PaymentReturn</text>
+<rect x="620" y="471" width="485" height="176" fill="white" stroke="#333333"/>
+<text x="862.5" y="494.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«interface»</text>
+<text x="862.5" y="522.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">VnpayGateway</text>
+<polyline points="620,541 1105,541" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="620,570 1105,570" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="592.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+verify(parameters: Map&lt;String,</text>
+<text x="632" y="617.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">List&lt;String&gt;&gt;):</text>
+<text x="632" y="642.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">VerifiedPayment</text>
+<rect x="35" y="817" width="485" height="176" fill="white" stroke="#333333"/>
+<text x="277.5" y="840.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Service»</text>
+<text x="277.5" y="868.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">NotificationServiceImpl</text>
+<polyline points="35,887 520,887" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="35,916 520,916" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="938.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+publish(workspace: UUID, recipient:</text>
+<text x="47" y="963.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">UUID, kind: String,</text>
+<text x="47" y="988.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">reference: UUID): void</text>
+<rect x="620" y="817" width="485" height="151" fill="white" stroke="#333333"/>
+<text x="862.5" y="840.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Service»</text>
+<text x="862.5" y="868.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">EmailDeliveryServiceImpl</text>
+<polyline points="620,887 1105,887" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="911.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-mail: BusinessMailSender</text>
+<polyline points="620,916 1105,916" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="938.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+due(): List&lt;UUID&gt;</text>
+<text x="632" y="963.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+dispatch(id: UUID): void</text>
+<rect x="35" y="1063" width="485" height="126" fill="white" stroke="#333333"/>
+<text x="277.5" y="1086.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«Scheduler»</text>
+<text x="277.5" y="1114.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">EmailDispatchScheduler</text>
+<polyline points="35,1133 520,1133" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="1157.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">-service: EmailDeliveryService</text>
+<polyline points="35,1162 520,1162" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="47" y="1184.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+dispatch(): void</text>
+<rect x="620" y="1063" width="485" height="176" fill="white" stroke="#333333"/>
+<text x="862.5" y="1086.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">«interface»</text>
+<text x="862.5" y="1114.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">BusinessMailSender</text>
+<polyline points="620,1133 1105,1133" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="620,1162 1105,1162" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="632" y="1184.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">+send(recipient: String, kind: String,</text>
+<text x="632" y="1209.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">notificationId:</text>
+<text x="632" y="1234.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">java.util.UUID): void</text>
+<rect x="35" y="1309" width="1070" height="50" fill="#FFF5F0" stroke="#888888"/>
+<text x="49" y="1337.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">InvestigationServiceImpl — BR-55–BR-66: eligible links, current assignment and immutable review history.</text>
+<rect x="35" y="1369" width="1070" height="50" fill="#FFF5F0" stroke="#888888"/>
+<text x="49" y="1397.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">SubscriptionServiceImpl — BR-26–BR-34: verified, locked and idempotent commercial effects.</text>
+<rect x="35" y="1429" width="1070" height="50" fill="#FFF5F0" stroke="#888888"/>
+<text x="49" y="1457.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">EmailDeliveryServiceImpl — BR-69–BR-71: delivery failure never replays the committed business action.</text>
+<text x="35" y="1542.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#222222">Dashed dependency: uses a service/port; hollow triangle: implements an interface.</text>
+<text x="35" y="1566.39" font-family="Calibri,Arial,sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#222222">Cross-module collaborations use the public service contract named in the source.</text>
+</svg>

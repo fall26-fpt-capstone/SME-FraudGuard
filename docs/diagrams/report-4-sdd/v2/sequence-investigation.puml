@@ -1,0 +1,77 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Case linkage and immutable report review
+hide footbox
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceParticipant underline
+skinparam BoxPadding 8
+skinparam maxMessageSize 340
+skinparam sequenceMessageFontSize 18
+skinparam sequenceParticipantFontSize 17
+
+actor "Operator / assigned Investigator" as Caller
+participant InvestigationServiceImpl as S
+participant DetectionServiceImpl as D
+participant InvestigationCase as C
+database "Repositories / PostgreSQL" as DB
+Caller -> S : create(actor, session, Create)
+activate S
+S -> D : eligibleAlert(...)
+alt wrong tenant, Rule Alert, linked AI Alert or no creation entitlement [BR-55–BR-57]
+ S --> Caller : denied / conflict; no partial case or links
+else eligible same-enterprise unused AI Alerts
+ S -> DB : save OPEN case + unique CaseAlert links
+ S --> Caller : created case
+end
+deactivate S
+Caller -> S : assign(...Assign) [Operator]
+S -> C : assign(user, now)
+S -> DB : persist INVESTIGATING + assignment history
+Caller -> S : submit(...Report) / submitWithAttachment(...)
+activate S
+alt wrong role/assignment, stale version or invalid lifecycle [BR-58–BR-65]
+ S --> Caller : refuse; retain current case/report state
+else authorized current handler
+ S -> DB : append immutable InvestigationReport
+ S -> C : submit(now)
+ S -> DB : persist PENDING_REVIEW
+ S --> Caller : submitted report version
+end
+deactivate S
+Caller -> S : review(...Review) [Operator]
+activate S
+alt more work required
+ S -> C : review(false, ..., now)
+ S -> DB : INVESTIGATING; retain submission/comments
+else explicit permitted final conclusion
+ S -> C : review(true, conclusion, now)
+ S -> DB : CLOSED + retained conclusion/history
+end
+S --> Caller : committed case outcome
+deactivate S
+note over S,DB : Existing cases remain actionable after Subscription expiry\nunder normal role, object, assignment and field permissions.
+
+@enduml

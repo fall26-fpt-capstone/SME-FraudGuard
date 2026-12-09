@@ -1,0 +1,93 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Core responsibilities — cases, payment and delivery
+
+class InvestigationServiceImpl <<Service>> {
+ -subscriptions: SubscriptionService
+ +create(request: CaseRequests.Create): Case
+ +assign(id: UUID, request: CaseRequests.Assign): Case
+ +submit(id: UUID, request: CaseRequests.Report): Report
+ +review(id: UUID, request: CaseRequests.Review): Case
+}
+class InvestigationCase <<Entity>> {
+ -status: String
+ -version: Long
+ +assign(user: UUID, now: Instant): void
+ +submit(now: Instant): void
+ +review(approved: boolean, conclusion: Conclusion, now:\nInstant): void
+}
+class SubscriptionServiceImpl <<Service>> {
+ -gateway: VnpayGateway
+ +entitlement(workspace: UUID, at: Instant): Entitlement
+ +notifyPayment(parameters: Map<String,List<String>>): Ipn
+ +paymentReturn(parameters: Map<String,List<String>>):\nPaymentReturn
+}
+interface VnpayGateway {
+ +verify(parameters: Map<String, List<String>>):\nVerifiedPayment
+}
+class VnpayGatewayImpl <<Adapter>>
+class NotificationServiceImpl <<Service>> {
+ +publish(workspace: UUID, recipient: UUID, kind: String,\nreference: UUID): void
+}
+class EmailDispatchScheduler <<Scheduler>> {
+ -service: EmailDeliveryService
+ +dispatch(): void
+}
+class EmailDeliveryServiceImpl <<Service>> {
+ -mail: BusinessMailSender
+ +due(): List<UUID>
+ +dispatch(id: UUID): void
+}
+interface BusinessMailSender {
+ +send(recipient: String, kind: String, notificationId:\njava.util.UUID): void
+}
+InvestigationServiceImpl ..> InvestigationCase
+InvestigationServiceImpl -[hidden]down- SubscriptionServiceImpl
+SubscriptionServiceImpl -[hidden]down- EmailDeliveryServiceImpl
+InvestigationServiceImpl ..> SubscriptionServiceImpl : SubscriptionService contract
+SubscriptionServiceImpl ..> VnpayGateway
+VnpayGatewayImpl ..|> VnpayGateway
+InvestigationServiceImpl ..> NotificationServiceImpl : business notices
+EmailDispatchScheduler ..> EmailDeliveryServiceImpl : EmailDeliveryService contract
+EmailDeliveryServiceImpl ..> BusinessMailSender
+NotificationServiceImpl -[hidden]down- EmailDispatchScheduler
+note bottom of InvestigationServiceImpl
+ BR-55–BR-66: eligible AI links, assignment,
+ immutable reports and Operator-confirmed lifecycle.
+end note
+note bottom of SubscriptionServiceImpl
+ BR-26–BR-34: verified, locked and idempotent
+ commercial effects; expiry does not erase case history.
+end note
+note bottom of EmailDeliveryServiceImpl
+ BR-69–BR-71: independent delivery transaction;
+ no replay of the committed business action.
+end note
+
+note bottom
+Common actor/session parameters are omitted from operation labels; source interfaces retain complete signatures.
+end note
+
+@enduml

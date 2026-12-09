@@ -1,0 +1,26 @@
+{
+  "year": 2026,
+  "start": "2026-09-25",
+  "end": "2026-12-06",
+  "review1": "2026-09-30",
+  "codingStart": "2026-10-01",
+  "preparation": {"label": "Preparation — no coding", "start": "2026-09-25", "end": "2026-09-30"},
+  "iterations": [
+    {"id": "It1", "label": "Setup and first login", "workflow": "WF-01", "start": "2026-10-01", "end": "2026-10-14"},
+    {"id": "It2", "label": "Isolated configuration tests", "workflow": "WF-01", "start": "2026-10-15", "end": "2026-10-28"},
+    {"id": "It3", "label": "Handover and Free detection", "workflow": "WF-01 / WF-02 / WF-03", "start": "2026-10-29", "end": "2026-11-11"},
+    {"id": "It4", "label": "AI / fallback and rule review", "workflow": "WF-02 / WF-03", "start": "2026-11-12", "end": "2026-11-22"},
+    {"id": "It5", "label": "Integrated investigation", "workflow": "WF-01–WF-04", "start": "2026-11-23", "end": "2026-11-29"},
+    {"id": "It6", "label": "Reproducible release demo", "workflow": "WF-01–WF-04", "start": "2026-11-30", "end": "2026-12-06"}
+  ],
+  "milestones": [
+    {"id": "r1", "label": "Report 1", "date": "2026-10-04"},
+    {"id": "r2", "label": "Report 2", "date": "2026-10-11"},
+    {"id": "r3", "label": "Report 3", "date": "2026-11-01"},
+    {"id": "r4", "label": "Report 4", "date": "2026-11-22"},
+    {"id": "ai", "label": "AI / integrated demo checkpoint", "date": "2026-11-29"},
+    {"id": "r56", "label": "Reports 5 and 6", "date": "2026-12-04"},
+    {"id": "rc", "label": "Release candidate", "date": "2026-12-05"},
+    {"id": "handover", "label": "Report 7, slides and handover", "date": "2026-12-06"}
+  ]
+}

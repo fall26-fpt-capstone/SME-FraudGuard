@@ -1,0 +1,68 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Investigation lifecycle and reports
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "investigation_cases" as investigation_cases {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* version : BIGINT
+* status : VARCHAR(20)
+.. 6 additional columns in source DDL ..
+}
+entity "investigation_case_alerts" as investigation_case_alerts {
+* id : UUID <<PK>>
+* case_id : UUID <<FK>>
+* alert_id : UUID <<FK, UK group>>
+}
+entity "investigation_reports" as investigation_reports {
+* id : UUID <<PK>>
+* case_id : UUID <<FK, UK group>>
+* number : BIGINT <<UK group>>
+* submitted_by : UUID
+.. 2 additional columns in source DDL ..
+}
+entity "investigation_events" as investigation_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* case_id : UUID <<FK>>
+* actor_id : UUID
+.. 4 additional columns in source DDL ..
+}
+investigation_cases -[hidden]right- investigation_case_alerts
+investigation_cases -[hidden]down- investigation_reports
+investigation_reports -[hidden]right- investigation_events
+investigation_cases ||--o{ investigation_case_alerts
+investigation_cases ||--o{ investigation_events
+investigation_cases ||--o{ investigation_reports
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

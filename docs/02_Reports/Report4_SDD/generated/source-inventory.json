@@ -1,0 +1,4561 @@
+{
+  "generatedDate": "2026-12-09",
+  "tool": "Python pathlib/re/hashlib; source inspection only",
+  "commit": "8d417f8368021ea06d1a843c0fc4054b080629b2",
+  "scope": "Working-tree source with individual file hashes; not a deployed-schema or release certification",
+  "modules": [
+    {
+      "name": "audit",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "auth",
+      "directories": [
+        "config",
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "security",
+        "service"
+      ]
+    },
+    {
+      "name": "common",
+      "directories": [
+        "config",
+        "dto",
+        "exception",
+        "persistence",
+        "security",
+        "service"
+      ]
+    },
+    {
+      "name": "configuration",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "detection",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "ingestion",
+      "directories": [
+        "config",
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "integration",
+      "directories": [
+        "ai",
+        "email",
+        "payment",
+        "storage"
+      ]
+    },
+    {
+      "name": "investigation",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "member",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "notification",
+      "directories": [
+        "config",
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "reporting",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "subscription",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    },
+    {
+      "name": "workspace",
+      "directories": [
+        "controller",
+        "dto",
+        "entity",
+        "mapper",
+        "repository",
+        "service"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "name": "AuditController",
+      "path": "backend/src/main/java/com/fraudguard/audit/controller/AuditController.java",
+      "table": null,
+      "methods": [
+        "list"
+      ],
+      "sha256": "44eb196ec30dbb1647bdfb7a535f90280fa4c434e510b7e28a2639c7e1ebb285"
+    },
+    {
+      "name": "AuditResponses",
+      "path": "backend/src/main/java/com/fraudguard/audit/dto/response/AuditResponses.java",
+      "table": null,
+      "methods": [
+        "Event",
+        "Events"
+      ],
+      "sha256": "cabf14dba942dd97d9377045d5d523728c45fb2bbf0f98e28e90440cff0f29c3"
+    },
+    {
+      "name": "AuditEvent",
+      "path": "backend/src/main/java/com/fraudguard/audit/entity/AuditEvent.java",
+      "table": "audit_events",
+      "methods": [
+        "getAction",
+        "getActorId",
+        "getId",
+        "getObjectId",
+        "getOccurredAt"
+      ],
+      "sha256": "c66096720a1d3e4ced9d85bb86fbd76ffc65b41c3e48bfbe304b9b9c808f5c34"
+    },
+    {
+      "name": "AuditEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/audit/repository/AuditEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "8aa33ff3102023ba32d859e98a4004f2f59f0e89c6d3e7475ced9fc3984b3dfe"
+    },
+    {
+      "name": "AuditService",
+      "path": "backend/src/main/java/com/fraudguard/audit/service/AuditService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "01fb8ddbcfdbc918e4e85cd2bb93214a8b9456845e407cdda4dc13a6f99e69f3"
+    },
+    {
+      "name": "AuditServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/audit/service/impl/AuditServiceImpl.java",
+      "table": null,
+      "methods": [
+        "list",
+        "record"
+      ],
+      "sha256": "c864646f7429818646357f5acca18530f503fae504f7ef8d3e581218ef1a1f51"
+    },
+    {
+      "name": "LocalAdminBootstrap",
+      "path": "backend/src/main/java/com/fraudguard/auth/config/LocalAdminBootstrap.java",
+      "table": null,
+      "methods": [],
+      "sha256": "081ddd7536a38f8ef3a34a00f56f4afad8b16fa8f74d8d25ffc4bafc9c2b06ed"
+    },
+    {
+      "name": "PasswordRecoveryScheduler",
+      "path": "backend/src/main/java/com/fraudguard/auth/config/PasswordRecoveryScheduler.java",
+      "table": null,
+      "methods": [
+        "dispatch"
+      ],
+      "sha256": "30f7c62d855ff3f77d479a3055c1ead384beb31f2563b67c2769876c8aff7859"
+    },
+    {
+      "name": "AccountSetupController",
+      "path": "backend/src/main/java/com/fraudguard/auth/controller/AccountSetupController.java",
+      "table": null,
+      "methods": [
+        "setup"
+      ],
+      "sha256": "892bf056501c6b5373eccdf637bba8a3062e90980b0eb62ee51129e89970b9a2"
+    },
+    {
+      "name": "AuthController",
+      "path": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java",
+      "table": null,
+      "methods": [
+        "initialPassword",
+        "login",
+        "logout",
+        "password",
+        "session",
+        "updateProfile"
+      ],
+      "sha256": "ff4c20c8098352c1450113a9e07de72875de8a889b2cd299d1ffef74f0234c16"
+    },
+    {
+      "name": "PasswordRecoveryController",
+      "path": "backend/src/main/java/com/fraudguard/auth/controller/PasswordRecoveryController.java",
+      "table": null,
+      "methods": [
+        "forgot",
+        "reset"
+      ],
+      "sha256": "62662edec8121d865fabe0e982c83369066a58a184c703ce32a10e2c04beb01f"
+    },
+    {
+      "name": "AccountSetupRequest",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/request/AccountSetupRequest.java",
+      "table": null,
+      "methods": [
+        "AccountSetupRequest",
+        "toString",
+        "unknown"
+      ],
+      "sha256": "4e1e32ee5ed971313bc3377ab510c63f0ef6f84abc1ffd067b216735552b45c9"
+    },
+    {
+      "name": "LoginRequest",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/request/LoginRequest.java",
+      "table": null,
+      "methods": [
+        "LoginRequest",
+        "rejectUnknownProperty",
+        "toString"
+      ],
+      "sha256": "4a3a843c70c227884c44257dfb7faad3231222ce4d142bace8c207b78116de75"
+    },
+    {
+      "name": "PasswordChangeRequest",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/request/PasswordChangeRequest.java",
+      "table": null,
+      "methods": [
+        "PasswordChangeRequest",
+        "toString"
+      ],
+      "sha256": "7bc743d6acc603602ed355cea74c5a5f874c567d95cda9367920a9fcc10bec00"
+    },
+    {
+      "name": "PasswordRecoveryRequests",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/request/PasswordRecoveryRequests.java",
+      "table": null,
+      "methods": [
+        "Forgot",
+        "Reset",
+        "toString"
+      ],
+      "sha256": "bd020398b3ecff2c89af36c6c6e2690de55eeb0ba095460565b279dd6f76db69"
+    },
+    {
+      "name": "UpdateProfileRequest",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/request/UpdateProfileRequest.java",
+      "table": null,
+      "methods": [
+        "UpdateProfileRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "6b692493674daac27569b1109349f316252ecb1d8a14b254c00a62e3ccc7145e"
+    },
+    {
+      "name": "AccountHistoryResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/AccountHistoryResponse.java",
+      "table": null,
+      "methods": [
+        "AccountHistoryResponse"
+      ],
+      "sha256": "98c444f2b6ecd078570677ab55cc3e145b3610fe7de0c06f3a3838e24cd65b7e"
+    },
+    {
+      "name": "AccountSetupResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/AccountSetupResponse.java",
+      "table": null,
+      "methods": [
+        "AccountSetupResponse"
+      ],
+      "sha256": "e823b690cee84cf4ea0e12d6c66cbc01d8796736ee183941e61b3b2c03494950"
+    },
+    {
+      "name": "LoginResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/LoginResponse.java",
+      "table": null,
+      "methods": [
+        "LoginResponse",
+        "toString"
+      ],
+      "sha256": "8e64c830414ee9e6b03b5b87a1c84b28c50e97e8d4fc76476d89fb8f45a529e5"
+    },
+    {
+      "name": "MemberPage",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/MemberPage.java",
+      "table": null,
+      "methods": [
+        "MemberPage"
+      ],
+      "sha256": "d9bf3989d52f501a992dc87851baaa11ba44b82cebbf37ba888d1b13c710ddc7"
+    },
+    {
+      "name": "MemberResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/MemberResponse.java",
+      "table": null,
+      "methods": [
+        "MemberResponse"
+      ],
+      "sha256": "126e0e8a24e8b43cccfbdfc30ab29143508b159aa3a4adef26651ad57a1d1161"
+    },
+    {
+      "name": "PersonnelResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/PersonnelResponse.java",
+      "table": null,
+      "methods": [
+        "PersonnelResponse"
+      ],
+      "sha256": "73d248acbbe5fb431cf2d682d044ad7f2c01dc0c6f47fe4e183729186e7d4685"
+    },
+    {
+      "name": "Role",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/Role.java",
+      "table": null,
+      "methods": [
+        "isPlatformRole"
+      ],
+      "sha256": "e507b2ac2c6883cf87f7bfdcc789b6517d94deb0d608b015ff1859d4cf21bd95"
+    },
+    {
+      "name": "SessionResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/SessionResponse.java",
+      "table": null,
+      "methods": [
+        "SessionResponse"
+      ],
+      "sha256": "943a5f77f033d6130b03c0fa3627b1a139d2b71bd838938177285e22632caa51"
+    },
+    {
+      "name": "StaffPage",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/StaffPage.java",
+      "table": null,
+      "methods": [
+        "StaffPage"
+      ],
+      "sha256": "006823327e21a1c79222d92ddf875188ec9d78cc1c31bb75c8b243f23f48f46f"
+    },
+    {
+      "name": "StaffResponse",
+      "path": "backend/src/main/java/com/fraudguard/auth/dto/response/StaffResponse.java",
+      "table": null,
+      "methods": [
+        "StaffResponse"
+      ],
+      "sha256": "8a321cbe8f6dd04fa1d5d7bad3f16f1fcefe81a63aa0ce7919ea261c967fe726"
+    },
+    {
+      "name": "Account",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/Account.java",
+      "table": "auth_accounts",
+      "methods": [
+        "changeDisplayName",
+        "changePassword",
+        "changePersonnelRole",
+        "finishSetup",
+        "getAccessRevision",
+        "getContactEmail",
+        "getCredentialRevision",
+        "getDeletedAt",
+        "getDeliveryStatus",
+        "getDisplayName",
+        "getId",
+        "getLoginName",
+        "getPasswordHash",
+        "getRole",
+        "getSetupExpiresAt",
+        "getSetupTokenHash",
+        "getVersion",
+        "getWorkspaceId",
+        "getWorkspaceKey",
+        "isEnabled",
+        "isMustChangePassword",
+        "isSetupPending",
+        "issueSetup",
+        "lockAccess",
+        "provision",
+        "queueSetup",
+        "softDelete",
+        "touchPermissions",
+        "unlockAccess"
+      ],
+      "sha256": "fd9bf9e43d1a5bccc972d175f0bd8795c3e6173c73983c135effbf3d18801298"
+    },
+    {
+      "name": "AccountEvent",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/AccountEvent.java",
+      "table": "auth_account_events",
+      "methods": [
+        "getAccountVersion",
+        "getAction",
+        "getActorId",
+        "getConfirmationReference",
+        "getId",
+        "getOccurredAt",
+        "getRequester",
+        "getRole",
+        "isEnabled"
+      ],
+      "sha256": "3f55f10b4193a4935b48cbee10dcaf2278b71db8345bd0b71bcd9871fde53938"
+    },
+    {
+      "name": "AuthSession",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/AuthSession.java",
+      "table": "auth_sessions",
+      "methods": [
+        "getAccountId",
+        "getId",
+        "isActive",
+        "matchesScope",
+        "revoke"
+      ],
+      "sha256": "8da9291d7a29c76e784a86315679ec09dd767aec8d399590d20b90f9e133aa0b"
+    },
+    {
+      "name": "PasswordResetChallenge",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/PasswordResetChallenge.java",
+      "table": "auth_password_resets",
+      "methods": [
+        "consume",
+        "getExpiresAt",
+        "getGeneration",
+        "getLastRequestedAt",
+        "getTokenHash",
+        "issue",
+        "matches",
+        "request"
+      ],
+      "sha256": "ea491324c5e1443ebaf47d04ab0b2832d53ca6376de222e99246bce5b2fd9aa1"
+    },
+    {
+      "name": "RecoveryEvent",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/RecoveryEvent.java",
+      "table": "auth_recovery_events",
+      "methods": [],
+      "sha256": "0e4ed20b2b4ddc85b93287480c803a0be5b3ed0ea88df87024aeb4ebd8f16a2f"
+    },
+    {
+      "name": "RecoveryMail",
+      "path": "backend/src/main/java/com/fraudguard/auth/entity/RecoveryMail.java",
+      "table": "auth_recovery_mail",
+      "methods": [
+        "cancel",
+        "failed",
+        "getAccountId",
+        "getGeneration",
+        "getId",
+        "getKind",
+        "getNextAttemptAt",
+        "getStatus",
+        "sent"
+      ],
+      "sha256": "da7485375ee947caf462dfbd781f59d7c7fcfb664eb0f8e519b6298188217d43"
+    },
+    {
+      "name": "AccountEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/AccountEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f1126cb71485837170082755720815ddf81783ecd1fbc32233ff170f0091aaa0"
+    },
+    {
+      "name": "AccountRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/AccountRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "65ae6bda6dec79f2645eb060568bb9cf5c76e8036d09e3af4a76f5270b00e06f"
+    },
+    {
+      "name": "AuthSessionRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/AuthSessionRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "525e86544b72c2a18d2a0510abc230f6a60104215398f19c9f5bbbdb2621af9b"
+    },
+    {
+      "name": "PasswordResetRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/PasswordResetRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "69165adf9d03fdacf0bc73af0f9793d7f73bde2ccad68f9098222b1076cb38d2"
+    },
+    {
+      "name": "RecoveryEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/RecoveryEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "87112b4fc151b76b20da291723c3ea7215e13ee639ef12d3890a9305a69ecf76"
+    },
+    {
+      "name": "RecoveryMailRepository",
+      "path": "backend/src/main/java/com/fraudguard/auth/repository/RecoveryMailRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "793330c66954291da71c6342926c241e6ca0f551c609079cad16223e66a8f202"
+    },
+    {
+      "name": "AuthSecurityConfig",
+      "path": "backend/src/main/java/com/fraudguard/auth/security/AuthSecurityConfig.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f0e6bf8fbe0586a2d5801a9e0897b18cf3d7713b69cdc8a2eecd556e0f8c8f30"
+    },
+    {
+      "name": "AccountProvisioningService",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/AccountProvisioningService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "4897c6b4b4cb9abf224a4465764e828de49c9bad7b76371511d457ac31b2a08c"
+    },
+    {
+      "name": "AuthService",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/AuthService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "a22a0f0fb26ec7c8e6f21e67079163468f82ad1a0f8dd348153abd9b55dee66c"
+    },
+    {
+      "name": "AccountProvisioningServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/impl/AccountProvisioningServiceImpl.java",
+      "table": null,
+      "methods": [
+        "change",
+        "completeSetup",
+        "delete",
+        "deliverSetup",
+        "get",
+        "history",
+        "list",
+        "provision",
+        "replaceAdministrator",
+        "requestSetup",
+        "unlock",
+        "updatePermissions"
+      ],
+      "sha256": "ac01466ddbc39f0ebd7bf8d0c0cfda6f5d0c63bd2eb4244c1764de806e8cec08"
+    },
+    {
+      "name": "AuthServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/impl/AuthServiceImpl.java",
+      "table": null,
+      "methods": [
+        "bootstrapPlatformAdmin",
+        "changePassword",
+        "getEligibleStaff",
+        "getEnterpriseMember",
+        "listEligibleStaff",
+        "listEnterpriseMembers",
+        "login",
+        "logout",
+        "resolveSession",
+        "updateProfile"
+      ],
+      "sha256": "4aa6e86677e84822b727a2fe23dc50c747f9a85462f5257f6a688e4d121d7bb1"
+    },
+    {
+      "name": "PasswordRecoveryServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/impl/PasswordRecoveryServiceImpl.java",
+      "table": null,
+      "methods": [
+        "dispatch",
+        "due",
+        "request",
+        "reset"
+      ],
+      "sha256": "16d49f9dddb6ce5966d7c754393a2fab9aacdbcb3434c1228e02c2d9c870971c"
+    },
+    {
+      "name": "PasswordRecoveryService",
+      "path": "backend/src/main/java/com/fraudguard/auth/service/PasswordRecoveryService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c7f539cb62464dc5f82b3ebada4392fdee9d5f44e4de901a63c33e18f4d49819"
+    },
+    {
+      "name": "OperationalTelemetryFilter",
+      "path": "backend/src/main/java/com/fraudguard/common/config/OperationalTelemetryFilter.java",
+      "table": null,
+      "methods": [
+        "failures",
+        "startedAt"
+      ],
+      "sha256": "3bc01680a40d718f2a2ff1e0e026be486d701c7f2e3b03496f2f179fb7bdd20f"
+    },
+    {
+      "name": "TimeConfig",
+      "path": "backend/src/main/java/com/fraudguard/common/config/TimeConfig.java",
+      "table": null,
+      "methods": [],
+      "sha256": "4fa8a0f6b17e576d9d2001f546c499eadc01627e2e5b5f560a702ad52a4b9c37"
+    },
+    {
+      "name": "OperationalFailure",
+      "path": "backend/src/main/java/com/fraudguard/common/dto/OperationalFailure.java",
+      "table": null,
+      "methods": [
+        "OperationalFailure"
+      ],
+      "sha256": "6dc8c4d586b5898bb9054243b82f36ae3130758e8aef21c779511731e64a5d0b"
+    },
+    {
+      "name": "ApiExceptionHandler",
+      "path": "backend/src/main/java/com/fraudguard/common/exception/ApiExceptionHandler.java",
+      "table": null,
+      "methods": [],
+      "sha256": "a1ea566e38eec42a7420c66f9ac41cc175f6ab815a957f9ea99b3aaab8b8cbd2"
+    },
+    {
+      "name": "OperationalTelemetry",
+      "path": "backend/src/main/java/com/fraudguard/common/service/OperationalTelemetry.java",
+      "table": null,
+      "methods": [],
+      "sha256": "69416b889fce93769ab244f8bb9f02394d57b3fbd86fe71cd1fa3c2550ac804b"
+    },
+    {
+      "name": "ConfigurationApplicationController",
+      "path": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java",
+      "table": null,
+      "methods": [
+        "apply",
+        "changes",
+        "get",
+        "history",
+        "list",
+        "operation",
+        "review",
+        "submit"
+      ],
+      "sha256": "9f91582ab167a6e8059d010a26ef4e7659626dc6e565b3c360d1c0c6bd9f98ff"
+    },
+    {
+      "name": "ConfigurationController",
+      "path": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java",
+      "table": null,
+      "methods": [
+        "get",
+        "preview",
+        "publish",
+        "ready",
+        "receipt",
+        "receipts",
+        "release",
+        "releases",
+        "save",
+        "test"
+      ],
+      "sha256": "69367117af194f90ceb5230aaeb213c7d18165ff03c06b61ea1e5c0b2a2283ed"
+    },
+    {
+      "name": "RuleLibraryController",
+      "path": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java",
+      "table": null,
+      "methods": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "sha256": "82c84a63d3b2862dc44bd9f64803acfcfec3ee48ddbd8acad5daed9f40ae7300"
+    },
+    {
+      "name": "ConfigurationInput",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/ConfigurationInput.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c68e271460484634544f6001e61172974fcd9d8076266bdaf06d4c9b92376eca"
+    },
+    {
+      "name": "ExactJsonNodeDeserializer",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/ExactJsonNodeDeserializer.java",
+      "table": null,
+      "methods": [
+        "deserialize"
+      ],
+      "sha256": "7b21ccc4fc587fbd2b2221da7c8d1e30abddb5bf2afd3844367da89162ba1aa5"
+    },
+    {
+      "name": "ConfigurationApplicationRequests",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/request/ConfigurationApplicationRequests.java",
+      "table": null,
+      "methods": [
+        "Apply",
+        "Changes",
+        "Review",
+        "Submit"
+      ],
+      "sha256": "4e38a0f8565ec4181b37b16f96180258052e283d1de96d7aaba9c59ca74527dd"
+    },
+    {
+      "name": "ConfigurationRequests",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/request/ConfigurationRequests.java",
+      "table": null,
+      "methods": [
+        "Publish",
+        "Ready",
+        "Samples",
+        "Save"
+      ],
+      "sha256": "7964135cf3a251c7785310d72a15fe5a522cfb46ee260b4690d3c4b7450a101e"
+    },
+    {
+      "name": "RuleLibraryRequest",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/request/RuleLibraryRequest.java",
+      "table": null,
+      "methods": [
+        "RuleLibraryRequest"
+      ],
+      "sha256": "29f9d05b416f8c22491e15e696d9a6f61d37650e5e8fe4c7f1ee2c28be8acd62"
+    },
+    {
+      "name": "ConfigurationApplicationResponses",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/response/ConfigurationApplicationResponses.java",
+      "table": null,
+      "methods": [
+        "Application",
+        "Applications",
+        "Event",
+        "History",
+        "Operation"
+      ],
+      "sha256": "294ea3b1dec732ed86b0c692529d58b08b69ee61398a95a285a45ca0cf3feb19"
+    },
+    {
+      "name": "ConfigurationResponses",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/response/ConfigurationResponses.java",
+      "table": null,
+      "methods": [
+        "ConditionResult",
+        "Draft",
+        "Preview",
+        "Receipt",
+        "ReceiptPage",
+        "Release",
+        "ReleasePage",
+        "Row",
+        "RuleResult",
+        "Test"
+      ],
+      "sha256": "0217e3d3003084eaa85fdd262e5978189938f424224f9e2c46ffa4f61d6dd173"
+    },
+    {
+      "name": "RuleLibraryResponse",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/response/RuleLibraryResponse.java",
+      "table": null,
+      "methods": [
+        "RuleLibraryResponse"
+      ],
+      "sha256": "b4c78b98074857d3c56989f745cb4cecad9c25cb4f6ee1257babee910a377dd7"
+    },
+    {
+      "name": "RuleConfiguration",
+      "path": "backend/src/main/java/com/fraudguard/configuration/dto/RuleConfiguration.java",
+      "table": null,
+      "methods": [
+        "Binding",
+        "Condition",
+        "Field",
+        "Rule",
+        "RuleConfiguration"
+      ],
+      "sha256": "35e3333e2edeedb43b0a9e680ce84f481ac1898a76c0dce29b77a41b1c00db66"
+    },
+    {
+      "name": "ConfigurationApplication",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationApplication.java",
+      "table": "configuration_applications",
+      "methods": [
+        "apply",
+        "changes",
+        "getAppliedAt",
+        "getAppliedBy",
+        "getBaseReleaseId",
+        "getConfirmationReference",
+        "getId",
+        "getReleaseId",
+        "getReviewedAt",
+        "getReviewedBy",
+        "getStatus",
+        "getSubmittedAt",
+        "getSubmittedBy",
+        "getVersion",
+        "getWorkspaceId",
+        "review",
+        "supersede"
+      ],
+      "sha256": "ff6694be7f4eb52d9fcd30687e7f7a3c0157e9c4969136e8752abf241fb1e050"
+    },
+    {
+      "name": "ConfigurationApplicationEvent",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationApplicationEvent.java",
+      "table": "configuration_application_events",
+      "methods": [
+        "getAction",
+        "getActorId",
+        "getApplicationVersion",
+        "getId",
+        "getNote",
+        "getOccurredAt"
+      ],
+      "sha256": "020c32bcba20f9dfffd677e956014146c571929ddba343a5a867d475bca03ce2"
+    },
+    {
+      "name": "ConfigurationDraft",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationDraft.java",
+      "table": "configuration_drafts",
+      "methods": [
+        "getDefinition",
+        "getSpecificationVersion",
+        "getUpdatedAt",
+        "getVersion",
+        "getWorkspaceId",
+        "update"
+      ],
+      "sha256": "987397876ee0452f6ce76bc6247c2ff0f912189a8855c39b635218a41ba03ef5"
+    },
+    {
+      "name": "ConfigurationEvent",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationEvent.java",
+      "table": "configuration_events",
+      "methods": [],
+      "sha256": "671c6b2742a405ebaba6fd4065ab3419fdd9f0729066619a2c2a545970a5bc62"
+    },
+    {
+      "name": "ConfigurationRelease",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationRelease.java",
+      "table": "configuration_releases",
+      "methods": [
+        "getConfirmationReference",
+        "getId",
+        "getNumber",
+        "getReadinessAt",
+        "getReadinessBy",
+        "getSnapshot",
+        "getWorkspaceId",
+        "ready"
+      ],
+      "sha256": "aafdd13af5cdaaebf70a83b8a0623b42f44a107fd10ad78db9e8d8f01218f7be"
+    },
+    {
+      "name": "ConfigurationTest",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/ConfigurationTest.java",
+      "table": "configuration_tests",
+      "methods": [
+        "getId",
+        "getReceipt",
+        "getWorkspaceId"
+      ],
+      "sha256": "f713bbc79e2b9899912fc817c2b4bfc642f6ce87748107f4d0e984fa757355d8"
+    },
+    {
+      "name": "OperatingConfiguration",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/OperatingConfiguration.java",
+      "table": "operating_configurations",
+      "methods": [
+        "getApplicationId",
+        "getAppliedAt",
+        "getReleaseId",
+        "replace"
+      ],
+      "sha256": "387a9aa8eda1108df5ebca39ed21e528ff1afae151fc529f16d4251ea7694b60"
+    },
+    {
+      "name": "RuleLibraryEntry",
+      "path": "backend/src/main/java/com/fraudguard/configuration/entity/RuleLibraryEntry.java",
+      "table": "rule_library_entries",
+      "methods": [
+        "delete",
+        "getDefinition",
+        "getId",
+        "getRuleCode",
+        "getUpdatedAt",
+        "getUpdatedBy",
+        "getVersion",
+        "isDeleted",
+        "update"
+      ],
+      "sha256": "1284825c6ed1622f72ad25d03897f630e90bfd4ad9bd6886abc00c52c8a48e00"
+    },
+    {
+      "name": "ConfigurationApplicationEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationApplicationEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "0cc31d7bf2422fbafc4a64e2abde59a9925ba734017b326aceb1c7f0f052f037"
+    },
+    {
+      "name": "ConfigurationApplicationRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationApplicationRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "9a720729c881f12a04d39fdd6f1bc78f4cd518533255e3272dc758dd7bd73eeb"
+    },
+    {
+      "name": "ConfigurationDraftRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationDraftRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f225a2e43e0230f4f2856b9162da4bb4da68af57107d6c96779e12009f7d5244"
+    },
+    {
+      "name": "ConfigurationEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "e54c9ed0f0f63578406ba4ddd7317d4dc8d02dc062b1318a6428e87dba07d7d4"
+    },
+    {
+      "name": "ConfigurationReleaseRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationReleaseRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c958381ac53ae2f43cc693920abbd7d829c339d8c5d3c8606c5323758ee4aec1"
+    },
+    {
+      "name": "ConfigurationTestRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/ConfigurationTestRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "b0377e0868107c782bf3140c59420844d19d7d60503f310b5b6af0204275ebda"
+    },
+    {
+      "name": "OperatingConfigurationRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/OperatingConfigurationRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "2d7c7cfcf0700cf39cddfa04589c974bafb0b0965447bee8da09a6097699dc12"
+    },
+    {
+      "name": "RuleLibraryRepository",
+      "path": "backend/src/main/java/com/fraudguard/configuration/repository/RuleLibraryRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "dab2648305586abc0d29e5148dbefe69f8fd669ecf569851ad675c2f623de2a0"
+    },
+    {
+      "name": "ConfigurationApplicationService",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/ConfigurationApplicationService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "d96c77fe6368ba3871f9d70b23a3e87c5efa528bae9251bc91d0a17276033569"
+    },
+    {
+      "name": "ConfigurationEvaluator",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/ConfigurationEvaluator.java",
+      "table": null,
+      "methods": [],
+      "sha256": "e27638d5b51271d4a7d58726f5458541427b829ba0e0c1d56f43c806542ee134"
+    },
+    {
+      "name": "ConfigurationService",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/ConfigurationService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "95f6276f792468084fdb632015714768e8d5c710094000ddb90e62b7d2390108"
+    },
+    {
+      "name": "ConfigurationApplicationServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/impl/ConfigurationApplicationServiceImpl.java",
+      "table": null,
+      "methods": [
+        "apply",
+        "changes",
+        "get",
+        "history",
+        "list",
+        "operation",
+        "review",
+        "submit"
+      ],
+      "sha256": "b113a133c63bdbaf4b11c325a00aa2f7c1ef0108fff5e2f693dbb6ddabd0e50c"
+    },
+    {
+      "name": "ConfigurationEvaluatorImpl",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/impl/ConfigurationEvaluatorImpl.java",
+      "table": null,
+      "methods": [
+        "csvRows",
+        "evaluate",
+        "evaluateForProcessing",
+        "validate",
+        "version"
+      ],
+      "sha256": "ff4221a695221afc751b23f5c155d435ede94cb2478c041d3bfd1e15c3d4591d"
+    },
+    {
+      "name": "ConfigurationServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/impl/ConfigurationServiceImpl.java",
+      "table": null,
+      "methods": [
+        "get",
+        "operational",
+        "preview",
+        "publish",
+        "ready",
+        "receipt",
+        "receipts",
+        "release",
+        "releases",
+        "retained",
+        "save",
+        "test"
+      ],
+      "sha256": "a218559002f36a2318c9749068dcc281cc66a50f591b8bb13ef05af39f7f92fe"
+    },
+    {
+      "name": "RuleLibraryServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/impl/RuleLibraryServiceImpl.java",
+      "table": null,
+      "methods": [
+        "create",
+        "delete",
+        "get",
+        "list",
+        "update"
+      ],
+      "sha256": "32c054df5d4c512a243874dd928d05c735b6ac498f357b8f00544b779b7aa200"
+    },
+    {
+      "name": "RuleLibraryService",
+      "path": "backend/src/main/java/com/fraudguard/configuration/service/RuleLibraryService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "9d47b57df556f1f04c36c32227b856071a06d1a5d0815f707cb3cbeb71a83440"
+    },
+    {
+      "name": "AiConnectionController",
+      "path": "backend/src/main/java/com/fraudguard/detection/controller/AiConnectionController.java",
+      "table": null,
+      "methods": [
+        "get",
+        "update"
+      ],
+      "sha256": "ca4d85eabb0bc7e80ca5ab2cfea11b3665e17ef468b5bbb2018d578812eca84f"
+    },
+    {
+      "name": "DetectionController",
+      "path": "backend/src/main/java/com/fraudguard/detection/controller/DetectionController.java",
+      "table": null,
+      "methods": [
+        "get",
+        "history",
+        "list",
+        "review"
+      ],
+      "sha256": "f1916964224cd212ad5085c7c23b7b855f7b0b3f7ecfcf6638ad88f923b41d76"
+    },
+    {
+      "name": "AiConnectionRequest",
+      "path": "backend/src/main/java/com/fraudguard/detection/dto/request/AiConnectionRequest.java",
+      "table": null,
+      "methods": [
+        "AiConnectionRequest",
+        "from"
+      ],
+      "sha256": "dc5e97c602609b627148d4d1620e8762179f78f65a53c4b059d35727075a3c27"
+    },
+    {
+      "name": "AlertReviewRequest",
+      "path": "backend/src/main/java/com/fraudguard/detection/dto/request/AlertReviewRequest.java",
+      "table": null,
+      "methods": [
+        "AlertReviewRequest",
+        "unknown"
+      ],
+      "sha256": "7de9b00af991e0235c12b6cbb2df6986cec6aa5047ff426583e80efd4b2747d0"
+    },
+    {
+      "name": "AiConnectionResponse",
+      "path": "backend/src/main/java/com/fraudguard/detection/dto/response/AiConnectionResponse.java",
+      "table": null,
+      "methods": [
+        "AiConnectionResponse"
+      ],
+      "sha256": "221f35bbd1191c3dcdf28c8c0f096832aaeb9f95f33bafccce915d588ce55314"
+    },
+    {
+      "name": "DetectionResponses",
+      "path": "backend/src/main/java/com/fraudguard/detection/dto/response/DetectionResponses.java",
+      "table": null,
+      "methods": [
+        "Alert",
+        "Alerts",
+        "Attempt",
+        "ConditionEvidence",
+        "ReviewEvent",
+        "ReviewHistory",
+        "RuleEvidence"
+      ],
+      "sha256": "9e11f8e526e90101f1ffcb0dcf99d928f7b25efb287d2c4ac0e165875ba767c7"
+    },
+    {
+      "name": "AiConnectionEvent",
+      "path": "backend/src/main/java/com/fraudguard/detection/entity/AiConnectionEvent.java",
+      "table": "ai_connection_events",
+      "methods": [],
+      "sha256": "58941fdbf9d2daee8ad762328dac866982194766c074af17421bde6129af0340"
+    },
+    {
+      "name": "AiConnectionSetting",
+      "path": "backend/src/main/java/com/fraudguard/detection/entity/AiConnectionSetting.java",
+      "table": "ai_connection_settings",
+      "methods": [
+        "getUpdatedAt",
+        "getUpdatedBy",
+        "getVersion",
+        "isEnabled",
+        "update"
+      ],
+      "sha256": "39225f93be9094a7abe6b1ae12dbcef6ce724d00d631a5472ef15d32ab286b7e"
+    },
+    {
+      "name": "AlertReviewEvent",
+      "path": "backend/src/main/java/com/fraudguard/detection/entity/AlertReviewEvent.java",
+      "table": "alert_review_events",
+      "methods": [
+        "getActorId",
+        "getAlertVersion",
+        "getId",
+        "getOccurredAt",
+        "isFlagged"
+      ],
+      "sha256": "16bba2cc599ca05f94ce96b548fdd761b0fa40e69d0696a22a0f670af5ee8f5d"
+    },
+    {
+      "name": "DetectionAlert",
+      "path": "backend/src/main/java/com/fraudguard/detection/entity/DetectionAlert.java",
+      "table": "detection_alerts",
+      "methods": [
+        "flag",
+        "getAttemptId",
+        "getCreatedAt",
+        "getEvidence",
+        "getId",
+        "getSource",
+        "getTransactionId",
+        "getVersion",
+        "getWorkspaceId",
+        "isFlagged"
+      ],
+      "sha256": "7dc4bcb17c8b915e43d75b020f585ab99290101a70cd02988c4e0e68a4e3d802"
+    },
+    {
+      "name": "DetectionAttempt",
+      "path": "backend/src/main/java/com/fraudguard/detection/entity/DetectionAttempt.java",
+      "table": "detection_attempts",
+      "methods": [
+        "getCreatedAt",
+        "getEvaluatorVersion",
+        "getEvidence",
+        "getId",
+        "getModelVersion",
+        "getOutcome",
+        "getReleaseId",
+        "getSource",
+        "getTransactionId",
+        "getWorkspaceId"
+      ],
+      "sha256": "bb3fc6da843177b87c17b373ede1757e6321e00607b4bd76b88991754901e945"
+    },
+    {
+      "name": "AiConnectionEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/detection/repository/AiConnectionEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "9809863185a2a2322490b9fb8ad5f013cd00086642ecac85894b945aebdc2e91"
+    },
+    {
+      "name": "AiConnectionSettingRepository",
+      "path": "backend/src/main/java/com/fraudguard/detection/repository/AiConnectionSettingRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "a7ea1be2979487604aaeb62b9039016e4e9e1aab8bbbeb2e1b9b377c6d8bb8ad"
+    },
+    {
+      "name": "AlertReviewEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/detection/repository/AlertReviewEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "2133f22f07403584757ad239464b574388c297b557b737f6d9a94819a0b78b86"
+    },
+    {
+      "name": "DetectionAlertRepository",
+      "path": "backend/src/main/java/com/fraudguard/detection/repository/DetectionAlertRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3a6fa149afab4c32ef4f3ec0bc4ba01434b515c9f099af9606f8db9a94607788"
+    },
+    {
+      "name": "DetectionAttemptRepository",
+      "path": "backend/src/main/java/com/fraudguard/detection/repository/DetectionAttemptRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "6766a1ec28f0039a9fb8335e0cea1eadd21d2def2021032e44e953906a864f3f"
+    },
+    {
+      "name": "AiConnectionService",
+      "path": "backend/src/main/java/com/fraudguard/detection/service/AiConnectionService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f704d26a1963b2480950ba09570fe1c2627bad33d82461c9b454a5bd22e0bea2"
+    },
+    {
+      "name": "DetectionService",
+      "path": "backend/src/main/java/com/fraudguard/detection/service/DetectionService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c1406d15895b3f2ea3ac5e896df8f661adf47f3e96a1efffa5834ad9eebaa97c"
+    },
+    {
+      "name": "AiConnectionServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/detection/service/impl/AiConnectionServiceImpl.java",
+      "table": null,
+      "methods": [
+        "enabled",
+        "get",
+        "update"
+      ],
+      "sha256": "c74d25cab8d27b558fb27f3fcc85146efbc3ab8294caf575679a33bcb3c86393"
+    },
+    {
+      "name": "DetectionServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/detection/service/impl/DetectionServiceImpl.java",
+      "table": null,
+      "methods": [
+        "alert",
+        "alerts",
+        "attempts",
+        "counts",
+        "eligibleAlert",
+        "operationalCounts",
+        "periodCounts",
+        "process",
+        "review",
+        "reviewHistory"
+      ],
+      "sha256": "cc2934cac4babdb4755211b1aaac0c577f707d65689be8efdc69f26c12671c6e"
+    },
+    {
+      "name": "FraudGuardApplication",
+      "path": "backend/src/main/java/com/fraudguard/FraudGuardApplication.java",
+      "table": null,
+      "methods": [
+        "main"
+      ],
+      "sha256": "42a04a285d288810ea79a1801d6c094c03b32e54148f78770d130ea32075b4b8"
+    },
+    {
+      "name": "WooCommerceSandboxConfig",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/config/WooCommerceSandboxConfig.java",
+      "table": null,
+      "methods": [],
+      "sha256": "aa2982534c25372670321e504a5e5ce838a8b799f073f654dcab6fb516320f29"
+    },
+    {
+      "name": "ImportController",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/controller/ImportController.java",
+      "table": null,
+      "methods": [
+        "csv",
+        "excel",
+        "get",
+        "list"
+      ],
+      "sha256": "4668226be385e02b3d35c9e54078db769e9aa8538722e54abca829e88453db3e"
+    },
+    {
+      "name": "IngestionController",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java",
+      "table": null,
+      "methods": [
+        "forCase",
+        "get",
+        "issue",
+        "keys",
+        "list",
+        "recover",
+        "reveal",
+        "revealForCase",
+        "revoke",
+        "submit"
+      ],
+      "sha256": "7c42a3e670917f85c9285f91b0a1285cbb1ac202c28fd0f75dd47f0fd6cbcc2f"
+    },
+    {
+      "name": "WooCommerceIngestionController",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceIngestionController.java",
+      "table": null,
+      "methods": [
+        "ping",
+        "receive"
+      ],
+      "sha256": "c2e081eaa357557ec700a8f73289e2e360ed4e22bd14add238530b908324f6a0"
+    },
+    {
+      "name": "WooCommerceWebhookController",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceWebhookController.java",
+      "table": null,
+      "methods": [
+        "ping",
+        "receive"
+      ],
+      "sha256": "10986ac0b716df1f853277cb666bb766555740b03a364cf01f5491980ead4447"
+    },
+    {
+      "name": "IngestionRequests",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/dto/request/IngestionRequests.java",
+      "table": null,
+      "methods": [
+        "Csv",
+        "Key",
+        "Reveal",
+        "Submit"
+      ],
+      "sha256": "6a6a3a7762bfbed8aeacc44826a9d5f2c21e1e618ecbecbc24faa7f327978336"
+    },
+    {
+      "name": "ImportResponse",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/dto/response/ImportResponse.java",
+      "table": null,
+      "methods": [
+        "ImportResponse"
+      ],
+      "sha256": "0a30a0eb6718da0e211ded607139f2496d1751c98fa5f8ae5d96bd3d9acaeff8"
+    },
+    {
+      "name": "IngestionResponses",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/dto/response/IngestionResponses.java",
+      "table": null,
+      "methods": [
+        "ImportRow",
+        "IssuedKey",
+        "Key",
+        "Receipt",
+        "Transaction",
+        "Transactions",
+        "toString"
+      ],
+      "sha256": "dadc32c2ba79c34bb438f125a9f8f6a1c66fab6861a21452ce7fbe9caad3e99d"
+    },
+    {
+      "name": "MerchantReceipt",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/dto/response/MerchantReceipt.java",
+      "table": null,
+      "methods": [
+        "MerchantReceipt"
+      ],
+      "sha256": "0f29876310b98b91184fcdef60e8eb93d26e04676f457ce612c4d164999751c0"
+    },
+    {
+      "name": "WebhookReceipt",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/dto/response/WebhookReceipt.java",
+      "table": null,
+      "methods": [
+        "WebhookReceipt"
+      ],
+      "sha256": "397760a7fd896d617ec797218dd61a0070f80ffb48e6df5097437a8ea8f6321b"
+    },
+    {
+      "name": "ImportBatch",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/entity/ImportBatch.java",
+      "table": "ingestion_imports",
+      "methods": [
+        "fail",
+        "getAccepted",
+        "getCompletedAt",
+        "getCreatedAt",
+        "getDuplicates",
+        "getErrors",
+        "getId",
+        "getReleaseId",
+        "getResults",
+        "getStatus",
+        "getTotal",
+        "getWorkspaceId",
+        "progress"
+      ],
+      "sha256": "0d689462062bad73344977ffa3ff65545657e4a5aa78a0744f0c890b02853683"
+    },
+    {
+      "name": "IngestedTransaction",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/entity/IngestedTransaction.java",
+      "table": "ingested_transactions",
+      "methods": [
+        "getAcceptedAt",
+        "getChannel",
+        "getId",
+        "getOccurredAt",
+        "getProtectedValues",
+        "getReleaseId",
+        "getWorkspaceId"
+      ],
+      "sha256": "628b7fc8ef465d9da119061c27f91dc9552666b414c6e4d382c0b1b94d2594fa"
+    },
+    {
+      "name": "IngestionEvent",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/entity/IngestionEvent.java",
+      "table": "ingestion_events",
+      "methods": [],
+      "sha256": "4f15e77ab64f4cbbd108e92b4f085dc922f7942dd6eed471e262df0a2c5b5216"
+    },
+    {
+      "name": "IngestionKey",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/entity/IngestionKey.java",
+      "table": "ingestion_keys",
+      "methods": [
+        "getId",
+        "getIssuedAt",
+        "getLabel",
+        "getRevokedAt",
+        "getWorkspaceId",
+        "revoke"
+      ],
+      "sha256": "254c590b99c50f6bb51acafbdc73166332035b9a2491fc0625602aee8a197c75"
+    },
+    {
+      "name": "SandboxWebhookReceipt",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/entity/SandboxWebhookReceipt.java",
+      "table": "sandbox_webhook_receipts",
+      "methods": [
+        "getId",
+        "getReceivedAt",
+        "getSourceOrderId"
+      ],
+      "sha256": "60b7d432136292037778a365d2f0dc47817ed36f5692f98856cd016523eb9468"
+    },
+    {
+      "name": "ImportBatchRepository",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/repository/ImportBatchRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c963c8dfa9f10b984288b1b5701064c4d01cc237a6d222207213682e4b50a925"
+    },
+    {
+      "name": "IngestedTransactionRepository",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/repository/IngestedTransactionRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "0d37f5434fc0dcf0fb1a56b939068b1eb2bcee7e253039facb29dd44bcb24940"
+    },
+    {
+      "name": "IngestionEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/repository/IngestionEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "02774eefe777aa2c5c4723747f7ac3cef244570db27313d565820d1c9d2b9f62"
+    },
+    {
+      "name": "IngestionKeyRepository",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/repository/IngestionKeyRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "176c03f96cb571948dd0d5ac304766aab6c913213302a803065d29bed67c137a"
+    },
+    {
+      "name": "WebhookReceiptRepository",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/repository/WebhookReceiptRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3205b43975de28bea6f6561be3cb482f04907f58c670f34be66dbdc1fd31659d"
+    },
+    {
+      "name": "ExcelTableReader",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/impl/ExcelTableReader.java",
+      "table": null,
+      "methods": [
+        "rows"
+      ],
+      "sha256": "b6fe669eebd986c4d7f632b97c813932a07d120dcf33bf6345f5168019f05d6d"
+    },
+    {
+      "name": "ImportServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/impl/ImportServiceImpl.java",
+      "table": null,
+      "methods": [
+        "csv",
+        "excel",
+        "get",
+        "list"
+      ],
+      "sha256": "d15af22171aba7d38b363ecaebc270d09c67fdbe1ec68ce59a1e757b59e6bfa2"
+    },
+    {
+      "name": "IngestionServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/impl/IngestionServiceImpl.java",
+      "table": null,
+      "methods": [
+        "authenticate",
+        "count",
+        "get",
+        "getForCase",
+        "importRow",
+        "issue",
+        "keys",
+        "list",
+        "operationalCounts",
+        "periodCounts",
+        "recover",
+        "reveal",
+        "revealForCase",
+        "revoke",
+        "submit"
+      ],
+      "sha256": "d3d86836231483510c96ec2e7f4cc2e11e84ffba86dd7423ad3178a3f84d8bf2"
+    },
+    {
+      "name": "WooCommerceIngestionServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/impl/WooCommerceIngestionServiceImpl.java",
+      "table": null,
+      "methods": [
+        "ping",
+        "receive"
+      ],
+      "sha256": "642d2b9750c58a7c74cd79d3c3b9c3637341a8a673bb276e9b1ac45044f41e22"
+    },
+    {
+      "name": "WooCommerceWebhookServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/impl/WooCommerceWebhookServiceImpl.java",
+      "table": null,
+      "methods": [
+        "ping",
+        "receive"
+      ],
+      "sha256": "1720cceafa1961743ef66f333953e63e50fc870261b4b9e49b48d1a24bf3f407"
+    },
+    {
+      "name": "ImportService",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/ImportService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "0aec9216b3e17199b3ea3104291b0f7ad3d589bd029b862df2c36cf5bb34efa0"
+    },
+    {
+      "name": "IngestionService",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/IngestionService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3e6228ae6930b8ed7ff87b1be71f5f0f4b29ce8a649a24ec0201d40e9b598bde"
+    },
+    {
+      "name": "WooCommerceIngestionService",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/WooCommerceIngestionService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "7c3d3ad64a2b2c4a6aed5d65e58a5ae9203d45c89e901d42a5ed5d0ab99f6d86"
+    },
+    {
+      "name": "WooCommerceWebhookService",
+      "path": "backend/src/main/java/com/fraudguard/ingestion/service/WooCommerceWebhookService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "7a10aecfbc14b4e89b98d9533677a0ae4878a12d632bb1418740cfc149437338"
+    },
+    {
+      "name": "AiClassifier",
+      "path": "backend/src/main/java/com/fraudguard/integration/ai/service/AiClassifier.java",
+      "table": null,
+      "methods": [],
+      "sha256": "4dff84afb9a9aad2a73d15f6d217b231d4443d6b133ffae60aab027d0d1f2545"
+    },
+    {
+      "name": "HttpAiClassifier",
+      "path": "backend/src/main/java/com/fraudguard/integration/ai/service/impl/HttpAiClassifier.java",
+      "table": null,
+      "methods": [
+        "classify",
+        "connection",
+        "getBody",
+        "onComplete",
+        "onError",
+        "onNext",
+        "onSubscribe"
+      ],
+      "sha256": "e0225e4898a200dcd3277c35fe5657c3f779f4fde056bde912834772de8c59bc"
+    },
+    {
+      "name": "BusinessMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/BusinessMailSender.java",
+      "table": null,
+      "methods": [],
+      "sha256": "36e9edf55f37ab8827930b1132c7925fdb566da696af67d34648f60ef07f7d42"
+    },
+    {
+      "name": "SmtpBusinessMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/SmtpBusinessMailSender.java",
+      "table": null,
+      "methods": [
+        "send"
+      ],
+      "sha256": "39afc52158a80549b31dc2c90d5cefad95ce2aff95b2a724b8c0189a9035bf5d"
+    },
+    {
+      "name": "SmtpPasswordResetMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/SmtpPasswordResetMailSender.java",
+      "table": null,
+      "methods": [
+        "changed",
+        "resetLink"
+      ],
+      "sha256": "f1e68b803539c409e3405226c084d11a406bab91000265335caeb399bced52fe"
+    },
+    {
+      "name": "SmtpSetupMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/SmtpSetupMailSender.java",
+      "table": null,
+      "methods": [
+        "send"
+      ],
+      "sha256": "b26f5dbc153650bc0cb0bc49ed15ae516796176468d703610b19255a0d8f78df"
+    },
+    {
+      "name": "UnavailableBusinessMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/UnavailableBusinessMailSender.java",
+      "table": null,
+      "methods": [
+        "send"
+      ],
+      "sha256": "fc5ab9f786df4ba039902bd4f8900d458b8c00370a87c1bf3d55813ff82ccfa0"
+    },
+    {
+      "name": "UnavailablePasswordResetMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/UnavailablePasswordResetMailSender.java",
+      "table": null,
+      "methods": [
+        "changed",
+        "resetLink"
+      ],
+      "sha256": "34a8a405fa7e2804eb6e79275fce994691a0e3df9f1a76a66a6cfe6e4be05d58"
+    },
+    {
+      "name": "UnavailableSetupMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/impl/UnavailableSetupMailSender.java",
+      "table": null,
+      "methods": [
+        "send"
+      ],
+      "sha256": "fe2e22af0ceaf01ec31c0477e8ae9d4df4243cb3bac306a036288016751cd3f3"
+    },
+    {
+      "name": "PasswordResetMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/PasswordResetMailSender.java",
+      "table": null,
+      "methods": [],
+      "sha256": "b0d6b89ce57679a931b5941139f0c8044fd72f77593d7adc916b83afa5f95b77"
+    },
+    {
+      "name": "SetupMailSender",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/service/SetupMailSender.java",
+      "table": null,
+      "methods": [],
+      "sha256": "6db0fc1aabfa0360d117c1cadc3bbbfbd632a84374d2ba135cdd8dad270d6ccb"
+    },
+    {
+      "name": "FraudGuardMailTemplate",
+      "path": "backend/src/main/java/com/fraudguard/integration/email/template/FraudGuardMailTemplate.java",
+      "table": null,
+      "methods": [
+        "business",
+        "businessLabel",
+        "businessMessage",
+        "businessSubject",
+        "passwordRecovery",
+        "setup",
+        "smtpCheck"
+      ],
+      "sha256": "035db957e7a198f9481f5bf099d0fa860043764e7ec0536838bdc4f5c18a8801"
+    },
+    {
+      "name": "VnpayHttpConfig",
+      "path": "backend/src/main/java/com/fraudguard/integration/payment/config/VnpayHttpConfig.java",
+      "table": null,
+      "methods": [],
+      "sha256": "d2e5393b30cef65d94c2bab9c8ae3b6f5e4158309a2a59c57b7550077741ce88"
+    },
+    {
+      "name": "VnpayMessages",
+      "path": "backend/src/main/java/com/fraudguard/integration/payment/dto/VnpayMessages.java",
+      "table": null,
+      "methods": [
+        "Checkout",
+        "VerifiedPayment",
+        "pending",
+        "successful"
+      ],
+      "sha256": "8b22f1518b2bedebeed0c329811645e796d3ae443ea0979fb50403a913e6cca6"
+    },
+    {
+      "name": "VnpayGatewayImpl",
+      "path": "backend/src/main/java/com/fraudguard/integration/payment/service/impl/VnpayGatewayImpl.java",
+      "table": null,
+      "methods": [
+        "checkoutUrl",
+        "enabled",
+        "merchantCode",
+        "query",
+        "verify"
+      ],
+      "sha256": "018f390d8baebb611605814992ed9809c79fffa08910d85141c5a86cf78c938b"
+    },
+    {
+      "name": "VnpayGateway",
+      "path": "backend/src/main/java/com/fraudguard/integration/payment/service/VnpayGateway.java",
+      "table": null,
+      "methods": [],
+      "sha256": "b9d38866cfafc4de11e1d930c25deb6dc075f6b2229be7a9d8ad5286d5f14a70"
+    },
+    {
+      "name": "DocumentFiles",
+      "path": "backend/src/main/java/com/fraudguard/integration/storage/service/DocumentFiles.java",
+      "table": null,
+      "methods": [
+        "validate"
+      ],
+      "sha256": "e3c0e7f3d53ae16246aea2a7843c4c065c37e14964aefca09588117bc8ae71bc"
+    },
+    {
+      "name": "AesPayloadProtector",
+      "path": "backend/src/main/java/com/fraudguard/integration/storage/service/impl/AesPayloadProtector.java",
+      "table": null,
+      "methods": [
+        "decrypt",
+        "encrypt",
+        "identity"
+      ],
+      "sha256": "e229e6c69d299eaddd2f26cef3f44d2e0de93ec666cb53ed51d304ff980450ee"
+    },
+    {
+      "name": "CloudinaryFileStorage",
+      "path": "backend/src/main/java/com/fraudguard/integration/storage/service/impl/CloudinaryFileStorage.java",
+      "table": null,
+      "methods": [
+        "getBody",
+        "onComplete",
+        "onError",
+        "onNext",
+        "onSubscribe",
+        "read",
+        "store"
+      ],
+      "sha256": "0e5c312f4606ccabf9c2163256cf3bb062f207a8462dac31cd12fe7988a2c8e7"
+    },
+    {
+      "name": "PayloadProtector",
+      "path": "backend/src/main/java/com/fraudguard/integration/storage/service/PayloadProtector.java",
+      "table": null,
+      "methods": [],
+      "sha256": "b678070ca3262e012f485807e42abcbb05304c2d98dd787375a01b74df593376"
+    },
+    {
+      "name": "ProtectedFileStorage",
+      "path": "backend/src/main/java/com/fraudguard/integration/storage/service/ProtectedFileStorage.java",
+      "table": null,
+      "methods": [],
+      "sha256": "1b1526fa11351dea6e66ea6506738720c750e6ac22fb2ea1d442ce5414484c19"
+    },
+    {
+      "name": "InvestigationController",
+      "path": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java",
+      "table": null,
+      "methods": [
+        "alerts",
+        "assign",
+        "create",
+        "get",
+        "history",
+        "investigators",
+        "list",
+        "note",
+        "report",
+        "reportAttachment",
+        "reportWithAttachment",
+        "reports",
+        "review",
+        "start"
+      ],
+      "sha256": "1e959a230b16751bfa9e0338d3b25fa2740636bb715e81851e5a694eac3e4d1d"
+    },
+    {
+      "name": "CaseRequests",
+      "path": "backend/src/main/java/com/fraudguard/investigation/dto/request/CaseRequests.java",
+      "table": null,
+      "methods": [
+        "Assign",
+        "Create",
+        "Note",
+        "Report",
+        "Review",
+        "Start"
+      ],
+      "sha256": "f6268e5a7b91d1100c78eaaa1a80872bbaf892161f50043816bbf8b3f403e24e"
+    },
+    {
+      "name": "CaseResponses",
+      "path": "backend/src/main/java/com/fraudguard/investigation/dto/response/CaseResponses.java",
+      "table": null,
+      "methods": [
+        "Attachment",
+        "Case",
+        "Cases",
+        "Event",
+        "Investigator",
+        "Report"
+      ],
+      "sha256": "a3b28805206b6aa8f82fef321ce72c4824c56c760dd18b692663fe3f95aa5373"
+    },
+    {
+      "name": "CaseAlert",
+      "path": "backend/src/main/java/com/fraudguard/investigation/entity/CaseAlert.java",
+      "table": "investigation_case_alerts",
+      "methods": [
+        "getAlertId"
+      ],
+      "sha256": "faa930869c86b6459c2b01900502086a22f8aeab3e9875bec7bb3b95c798f897"
+    },
+    {
+      "name": "InvestigationCase",
+      "path": "backend/src/main/java/com/fraudguard/investigation/entity/InvestigationCase.java",
+      "table": "investigation_cases",
+      "methods": [
+        "assign",
+        "getAssignedTo",
+        "getConclusion",
+        "getCreatedAt",
+        "getCreatedBy",
+        "getId",
+        "getProtectedDetails",
+        "getStatus",
+        "getUpdatedAt",
+        "getVersion",
+        "getWorkspaceId",
+        "review",
+        "submit",
+        "touch"
+      ],
+      "sha256": "ba51ee644c6b6e8b8904da0983cb70de38ecb951919cb200a8d4446b8ad0ffdf"
+    },
+    {
+      "name": "InvestigationEvent",
+      "path": "backend/src/main/java/com/fraudguard/investigation/entity/InvestigationEvent.java",
+      "table": "investigation_events",
+      "methods": [
+        "getAction",
+        "getActorId",
+        "getCaseVersion",
+        "getId",
+        "getOccurredAt",
+        "getProtectedNote"
+      ],
+      "sha256": "0b5b35dd54d54a3a07a02cd89b1874d8ba76c84e7b3e1b7c1aa2a5c2bad24764"
+    },
+    {
+      "name": "InvestigationReport",
+      "path": "backend/src/main/java/com/fraudguard/investigation/entity/InvestigationReport.java",
+      "table": "investigation_reports",
+      "methods": [
+        "getId",
+        "getNumber",
+        "getProtectedReport",
+        "getSubmittedAt",
+        "getSubmittedBy"
+      ],
+      "sha256": "5b69b1512b1bfab4e601a03493a1d45e874f60fa9d94be95772b24e9caf954de"
+    },
+    {
+      "name": "CaseAlertRepository",
+      "path": "backend/src/main/java/com/fraudguard/investigation/repository/CaseAlertRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "97d7d91b36e2628ad5a87573ce2129af449843b677122ec77e3eb2942bb08b4c"
+    },
+    {
+      "name": "InvestigationCaseRepository",
+      "path": "backend/src/main/java/com/fraudguard/investigation/repository/InvestigationCaseRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "ccb3ec2335f6603b5d53665f0a940ea4f14d3c18f159f2b19f8f28f8e67cc2ef"
+    },
+    {
+      "name": "InvestigationEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/investigation/repository/InvestigationEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3cc366844086fb41f13136531fb659683ba1f975c1eb0d2479576c97bbb8ce01"
+    },
+    {
+      "name": "InvestigationReportRepository",
+      "path": "backend/src/main/java/com/fraudguard/investigation/repository/InvestigationReportRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "59adc011827cc29566d496f74542559a1a8c4cfc1feaac25bcd2bd3a865e0e0f"
+    },
+    {
+      "name": "InvestigationServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/investigation/service/impl/InvestigationServiceImpl.java",
+      "table": null,
+      "methods": [
+        "alerts",
+        "assign",
+        "counts",
+        "create",
+        "get",
+        "history",
+        "investigators",
+        "list",
+        "note",
+        "periodCounts",
+        "reportAttachment",
+        "reports",
+        "requireRoleChangeSafe",
+        "requireTransactionAccess",
+        "review",
+        "start",
+        "submit",
+        "submitWithAttachment"
+      ],
+      "sha256": "990cb8d1c271a6b2125d8461fa1eaf6dce9460dec99c3784a8e36d4a1ea19485"
+    },
+    {
+      "name": "InvestigationService",
+      "path": "backend/src/main/java/com/fraudguard/investigation/service/InvestigationService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "d09b693df2fbaab53c20fc23cdf1a9b95fd07f0e6286e8ebfdab0afa059866a7"
+    },
+    {
+      "name": "MemberController",
+      "path": "backend/src/main/java/com/fraudguard/member/controller/MemberController.java",
+      "table": null,
+      "methods": [
+        "get",
+        "list"
+      ],
+      "sha256": "8c0fb7ca59395468315286421f5d9b5fc8828ac9c35af645a8413075c39f926e"
+    },
+    {
+      "name": "PersonnelController",
+      "path": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java",
+      "table": null,
+      "methods": [
+        "change",
+        "create",
+        "delete",
+        "deliver",
+        "grants",
+        "history",
+        "list",
+        "replace",
+        "requestSetup",
+        "unlock"
+      ],
+      "sha256": "b552c091d2702363e64f92c139c7c3cd3788821de39050ff713f1795e04dca52"
+    },
+    {
+      "name": "PersonnelRequests",
+      "path": "backend/src/main/java/com/fraudguard/member/dto/request/PersonnelRequests.java",
+      "table": null,
+      "methods": [
+        "Change",
+        "Create",
+        "Grants",
+        "Lifecycle",
+        "ReplaceAdministrator",
+        "Version"
+      ],
+      "sha256": "7558145195b9bac31e967247fb7f72792cdb1311a139fc404ce1b7e129b5a6da"
+    },
+    {
+      "name": "FieldPermission",
+      "path": "backend/src/main/java/com/fraudguard/member/entity/FieldPermission.java",
+      "table": "member_field_permissions",
+      "methods": [
+        "getFieldName"
+      ],
+      "sha256": "a5989353cf70111731ea03aa530684e720c29af1bd4c337d92ff408ed12030c1"
+    },
+    {
+      "name": "FieldPermissionRepository",
+      "path": "backend/src/main/java/com/fraudguard/member/repository/FieldPermissionRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "504ed4c571bfc9f7536f2338484b53944f1391db4202175431130502792fc93f"
+    },
+    {
+      "name": "MemberServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/member/service/impl/MemberServiceImpl.java",
+      "table": null,
+      "methods": [
+        "get",
+        "list"
+      ],
+      "sha256": "ca236de21dac08bed5e444a4082289c329f25967ebaeb5c6ddef4a909994776c"
+    },
+    {
+      "name": "PersonnelServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/member/service/impl/PersonnelServiceImpl.java",
+      "table": null,
+      "methods": [
+        "change",
+        "create",
+        "delete",
+        "grants",
+        "history",
+        "list",
+        "permittedFields",
+        "replaceAdministrator",
+        "setup",
+        "unlock"
+      ],
+      "sha256": "2010ec033d68e4682b3c0f49a0e6ed61a41eb5fa35fde4c65657fb871e14dbbb"
+    },
+    {
+      "name": "MemberService",
+      "path": "backend/src/main/java/com/fraudguard/member/service/MemberService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c2a6ec03bcfeed3d13001eec70e947c9c32b8ad9c7d3d258fc7dbd575354b20e"
+    },
+    {
+      "name": "PersonnelService",
+      "path": "backend/src/main/java/com/fraudguard/member/service/PersonnelService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "a125fa42d79a50031bb24a82b2e2e1802f0e8155f374bae88e40a82857258bcb"
+    },
+    {
+      "name": "EmailDispatchScheduler",
+      "path": "backend/src/main/java/com/fraudguard/notification/config/EmailDispatchScheduler.java",
+      "table": null,
+      "methods": [
+        "dispatch"
+      ],
+      "sha256": "a55a6145a5f329252f0de26b43056b37eaac59c8dee6ec0ff770cd3ca507203a"
+    },
+    {
+      "name": "EmailDeliveryController",
+      "path": "backend/src/main/java/com/fraudguard/notification/controller/EmailDeliveryController.java",
+      "table": null,
+      "methods": [
+        "retry",
+        "status"
+      ],
+      "sha256": "907b6bc5141ca5aac772dcb1e2e00ff269b91690b04076a04dfc764e9d1cb5e1"
+    },
+    {
+      "name": "NotificationController",
+      "path": "backend/src/main/java/com/fraudguard/notification/controller/NotificationController.java",
+      "table": null,
+      "methods": [
+        "list",
+        "read"
+      ],
+      "sha256": "848c91f61b34c36ca4e3968add867cee64c02ea693d567f85e57cf0505d0c14d"
+    },
+    {
+      "name": "RetryEmailRequest",
+      "path": "backend/src/main/java/com/fraudguard/notification/dto/request/RetryEmailRequest.java",
+      "table": null,
+      "methods": [
+        "RetryEmailRequest",
+        "unknown"
+      ],
+      "sha256": "dc56669bcff15b3f4b0253e64e6599a8f8746b1b1acf3339950bfb0a0aa0a30e"
+    },
+    {
+      "name": "EmailDeliveryResponse",
+      "path": "backend/src/main/java/com/fraudguard/notification/dto/response/EmailDeliveryResponse.java",
+      "table": null,
+      "methods": [
+        "EmailDeliveryResponse"
+      ],
+      "sha256": "f80fb26a68a3d60fa0955e8c615f00d2d5eb4ee19ab1422a15cf7549b6b27076"
+    },
+    {
+      "name": "NotificationResponses",
+      "path": "backend/src/main/java/com/fraudguard/notification/dto/response/NotificationResponses.java",
+      "table": null,
+      "methods": [
+        "Notification",
+        "Notifications"
+      ],
+      "sha256": "2df03b9ad7ef20bf5951b875cde92f6d4dbd0117415717a4eaf84bb5896e223d"
+    },
+    {
+      "name": "EmailDelivery",
+      "path": "backend/src/main/java/com/fraudguard/notification/entity/EmailDelivery.java",
+      "table": "notification_email_deliveries",
+      "methods": [
+        "cancel",
+        "failed",
+        "getAttempts",
+        "getFailureCode",
+        "getId",
+        "getNextAttemptAt",
+        "getRecipientId",
+        "getStatus",
+        "getSubmittedAt",
+        "getVersion",
+        "getWorkspaceId",
+        "retry",
+        "sent"
+      ],
+      "sha256": "dc6657a28918ee352ab4cc7f51e30ae7a9f3f5a618dd73288ed24ea80a56b88f"
+    },
+    {
+      "name": "UserNotification",
+      "path": "backend/src/main/java/com/fraudguard/notification/entity/UserNotification.java",
+      "table": "user_notifications",
+      "methods": [
+        "getCreatedAt",
+        "getId",
+        "getKind",
+        "getReadAt",
+        "getRecipientId",
+        "getReferenceId",
+        "read"
+      ],
+      "sha256": "b51f15379abf9ac609724b3e0beca2f7864ac490986507c8d523ab1582638351"
+    },
+    {
+      "name": "EmailDeliveryRepository",
+      "path": "backend/src/main/java/com/fraudguard/notification/repository/EmailDeliveryRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "1086cb64e422146deb4e1dc94e0439570aeb3c70c2a8c235b880def2e3027a7a"
+    },
+    {
+      "name": "UserNotificationRepository",
+      "path": "backend/src/main/java/com/fraudguard/notification/repository/UserNotificationRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "1ee2b15403f6d4e1cf89129f47f7243b2a00e7d4b834876ff2857b84e637493d"
+    },
+    {
+      "name": "EmailDeliveryService",
+      "path": "backend/src/main/java/com/fraudguard/notification/service/EmailDeliveryService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "abb3909fee3161f30bb704731aed153819e6fab5e52a18e06747f757c61f14dc"
+    },
+    {
+      "name": "EmailDeliveryServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/notification/service/impl/EmailDeliveryServiceImpl.java",
+      "table": null,
+      "methods": [
+        "dispatch",
+        "due",
+        "retry",
+        "status"
+      ],
+      "sha256": "0c03ebf3b5038de9471c9dac653c6e2c260b6fe127a1c104c12a3227369edc18"
+    },
+    {
+      "name": "NotificationServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/notification/service/impl/NotificationServiceImpl.java",
+      "table": null,
+      "methods": [
+        "list",
+        "publish",
+        "read"
+      ],
+      "sha256": "76ac55ca35ed681c22d7d62e88bc93639777695480d13a4d658b84adc6f7861d"
+    },
+    {
+      "name": "NotificationService",
+      "path": "backend/src/main/java/com/fraudguard/notification/service/NotificationService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "ebe5a3bbc2fcaeda6c60556f38284c33abebdb9c752e9ea8bf22c2c0a9f32989"
+    },
+    {
+      "name": "PlatformDashboardController",
+      "path": "backend/src/main/java/com/fraudguard/reporting/controller/PlatformDashboardController.java",
+      "table": null,
+      "methods": [
+        "dashboard"
+      ],
+      "sha256": "e28dfc3a6aabcbdf136015b35f2eafb7a1c186070ba4695f1ed0a19beb8e9342"
+    },
+    {
+      "name": "PlatformMonitoringController",
+      "path": "backend/src/main/java/com/fraudguard/reporting/controller/PlatformMonitoringController.java",
+      "table": null,
+      "methods": [
+        "operations"
+      ],
+      "sha256": "ab1f68dc2b28859f03146ffbdc4b8c5cdd13cf0b405139baf986e7c04f216c2a"
+    },
+    {
+      "name": "ReportingController",
+      "path": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java",
+      "table": null,
+      "methods": [
+        "export",
+        "exportReport",
+        "generate",
+        "overview",
+        "report"
+      ],
+      "sha256": "8da0e2b49b8c3b5ae570b23e1437f083e373312892fc79f0fc914a3924c29190"
+    },
+    {
+      "name": "GenerateReportRequest",
+      "path": "backend/src/main/java/com/fraudguard/reporting/dto/request/GenerateReportRequest.java",
+      "table": null,
+      "methods": [
+        "GenerateReportRequest",
+        "unknown"
+      ],
+      "sha256": "6e113a8de04cdd34dbc6c5504d219272aa062d60c48715b241dc45a543c9c1f9"
+    },
+    {
+      "name": "EnterpriseReport",
+      "path": "backend/src/main/java/com/fraudguard/reporting/dto/response/EnterpriseReport.java",
+      "table": null,
+      "methods": [
+        "EnterpriseReport"
+      ],
+      "sha256": "cab956e8488ebf062c5594c4d77d929361d5be4de9eef178a4d111120ed2dbdd"
+    },
+    {
+      "name": "OverviewResponse",
+      "path": "backend/src/main/java/com/fraudguard/reporting/dto/response/OverviewResponse.java",
+      "table": null,
+      "methods": [
+        "OverviewResponse"
+      ],
+      "sha256": "2b6ed24457e7d3f80ad2f5ef2cc7713f4a2257b940447f9e9bf61ffda711b0f5"
+    },
+    {
+      "name": "PlatformDashboard",
+      "path": "backend/src/main/java/com/fraudguard/reporting/dto/response/PlatformDashboard.java",
+      "table": null,
+      "methods": [
+        "Enterprises",
+        "Period",
+        "PlatformDashboard",
+        "Point",
+        "Revenue",
+        "Source"
+      ],
+      "sha256": "d9f5b03dc03fa6dd21b7f360ac0c220fafb0c692f8187e05f984f2b621301f07"
+    },
+    {
+      "name": "PlatformOperations",
+      "path": "backend/src/main/java/com/fraudguard/reporting/dto/response/PlatformOperations.java",
+      "table": null,
+      "methods": [
+        "PlatformOperations"
+      ],
+      "sha256": "9451091c17a17137d029b23e9b72e20424858e6973baa1b1736108690fb07002"
+    },
+    {
+      "name": "GeneratedReport",
+      "path": "backend/src/main/java/com/fraudguard/reporting/entity/GeneratedReport.java",
+      "table": "generated_reports",
+      "methods": [
+        "getCategory",
+        "getCounts",
+        "getGeneratedAt",
+        "getGeneratedBy",
+        "getId",
+        "getPeriodFrom",
+        "getPeriodTo",
+        "getWorkspaceId"
+      ],
+      "sha256": "f7f34b9405955e2a4d84818138a166cd8ef1fa4e7085350a1ee28c9653b67bb1"
+    },
+    {
+      "name": "GeneratedReportRepository",
+      "path": "backend/src/main/java/com/fraudguard/reporting/repository/GeneratedReportRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "c6b2c91d1da76914994f619ba814f67740e7681f9c32535d4a36fc61d8880aa8"
+    },
+    {
+      "name": "PlatformDashboardServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/impl/PlatformDashboardServiceImpl.java",
+      "table": null,
+      "methods": [
+        "dashboard"
+      ],
+      "sha256": "64ff98ea5a5100e0b6cf944609fa0d107baec87c474d142486d6b462597768fc"
+    },
+    {
+      "name": "PlatformMonitoringServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/impl/PlatformMonitoringServiceImpl.java",
+      "table": null,
+      "methods": [
+        "operations"
+      ],
+      "sha256": "f761074a13fe57b28a5a9e392b1dc2cf893a5bc89f2a625ec5f658d196004f99"
+    },
+    {
+      "name": "ReportingServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/impl/ReportingServiceImpl.java",
+      "table": null,
+      "methods": [
+        "exportCase",
+        "exportReport",
+        "generate",
+        "overview",
+        "report"
+      ],
+      "sha256": "f871b480eae9a927958b921b57a920b6ecf0cb5a483711aab6837a72fca1b6b9"
+    },
+    {
+      "name": "PlatformDashboardService",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/PlatformDashboardService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "b04d3f8be963125e5220eeeea244708276dcc9222db77bf671d60846b38b7b2e"
+    },
+    {
+      "name": "PlatformMonitoringService",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/PlatformMonitoringService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "0775f24ca91aec893123ef0f7b19541f7ffeff186686a79f949c24cf22d74b82"
+    },
+    {
+      "name": "ReportingService",
+      "path": "backend/src/main/java/com/fraudguard/reporting/service/ReportingService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "ac8e15d0882c8ba755a27357483ab703b2426b519e6c4aa31704c89edff9b90c"
+    },
+    {
+      "name": "PlanOfferController",
+      "path": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java",
+      "table": null,
+      "methods": [
+        "create",
+        "delete",
+        "get",
+        "history",
+        "list",
+        "retire",
+        "update"
+      ],
+      "sha256": "e0d908617e01d0dabbaa3772d32ce6a08a4062fecca9d906143cdf273bba3cd3"
+    },
+    {
+      "name": "SubscriptionController",
+      "path": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java",
+      "table": null,
+      "methods": [
+        "activate",
+        "allocate",
+        "allocation",
+        "create",
+        "current",
+        "get",
+        "list",
+        "offers",
+        "reconcile"
+      ],
+      "sha256": "d81d36cf0e61ccee176c6f1ad632781c79a373810793c7ea72973e900c1743e7"
+    },
+    {
+      "name": "VnpayCallbackController",
+      "path": "backend/src/main/java/com/fraudguard/subscription/controller/VnpayCallbackController.java",
+      "table": null,
+      "methods": [
+        "notify",
+        "paymentReturn"
+      ],
+      "sha256": "58cd3a49805975d968223145a8ccc0613edbabd46748baa7712096275f09a2b4"
+    },
+    {
+      "name": "BillingPeriod",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/BillingPeriod.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f481ab843446377a759444bf3c9cfe1ab9977116436977e8b7c7b5ce1b6c798b"
+    },
+    {
+      "name": "PlanOfferMetadataRequest",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/request/PlanOfferMetadataRequest.java",
+      "table": null,
+      "methods": [
+        "PlanOfferMetadataRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "9810a11bc676f54afc0fe4958614c1a02eab96fc9415f8946ac6ea49c74894b5"
+    },
+    {
+      "name": "PlanOfferRequest",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/request/PlanOfferRequest.java",
+      "table": null,
+      "methods": [
+        "PlanOfferRequest"
+      ],
+      "sha256": "ba85accd75ead5da317e71bce4cd007695f075b5a36b948711ebfda13fff4628"
+    },
+    {
+      "name": "RetirePlanOfferRequest",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/request/RetirePlanOfferRequest.java",
+      "table": null,
+      "methods": [
+        "RetirePlanOfferRequest"
+      ],
+      "sha256": "df971f0f7a41089b23a1e564f05d1df2d2dfc871c98ee4fb2df9d669e6116ba0"
+    },
+    {
+      "name": "SubscriptionRequests",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/request/SubscriptionRequests.java",
+      "table": null,
+      "methods": [
+        "Allocate",
+        "Purchase"
+      ],
+      "sha256": "69be5b0adf54d50fdd47d781a95d4bcdba8c389d13d362e895dbddde3bc82f2f"
+    },
+    {
+      "name": "UpdatePlanOfferRequest",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/request/UpdatePlanOfferRequest.java",
+      "table": null,
+      "methods": [
+        "UpdatePlanOfferRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "f506a7020361fc6141174bac2c4f293c71b190a09af5a6a6181c5bb2f4bd82d1"
+    },
+    {
+      "name": "PlanOfferHistoryPage",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlanOfferHistoryPage.java",
+      "table": null,
+      "methods": [
+        "PlanOfferHistoryPage"
+      ],
+      "sha256": "856f34878d6cf90a7352177e6eb7e95cbc29ed31a72dc7b94e3beda904b62574"
+    },
+    {
+      "name": "PlanOfferHistoryResponse",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlanOfferHistoryResponse.java",
+      "table": null,
+      "methods": [
+        "PlanOfferHistoryResponse"
+      ],
+      "sha256": "3a4d196de6b2766fa1c0639d8c2061db8fffbc7635fd576287f58103a04a377a"
+    },
+    {
+      "name": "PlanOfferPage",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlanOfferPage.java",
+      "table": null,
+      "methods": [
+        "PlanOfferPage"
+      ],
+      "sha256": "7a3c2611c9567264c56fa5d66d58c3fe288bcd281de3c5f906b7603ec99b5197"
+    },
+    {
+      "name": "PlanOfferResponse",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlanOfferResponse.java",
+      "table": null,
+      "methods": [
+        "PlanOfferResponse"
+      ],
+      "sha256": "6f2c53d4c8bf60d032808348700156f75d64bc2fe15ed2f417ce4eb12fef3dae"
+    },
+    {
+      "name": "PlanType",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlanType.java",
+      "table": null,
+      "methods": [],
+      "sha256": "8f7b14b55317df222330006eaf832552175f9b7057705504c813dc4234c16931"
+    },
+    {
+      "name": "PlatformSubscriptionMetrics",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/PlatformSubscriptionMetrics.java",
+      "table": null,
+      "methods": [
+        "DailyRevenue",
+        "PlatformSubscriptionMetrics"
+      ],
+      "sha256": "03e127cf96474dff5321855f27c9d6a8d4f8fdb0c75f393e94b95a9ecba0a79a"
+    },
+    {
+      "name": "SubscriptionResponses",
+      "path": "backend/src/main/java/com/fraudguard/subscription/dto/response/SubscriptionResponses.java",
+      "table": null,
+      "methods": [
+        "Allocation",
+        "Current",
+        "Entitlement",
+        "Ipn",
+        "PaymentReturn",
+        "Purchase",
+        "Purchases"
+      ],
+      "sha256": "91e243c5958f2a7c4a32e17cbe3c265892837437e40842eb5da9a2a73cbe1486"
+    },
+    {
+      "name": "InitialPlanAllocation",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/InitialPlanAllocation.java",
+      "table": "workspace_plan_allocations",
+      "methods": [
+        "allocate",
+        "getAllocatedAt",
+        "getAllocatedBy",
+        "getAmount",
+        "getCurrency",
+        "getOfferId",
+        "getOfferName",
+        "getOfferVersion",
+        "getPeriod",
+        "getPlanType",
+        "getTaxTreatment",
+        "getVersion",
+        "getWorkspaceId"
+      ],
+      "sha256": "51145304309c4ef921969cff2695b70da7df8a377cf808e5caaf2c473e43f029"
+    },
+    {
+      "name": "PlanOffer",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/PlanOffer.java",
+      "table": "subscription_plan_offers",
+      "methods": [
+        "deleteUnused",
+        "getAnnualPrice",
+        "getCreatedAt",
+        "getCurrency",
+        "getDescription",
+        "getId",
+        "getMonthlyPrice",
+        "getName",
+        "getPlanType",
+        "getTaxTreatment",
+        "getUpdatedAt",
+        "getVersion",
+        "isAvailable",
+        "isDeleted",
+        "retire",
+        "update"
+      ],
+      "sha256": "e1996d67e1878e2453f865c16ece87ccf8b90b34647616938e85ce3a58f064f7"
+    },
+    {
+      "name": "PlanOfferRevision",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/PlanOfferRevision.java",
+      "table": "subscription_plan_offer_history",
+      "methods": [
+        "getAction",
+        "getActorId",
+        "getAnnualPrice",
+        "getChangedAt",
+        "getCreatedAt",
+        "getCurrency",
+        "getDescription",
+        "getMonthlyPrice",
+        "getName",
+        "getOfferId",
+        "getPlanType",
+        "getTaxTreatment",
+        "getVersion",
+        "isAvailable"
+      ],
+      "sha256": "c0a62258d3d489b9dd90936cfa33365ed8b4551cf2c833ab0eb8cbc159ce98cf"
+    },
+    {
+      "name": "PlanPurchase",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/PlanPurchase.java",
+      "table": "subscription_purchases",
+      "methods": [
+        "confirm",
+        "getAmount",
+        "getAppliedFrom",
+        "getAppliedUntil",
+        "getCheckoutExpiresAt",
+        "getCheckoutUrl",
+        "getCreatedAt",
+        "getCurrency",
+        "getId",
+        "getMerchantCode",
+        "getOfferId",
+        "getOfferName",
+        "getOfferVersion",
+        "getPaidAt",
+        "getPeriod",
+        "getProviderTransactionNo",
+        "getReference",
+        "getRequestId",
+        "getStatus",
+        "getTaxTreatment",
+        "getWorkspaceId",
+        "unsuccessful"
+      ],
+      "sha256": "6c1e83a075ea87ab52c7caad19a96e6799e36c424541a8b311987683076314a1"
+    },
+    {
+      "name": "SubscriptionEvent",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/SubscriptionEvent.java",
+      "table": "subscription_events",
+      "methods": [],
+      "sha256": "d92eb3414714598e8d80ebe7a90b4348e65af0483969d364b88925912748915b"
+    },
+    {
+      "name": "SubscriptionTerm",
+      "path": "backend/src/main/java/com/fraudguard/subscription/entity/SubscriptionTerm.java",
+      "table": "subscription_terms",
+      "methods": [
+        "getExpiresAt",
+        "getId",
+        "getStartsAt",
+        "getWorkspaceId"
+      ],
+      "sha256": "b88ce457c9a58731b21f53b4c72ddfa48382fa73b0afee855ae73c6e3c37673f"
+    },
+    {
+      "name": "PlanOfferMapper",
+      "path": "backend/src/main/java/com/fraudguard/subscription/mapper/PlanOfferMapper.java",
+      "table": null,
+      "methods": [
+        "history",
+        "response"
+      ],
+      "sha256": "c3166e8e484b69d39ba33c14df11e50665666bcf9c3cce116b731aa7a738ccfc"
+    },
+    {
+      "name": "InitialPlanAllocationRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/InitialPlanAllocationRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "61fa5f7090df396748f1bec7f85b8c5493fce3ce80c9ded048c6b60c0d35230b"
+    },
+    {
+      "name": "PlanOfferHistoryRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/PlanOfferHistoryRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "0aadc13fc3ecec9a9f087a4289e02bda05b855a27a6e79c1e389820ca6c28992"
+    },
+    {
+      "name": "PlanOfferRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/PlanOfferRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "f2d92ff8f619493e88f2bb20e2c4a3934656bd2b63fa03e73fd2785cbd6f487d"
+    },
+    {
+      "name": "PlanPurchaseRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/PlanPurchaseRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "113ddd6cb388d98376f843e26fffb382ec3233457759c1af2c269c42cf57f78a"
+    },
+    {
+      "name": "SubscriptionAnalyticsRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/SubscriptionAnalyticsRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "ff03c7e60941a97c5878b55eb9b2a487610c70eef135202c2155486027f1fc20"
+    },
+    {
+      "name": "SubscriptionEventRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/SubscriptionEventRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "59f88364c0790edf5856a79bf5bf52ef2dc532d96c3453000a06e02306857b5b"
+    },
+    {
+      "name": "SubscriptionTermRepository",
+      "path": "backend/src/main/java/com/fraudguard/subscription/repository/SubscriptionTermRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "46a93261f1c5c42b03ef4641fe23d67a695ae8da4c7f26fd73081ec3e070cea8"
+    },
+    {
+      "name": "PlanOfferServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/impl/PlanOfferServiceImpl.java",
+      "table": null,
+      "methods": [
+        "create",
+        "delete",
+        "get",
+        "history",
+        "list",
+        "retire",
+        "update"
+      ],
+      "sha256": "75b80eb55edacdb88f071f7e9fd22ac3d1ee15d4d6b8da0cfa0e6746845f44f7"
+    },
+    {
+      "name": "SubscriptionAnalyticsServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/impl/SubscriptionAnalyticsServiceImpl.java",
+      "table": null,
+      "methods": [
+        "platformMetrics"
+      ],
+      "sha256": "498ae13a8af30c4105b9e14b1b4c92f5a406863b17b37954c3236e8ccee6b253"
+    },
+    {
+      "name": "SubscriptionServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/impl/SubscriptionServiceImpl.java",
+      "table": null,
+      "methods": [
+        "activate",
+        "allocate",
+        "allocation",
+        "current",
+        "entitlement",
+        "notifyPayment",
+        "offers",
+        "paymentReturn",
+        "purchase",
+        "purchases",
+        "reconcile"
+      ],
+      "sha256": "c33ee5b28ced23037a312ce2667ee1f10240186264752dfb16300ba8d3cabe3f"
+    },
+    {
+      "name": "PlanOfferService",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/PlanOfferService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "93c5b95279d83c0c1fa9419704e2ec279f7e03fbdb4c26b45e527493e6c3c280"
+    },
+    {
+      "name": "SubscriptionAnalyticsService",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/SubscriptionAnalyticsService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "44e7fdda692cf039cda9bc04bb00213f1070cf62b1f05d1b0348e3f43297c5e1"
+    },
+    {
+      "name": "SubscriptionService",
+      "path": "backend/src/main/java/com/fraudguard/subscription/service/SubscriptionService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "7aef601fba2aac605a0e3926eb6702b54c309f18df94fcb9da8abe7e7bc9dcaa"
+    },
+    {
+      "name": "ConsultationController",
+      "path": "backend/src/main/java/com/fraudguard/workspace/controller/ConsultationController.java",
+      "table": null,
+      "methods": [
+        "create",
+        "get",
+        "list",
+        "markConsulted"
+      ],
+      "sha256": "fa4f711274dbc52f34803e412f1ae30b15c3e08e6e871967d85ad46bd5db44e5"
+    },
+    {
+      "name": "HandoverController",
+      "path": "backend/src/main/java/com/fraudguard/workspace/controller/HandoverController.java",
+      "table": null,
+      "methods": [
+        "changes",
+        "review",
+        "status"
+      ],
+      "sha256": "dc962dafe97908f5d91dc4c735b1046ef487fb3e8b59864571f93c1229cf9be8"
+    },
+    {
+      "name": "OnboardingDocumentController",
+      "path": "backend/src/main/java/com/fraudguard/workspace/controller/OnboardingDocumentController.java",
+      "table": null,
+      "methods": [
+        "download",
+        "list",
+        "upload"
+      ],
+      "sha256": "07622f07628a4a15b8149e5cbbcb42027b8c214db6c9200e2759777afc21db2f"
+    },
+    {
+      "name": "WorkspaceController",
+      "path": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java",
+      "table": null,
+      "methods": [
+        "assign",
+        "assignments",
+        "checkSubdomain",
+        "create",
+        "createSpecification",
+        "eligibleStaff",
+        "get",
+        "history",
+        "list",
+        "remove",
+        "specification",
+        "specificationHistory",
+        "suggestSubdomain",
+        "update",
+        "updateSpecification"
+      ],
+      "sha256": "fea7f3dd4c53a05aa3d8b1276e07bdf66cdebf5ce5c18fe2116dcd70f990d5bd"
+    },
+    {
+      "name": "CreateConsultationRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/CreateConsultationRequest.java",
+      "table": null,
+      "methods": [
+        "CreateConsultationRequest",
+        "rejectUnknownProperty",
+        "toString"
+      ],
+      "sha256": "885d39710f634000a8280171acf8939a4b84e123402fc06d8784393b36d47580"
+    },
+    {
+      "name": "CreateWorkspaceRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/CreateWorkspaceRequest.java",
+      "table": null,
+      "methods": [
+        "CreateWorkspaceRequest",
+        "unknown"
+      ],
+      "sha256": "2bbba685f29623f32d26345f67ffbdccb879412cd4f386636eeaa205b58b7260"
+    },
+    {
+      "name": "HandoverRequests",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/HandoverRequests.java",
+      "table": null,
+      "methods": [
+        "Activate",
+        "Change",
+        "Review"
+      ],
+      "sha256": "ae7db3b8e1f1fb5b3232d3e9a052f9ec8ab0f70ae5408fe0993262052abc41c0"
+    },
+    {
+      "name": "MarkConsultedRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/MarkConsultedRequest.java",
+      "table": null,
+      "methods": [
+        "MarkConsultedRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "42f635edb6391bb1d363d79cb5a866e3c93df536f05913941fa3fe1f32cb4dc4"
+    },
+    {
+      "name": "SpecificationRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/SpecificationRequest.java",
+      "table": null,
+      "methods": [
+        "SpecificationRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "6492faef27a624171f70588cdcb72291d855cc74f8be0490c1752feb5bc3568d"
+    },
+    {
+      "name": "StaffAssignmentRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/StaffAssignmentRequest.java",
+      "table": null,
+      "methods": [
+        "StaffAssignmentRequest"
+      ],
+      "sha256": "25fb0bdc4030bd09e5c86389f2adbeef77d4417aec5b1a70f2abe572d9869670"
+    },
+    {
+      "name": "UpdateSpecificationRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/UpdateSpecificationRequest.java",
+      "table": null,
+      "methods": [
+        "UpdateSpecificationRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "ae48de032612079be367cf08e69f211283f938e0f10f3acd34a6805455b3be47"
+    },
+    {
+      "name": "WorkspaceMetadataRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/request/WorkspaceMetadataRequest.java",
+      "table": null,
+      "methods": [
+        "WorkspaceMetadataRequest",
+        "rejectUnknownProperty"
+      ],
+      "sha256": "1ea569d1332215c19f53d23e4fe534df658b3f7e0787b60c213a4c9259616042"
+    },
+    {
+      "name": "ConsultationPage",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/ConsultationPage.java",
+      "table": null,
+      "methods": [
+        "ConsultationPage"
+      ],
+      "sha256": "c84590837f6c4e14431a5349030bf0b72b575612f67e908095703cb9feceaf90"
+    },
+    {
+      "name": "ConsultationReceipt",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/ConsultationReceipt.java",
+      "table": null,
+      "methods": [
+        "ConsultationReceipt"
+      ],
+      "sha256": "a33a8b59dbb6b7901d097e7103236d077d0a97976814dc557f3a503ce49ffea1"
+    },
+    {
+      "name": "ConsultationResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/ConsultationResponse.java",
+      "table": null,
+      "methods": [
+        "ConsultationResponse"
+      ],
+      "sha256": "743bd3f9978e9b77d8e675feabe95152c1c9c1453656be6706bed843547d629f"
+    },
+    {
+      "name": "ConsultationStatus",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/ConsultationStatus.java",
+      "table": null,
+      "methods": [],
+      "sha256": "6cb030b1a42e667a7be1814c12725ddef2565c20acccb614438b15926253bc1d"
+    },
+    {
+      "name": "DocumentResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/DocumentResponse.java",
+      "table": null,
+      "methods": [
+        "DocumentResponse"
+      ],
+      "sha256": "0cc2ab909266e0e934901ac835a4764c1788f1fccabf1cd4a78c093ca766d709"
+    },
+    {
+      "name": "HandoverStatus",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/HandoverStatus.java",
+      "table": null,
+      "methods": [
+        "HandoverStatus"
+      ],
+      "sha256": "b2ad4e342cf68ed3025a9fc4bbf86f69aa7559cf37fcb9d4390be788d36d4306"
+    },
+    {
+      "name": "PlanWorkspace",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/PlanWorkspace.java",
+      "table": null,
+      "methods": [
+        "PlanWorkspace"
+      ],
+      "sha256": "73df049b0be4f4300f2a43ccf6671a9d18cbd0290c23a6049c985f89efe12363"
+    },
+    {
+      "name": "SpecificationResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/SpecificationResponse.java",
+      "table": null,
+      "methods": [
+        "SpecificationResponse"
+      ],
+      "sha256": "2289c815d378ce159d20c07532dcbf59282cfcaa3b006fb4498f98d21299e9b6"
+    },
+    {
+      "name": "StaffAssignmentPage",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/StaffAssignmentPage.java",
+      "table": null,
+      "methods": [
+        "StaffAssignmentPage"
+      ],
+      "sha256": "99e6a00455f1a15827eec73c973ac35cc4440002332063b14469ded7360eb80e"
+    },
+    {
+      "name": "StaffAssignmentResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/StaffAssignmentResponse.java",
+      "table": null,
+      "methods": [
+        "StaffAssignmentResponse"
+      ],
+      "sha256": "875772d425b16fa58daea16a3b09962af7ba00066bf51dcc9c03b76eb6bd40c9"
+    },
+    {
+      "name": "StaffAssignmentResult",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/StaffAssignmentResult.java",
+      "table": null,
+      "methods": [
+        "StaffAssignmentResult"
+      ],
+      "sha256": "0ddf7aa5a4d1c457ded5e5625839b94069e7f34ae0831f000e04407ac46012e7"
+    },
+    {
+      "name": "SubdomainResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/SubdomainResponse.java",
+      "table": null,
+      "methods": [
+        "SubdomainResponse"
+      ],
+      "sha256": "3376ddff9002288b785186c946af4a719429d7690a55ab88926b0e3b45ec472f"
+    },
+    {
+      "name": "WorkspaceHistoryPage",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/WorkspaceHistoryPage.java",
+      "table": null,
+      "methods": [
+        "WorkspaceHistoryPage"
+      ],
+      "sha256": "89082e058eb9f0b95127163b195b864f81161b93735ccd6ca71bb9fe9fa97120"
+    },
+    {
+      "name": "WorkspaceHistoryResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/WorkspaceHistoryResponse.java",
+      "table": null,
+      "methods": [
+        "WorkspaceHistoryResponse"
+      ],
+      "sha256": "7cb90d914f2b8864bc0a05ba82b09a44f2cf82e03106f9b7b972bf00927c6e4f"
+    },
+    {
+      "name": "WorkspacePage",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/WorkspacePage.java",
+      "table": null,
+      "methods": [
+        "WorkspacePage"
+      ],
+      "sha256": "e8ae840051f512355f24bfc249d8dde785a75d035fab4445e0125171f08db301"
+    },
+    {
+      "name": "WorkspaceProvisioned",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/WorkspaceProvisioned.java",
+      "table": null,
+      "methods": [
+        "WorkspaceProvisioned"
+      ],
+      "sha256": "037a55534730a2a69299a75e44e5dc8a34b43400c47620c4e9a43e5511335cdd"
+    },
+    {
+      "name": "WorkspaceResponse",
+      "path": "backend/src/main/java/com/fraudguard/workspace/dto/response/WorkspaceResponse.java",
+      "table": null,
+      "methods": [
+        "WorkspaceResponse"
+      ],
+      "sha256": "d43be6cbc08b9231403777ef231cc2d9cb07d7840ab9dacccbde763a947f7333"
+    },
+    {
+      "name": "ConsultationRequest",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/ConsultationRequest.java",
+      "table": "consultation_requests",
+      "methods": [
+        "getConsultedAt",
+        "getConsultedBy",
+        "getContactEmail",
+        "getContactName",
+        "getContactPhone",
+        "getCreatedAt",
+        "getEnterpriseName",
+        "getId",
+        "getMessage",
+        "getStatus",
+        "getUpdatedAt",
+        "getVersion",
+        "getWebsite",
+        "markConsulted"
+      ],
+      "sha256": "3ef06940e550bee050b13fc3fc4458b18d3e6c25a98122bb32348d9e77bdcb3f"
+    },
+    {
+      "name": "OnboardingDocument",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/OnboardingDocument.java",
+      "table": "onboarding_documents",
+      "methods": [
+        "getByteSize",
+        "getId",
+        "getProtectedDocument",
+        "getUploadedAt",
+        "getUploadedBy",
+        "getWorkspaceId"
+      ],
+      "sha256": "c9e6da9bc21427b3574d5d9f95fd797ad3b3723d12ed245e5a022e3de35f5fa3"
+    },
+    {
+      "name": "OnboardingSpecification",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/OnboardingSpecification.java",
+      "table": "workspace_specifications",
+      "methods": [
+        "getBusinessSpecification",
+        "getFieldDescriptions",
+        "getKnownAnomalyConditions",
+        "getUpdatedAt",
+        "getVersion",
+        "getWorkspaceId",
+        "update"
+      ],
+      "sha256": "93544ee9363da924dcd0578e1fb68e3d5aabc27d1f26ef288926f76e71f2d989"
+    },
+    {
+      "name": "StaffAssignment",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/StaffAssignment.java",
+      "table": "workspace_staff_assignments",
+      "methods": [
+        "assign",
+        "getAssignedAt",
+        "getStaffId",
+        "isActive",
+        "remove"
+      ],
+      "sha256": "9fe80f99d9de03187f7bf0200339596dda33b9f6270bf50fd9ea7c348e13dda0"
+    },
+    {
+      "name": "Workspace",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/Workspace.java",
+      "table": "workspaces",
+      "methods": [
+        "getContactEmail",
+        "getContactName",
+        "getContactPhone",
+        "getCreatedAt",
+        "getEnterpriseName",
+        "getId",
+        "getUpdatedAt",
+        "getVersion",
+        "getWorkspaceKey",
+        "touch",
+        "updateMetadata"
+      ],
+      "sha256": "2f746e154a0da67fd79bb043c706757277ead92664eee6251479885b240a16f5"
+    },
+    {
+      "name": "WorkspaceEvent",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/WorkspaceEvent.java",
+      "table": "workspace_history",
+      "methods": [
+        "getAction",
+        "getActorId",
+        "getActorName",
+        "getDetails",
+        "getId",
+        "getOccurredAt",
+        "getWorkspaceVersion"
+      ],
+      "sha256": "e1287ad7aa53868286426a3338b0552c706c7e6f9dfc202e8114088158222a46"
+    },
+    {
+      "name": "WorkspaceHandover",
+      "path": "backend/src/main/java/com/fraudguard/workspace/entity/WorkspaceHandover.java",
+      "table": "workspace_handovers",
+      "methods": [
+        "activate",
+        "approve",
+        "configurationSaved",
+        "getActivatedAt",
+        "getActivatedBy",
+        "getApprovedAt",
+        "getApprovedBy",
+        "getComment",
+        "getDraftVersion",
+        "getReadyAt",
+        "getReadyBy",
+        "getReleaseId",
+        "getSpecificationVersion",
+        "getVersion",
+        "getWorkspaceId",
+        "ready",
+        "requestChanges"
+      ],
+      "sha256": "72b1050c531e6a549e0346b1fde9b1b0c05766aa87c4a266a6044d92d64ef917"
+    },
+    {
+      "name": "ConsultationMapper",
+      "path": "backend/src/main/java/com/fraudguard/workspace/mapper/ConsultationMapper.java",
+      "table": null,
+      "methods": [
+        "response"
+      ],
+      "sha256": "5d8c48c42bd56c4103eaa71562a4bb9b715d5b41d43abb20ca95158ef7ed0158"
+    },
+    {
+      "name": "WorkspaceMapper",
+      "path": "backend/src/main/java/com/fraudguard/workspace/mapper/WorkspaceMapper.java",
+      "table": null,
+      "methods": [
+        "assignment",
+        "history",
+        "response",
+        "specification"
+      ],
+      "sha256": "4ac31c68f329604c75c36276746068d5e916bc0baefdf047bd30cb13ab08c627"
+    },
+    {
+      "name": "ConsultationRequestRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/ConsultationRequestRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "17e42517dc294166a80b8c49badfab276fd0402d41990d40698e1b8730322a68"
+    },
+    {
+      "name": "OnboardingDocumentRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/OnboardingDocumentRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "a9e84817b0c9aa0656ad9e3438dcdbd9bf70f698c163490c9e499022593beff9"
+    },
+    {
+      "name": "SpecificationRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/SpecificationRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "251443a37d6d3f70ff700110f417c5993c6eb5517f5bfc63b5212244187ed3d0"
+    },
+    {
+      "name": "StaffAssignmentRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/StaffAssignmentRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "af5675d9f36624f472dd2e8b869d504df633d944219c6970227aef97e1f6c655"
+    },
+    {
+      "name": "WorkspaceHandoverRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/WorkspaceHandoverRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3b9a729a547b839148172f525bab32d9822ecc9f442709db390a4e9a37148753"
+    },
+    {
+      "name": "WorkspaceHistoryRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/WorkspaceHistoryRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "18c41bb287b9e5e92d8d187bebe7574dc9185a6b1da2b27518af46dc506adee8"
+    },
+    {
+      "name": "WorkspaceRepository",
+      "path": "backend/src/main/java/com/fraudguard/workspace/repository/WorkspaceRepository.java",
+      "table": null,
+      "methods": [],
+      "sha256": "357e6eceba0c0a320a1c8d8ac249a94f11a6493cd84157ea5d256f3f1867729b"
+    },
+    {
+      "name": "ConsultationService",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/ConsultationService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "3817ba4f9bfe24008ef9afa0d05893bb489b83522d196d49de059760098ecf18"
+    },
+    {
+      "name": "HandoverService",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/HandoverService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "cce966f774973f1610edcd93397a448624e2cb3dac86b4781c69e0ef98038f26"
+    },
+    {
+      "name": "ConsultationServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/impl/ConsultationServiceImpl.java",
+      "table": null,
+      "methods": [
+        "create",
+        "get",
+        "list",
+        "markConsulted"
+      ],
+      "sha256": "575995100dd792edc8be5b87e7e508d55dfb3412f29d2bf9c34758f18635c231"
+    },
+    {
+      "name": "HandoverServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/impl/HandoverServiceImpl.java",
+      "table": null,
+      "methods": [
+        "activate",
+        "configurationSaved",
+        "lockForVerifiedPayment",
+        "planWorkspace",
+        "readinessRecorded",
+        "requestChanges",
+        "review",
+        "status"
+      ],
+      "sha256": "1ce715a457d3d7281c7d763de82e5edf152382ad000ed15918fdc5faf380c3fa"
+    },
+    {
+      "name": "OnboardingDocumentServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/impl/OnboardingDocumentServiceImpl.java",
+      "table": null,
+      "methods": [
+        "download",
+        "list",
+        "upload"
+      ],
+      "sha256": "e04ecf0f26d792e17625da4b12ca5cd4e8f2c0b6a1cc3dfdf7ba86b67a249514"
+    },
+    {
+      "name": "WorkspaceServiceImpl",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/impl/WorkspaceServiceImpl.java",
+      "table": null,
+      "methods": [
+        "assign",
+        "assignments",
+        "checkSubdomain",
+        "create",
+        "createSpecification",
+        "eligibleStaff",
+        "get",
+        "history",
+        "list",
+        "operationalCounts",
+        "remove",
+        "requireConfigurationAccess",
+        "specification",
+        "specificationHistory",
+        "staffAssigned",
+        "suggestSubdomain",
+        "update",
+        "updateSpecification"
+      ],
+      "sha256": "483f27717c1e5386ca6dfee0ffc5a5b5165c8c5e4f23d7345148163329cba955"
+    },
+    {
+      "name": "OnboardingDocumentService",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/OnboardingDocumentService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "888ae804b99ecdfba8d6ef32df2f045f6c27d5400d6f074a0981c715983fd7d2"
+    },
+    {
+      "name": "WorkspaceService",
+      "path": "backend/src/main/java/com/fraudguard/workspace/service/WorkspaceService.java",
+      "table": null,
+      "methods": [],
+      "sha256": "8b07df49d002f78f76a8dd9ff5fc6ee63527feeb34429b771bea212258825db8"
+    }
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/v1/audit-events",
+      "controller": "AuditController",
+      "source": "backend/src/main/java/com/fraudguard/audit/controller/AuditController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/setup",
+      "controller": "AccountSetupController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AccountSetupController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/session",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/profile",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/initial-password",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/password",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "controller": "AuthController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/AuthController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/forgot-password",
+      "controller": "PasswordRecoveryController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/PasswordRecoveryController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/reset-password",
+      "controller": "PasswordRecoveryController",
+      "source": "backend/src/main/java/com/fraudguard/auth/controller/PasswordRecoveryController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/operation",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications/{id}",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications/{id}/review",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications/{id}/changes",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications/{id}/apply",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/applications/{id}/history",
+      "controller": "ConfigurationApplicationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationApplicationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/draft",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/draft",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/preview",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/tests",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/tests/{testId}",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/tests",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/releases",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/releases",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/releases/{releaseId}",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/configuration/releases/{releaseId}/readiness",
+      "controller": "ConfigurationController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/ConfigurationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/rules",
+      "controller": "RuleLibraryController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/rules",
+      "controller": "RuleLibraryController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/rules/{id}",
+      "controller": "RuleLibraryController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{workspaceId}/rules/{id}",
+      "controller": "RuleLibraryController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/{workspaceId}/rules/{id}",
+      "controller": "RuleLibraryController",
+      "source": "backend/src/main/java/com/fraudguard/configuration/controller/RuleLibraryController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/platform/ai-connection",
+      "controller": "AiConnectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/AiConnectionController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/platform/ai-connection",
+      "controller": "AiConnectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/AiConnectionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts",
+      "controller": "DetectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/DetectionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts/{id}",
+      "controller": "DetectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/DetectionController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/alerts/{id}/review",
+      "controller": "DetectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/DetectionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts/{id}/review-history",
+      "controller": "DetectionController",
+      "source": "backend/src/main/java/com/fraudguard/detection/controller/DetectionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/imports/csv",
+      "controller": "ImportController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/ImportController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/imports/excel",
+      "controller": "ImportController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/ImportController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/imports/{id}",
+      "controller": "ImportController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/ImportController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/imports",
+      "controller": "ImportController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/ImportController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ingestion/transactions",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ingestion/webhooks",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/ingestion-keys",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/ingestion-keys",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/ingestion-keys/{keyId}/revoke",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/transactions/{id}",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/{id}/reveal",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/transactions/{id}/recover-ai",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{caseId}/transactions/{id}",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{caseId}/transactions/{id}/reveal",
+      "controller": "IngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/IngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ingestion/woocommerce/{connectionId}",
+      "controller": "WooCommerceIngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceIngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ingestion/woocommerce/{connectionId}",
+      "controller": "WooCommerceIngestionController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceIngestionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandbox/webhooks/woocommerce/{connectionId}",
+      "controller": "WooCommerceWebhookController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceWebhookController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sandbox/webhooks/woocommerce/{connectionId}",
+      "controller": "WooCommerceWebhookController",
+      "source": "backend/src/main/java/com/fraudguard/ingestion/controller/WooCommerceWebhookController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}/investigators",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}/alerts",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/assignment",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/start",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/notes",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/reports",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/reports",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}/reports/{reportId}/attachment/content",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}/reports",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cases/{id}/review",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cases/{id}/history",
+      "controller": "InvestigationController",
+      "source": "backend/src/main/java/com/fraudguard/investigation/controller/InvestigationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/members",
+      "controller": "MemberController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/MemberController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/members/{id}",
+      "controller": "MemberController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/MemberController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/administrator-replacement",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/history",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/unlock",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/setup-request",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/setup-delivery",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/field-permissions",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{workspaceId}/personnel/{memberId}/field-permissions",
+      "controller": "PersonnelController",
+      "source": "backend/src/main/java/com/fraudguard/member/controller/PersonnelController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications/{id}/email",
+      "controller": "EmailDeliveryController",
+      "source": "backend/src/main/java/com/fraudguard/notification/controller/EmailDeliveryController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/{id}/email/retry",
+      "controller": "EmailDeliveryController",
+      "source": "backend/src/main/java/com/fraudguard/notification/controller/EmailDeliveryController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "controller": "NotificationController",
+      "source": "backend/src/main/java/com/fraudguard/notification/controller/NotificationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/{id}/read",
+      "controller": "NotificationController",
+      "source": "backend/src/main/java/com/fraudguard/notification/controller/NotificationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/platform/dashboard",
+      "controller": "PlatformDashboardController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/PlatformDashboardController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/platform/operations",
+      "controller": "PlatformMonitoringController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/PlatformMonitoringController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/overview",
+      "controller": "ReportingController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/cases/{caseId}/export.csv",
+      "controller": "ReportingController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/reporting/reports",
+      "controller": "ReportingController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/reports/{id}",
+      "controller": "ReportingController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/reporting/reports/{id}/export.csv",
+      "controller": "ReportingController",
+      "source": "backend/src/main/java/com/fraudguard/reporting/controller/ReportingController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plan-offers",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plan-offers",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plan-offers/{id}",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/plan-offers/{id}",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/plan-offers/{id}/retire",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/plan-offers/{id}/history",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/plan-offers/{id}",
+      "controller": "PlanOfferController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/PlanOfferController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/initial-plan",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{workspaceId}/initial-plan",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/activation",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscription/offers",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscription/current",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscription/purchases",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscription/purchases",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/subscription/purchases/{purchaseId}",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/subscription/purchases/{purchaseId}/reconcile",
+      "controller": "SubscriptionController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/SubscriptionController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments/vnpay/ipn",
+      "controller": "VnpayCallbackController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/VnpayCallbackController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments/vnpay/return",
+      "controller": "VnpayCallbackController",
+      "source": "backend/src/main/java/com/fraudguard/subscription/controller/VnpayCallbackController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consultation-requests",
+      "controller": "ConsultationController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/ConsultationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consultation-requests",
+      "controller": "ConsultationController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/ConsultationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/consultation-requests/{id}",
+      "controller": "ConsultationController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/ConsultationController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/consultation-requests/{id}/consulted",
+      "controller": "ConsultationController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/ConsultationController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/handover",
+      "controller": "HandoverController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/HandoverController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/handover/review",
+      "controller": "HandoverController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/HandoverController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/handover/changes",
+      "controller": "HandoverController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/HandoverController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{workspaceId}/documents",
+      "controller": "OnboardingDocumentController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/OnboardingDocumentController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/documents",
+      "controller": "OnboardingDocumentController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/OnboardingDocumentController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{workspaceId}/documents/{id}/content",
+      "controller": "OnboardingDocumentController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/OnboardingDocumentController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/subdomains/suggestion",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/subdomains/availability",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{id}",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}/history",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}/eligible-staff",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}/staff-assignments",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{id}/staff-assignments",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/workspaces/{id}/staff-assignments/{staffId}",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}/specification",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/{id}/specification",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/workspaces/{id}/specification",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/{id}/specification/history",
+      "controller": "WorkspaceController",
+      "source": "backend/src/main/java/com/fraudguard/workspace/controller/WorkspaceController.java"
+    }
+  ],
+  "migrations": [
+    {
+      "file": "backend/src/main/resources/db/migration/V1__init.sql",
+      "sha256": "376881d13df729f5c8e5de6a30f805bc5607f7160b7103f84548462ddff5441c",
+      "createsTables": [
+        "transactions",
+        "rules",
+        "rule_versions",
+        "cases"
+      ],
+      "createsIndexes": [
+        "idx_transactions_tenant_occurred",
+        "idx_rules_tenant_status",
+        "idx_rule_versions_tenant",
+        "idx_cases_tenant_status_opened",
+        "idx_cases_tenant_transaction"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V2__auth_accounts_and_sessions.sql",
+      "sha256": "d2614a645217ea45f0ab4fda635f117d61b1c5bd287fc2c428f72892e8d70a31",
+      "createsTables": [
+        "auth_accounts",
+        "auth_sessions"
+      ],
+      "createsIndexes": [
+        "idx_auth_sessions_account"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V3__plan_offer_catalogue.sql",
+      "sha256": "34243a440fe4825473b8a38e848b6b154ab1dee763fa14c1a6ddc5664a54585c",
+      "createsTables": [
+        "subscription_plan_offers",
+        "subscription_plan_offer_history"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V4__workspace_metadata_and_assignments.sql",
+      "sha256": "286fe0ec7b47ed17c27e48a8511180a8f9e5b79ff50ec68404c14397dd0a47e8",
+      "createsTables": [
+        "workspaces",
+        "workspace_staff_assignments",
+        "workspace_specifications",
+        "workspace_history"
+      ],
+      "createsIndexes": [
+        "uq_workspaces_enterprise_name",
+        "idx_workspace_staff_active",
+        "idx_workspace_history"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V5__auth_workspace_uuid.sql",
+      "sha256": "fa89650ae291b1c8e9684f3125f244152d3ffb3d9af8db0e7837b779d336d8c4",
+      "createsTables": [],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V6__consultation_requests.sql",
+      "sha256": "f5b161ebb3f4175dab0978443f573200627e256cad5e2f47ce3eb9eead98e9cd",
+      "createsTables": [
+        "consultation_requests"
+      ],
+      "createsIndexes": [
+        "idx_consultation_created",
+        "idx_consultation_status_created"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V7__account_and_workspace_actor_names.sql",
+      "sha256": "10cf69c692521f8579d8e3a00670df67ff14a6237dc2e1518437640ada7a5065",
+      "createsTables": [],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V8__rule_configuration_testing.sql",
+      "sha256": "3284c7543105b031e564c98b9923efe83be9109883b5b91be066de06bf9f604d",
+      "createsTables": [
+        "configuration_drafts",
+        "configuration_tests",
+        "configuration_releases",
+        "configuration_events"
+      ],
+      "createsIndexes": [
+        "configuration_tests_workspace",
+        "configuration_events_workspace_time"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V9__sandbox_webhook_receipts.sql",
+      "sha256": "65ae3574722cdf6e37472d9146ea690e67ca6ee2c6bcc5f89538a4ac7f8e5267",
+      "createsTables": [
+        "sandbox_webhook_receipts"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V10__workspace_handover.sql",
+      "sha256": "31ce500312cb07213e373a443b4a9efd718ca100327283147b70671a86a3149a",
+      "createsTables": [
+        "workspace_handovers"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V11__subscription_lifecycle.sql",
+      "sha256": "9b2954f0570785c1eb80777b73af06b0597463d360598ca73349c8d78d2acbea",
+      "createsTables": [
+        "workspace_plan_allocations",
+        "subscription_purchases",
+        "subscription_terms",
+        "subscription_events"
+      ],
+      "createsIndexes": [
+        "subscription_purchases_workspace",
+        "subscription_terms_workspace",
+        "subscription_events_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V12__handover_history_actions.sql",
+      "sha256": "f4e878ca3fe52c7515f9de3693faa0b5d05369961a6f2765bb1d6c395a3a5506",
+      "createsTables": [],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V13__unused_plan_deletion.sql",
+      "sha256": "a93f7b0b80d7b87c0ea47063ebd0481b50c8f079bfd98f01add80d2b7d8bb7df",
+      "createsTables": [],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V14__enterprise_account_provisioning.sql",
+      "sha256": "ba869633849142c083e522ab34bc69c691fa89d6357389609bc3a1f3a0212887",
+      "createsTables": [
+        "auth_account_events"
+      ],
+      "createsIndexes": [
+        "uq_account_setup_token"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V15__member_field_permissions.sql",
+      "sha256": "e02bc0812a4cc4b65c64f7f2c13924b617bc7e6bfa577b6a9017ac73b5385652",
+      "createsTables": [
+        "member_field_permissions"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V16__detection_attempts_alerts.sql",
+      "sha256": "218c2657aca105e68efd27385ac73d2e08605632c335c40c0c7c753b475a1902",
+      "createsTables": [
+        "detection_attempts",
+        "detection_alerts"
+      ],
+      "createsIndexes": [
+        "idx_attempts_workspace",
+        "idx_alerts_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V17__production_ingestion.sql",
+      "sha256": "cbae81220671d43bc5ab81da4e9ea67c9289c808d2df4c3f32fe05b9f20441d9",
+      "createsTables": [
+        "ingestion_keys",
+        "ingested_transactions",
+        "ingestion_events"
+      ],
+      "createsIndexes": [
+        "idx_ingestion_keys_workspace",
+        "idx_transactions_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V18__investigation_cases.sql",
+      "sha256": "3ed4a1004e912f8ccfc0c500cbdf5e946ba44a2a9cf6f88a2978864f77e28e5d",
+      "createsTables": [
+        "investigation_cases",
+        "investigation_case_alerts",
+        "investigation_reports",
+        "investigation_events"
+      ],
+      "createsIndexes": [
+        "idx_cases_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V19__audit_and_notifications.sql",
+      "sha256": "0b21a69365e9807f25facf10e8f035b96334159632eebbeaddb697e699761441",
+      "createsTables": [
+        "audit_events",
+        "user_notifications"
+      ],
+      "createsIndexes": [
+        "idx_audit_workspace",
+        "idx_notifications_recipient"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V20__import_progress.sql",
+      "sha256": "0a036708caf1ebc6c4ced2db18d394d43cf978f01984e29c1e80dfcd45ad509d",
+      "createsTables": [
+        "ingestion_imports"
+      ],
+      "createsIndexes": [
+        "idx_imports_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V21__rule_library_and_documents.sql",
+      "sha256": "7dc1eac82438bcdeacb1134eeb8cc156dd589bdd9a51af332d54288291f1e99e",
+      "createsTables": [
+        "rule_library_entries",
+        "onboarding_documents"
+      ],
+      "createsIndexes": [
+        "idx_documents_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V22__alert_review_history.sql",
+      "sha256": "b7984b1b95e62761607d87b3560cc159cd85f3b36c0306244488e1143ea3de92",
+      "createsTables": [
+        "alert_review_events"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V23__generated_enterprise_reports.sql",
+      "sha256": "669ab80af51ac5fd6d6fd0d55af0acbc944e110c469328392840bb85fe843238",
+      "createsTables": [
+        "generated_reports"
+      ],
+      "createsIndexes": [
+        "idx_generated_reports_workspace"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V24__business_email_outbox.sql",
+      "sha256": "c387d0685ad32b43af9b2c02ca18ac9e47ef22f8cefc5922784aff900ad3755e",
+      "createsTables": [
+        "notification_email_deliveries"
+      ],
+      "createsIndexes": [
+        "idx_email_delivery_due"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V25__ai_connection_control.sql",
+      "sha256": "25b72be94f05ff87453cbfd5a598c2601052a097435cb3e2aec2260ca9fa36cf",
+      "createsTables": [
+        "ai_connection_settings",
+        "ai_connection_events"
+      ],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V26__account_recovery_lifecycle.sql",
+      "sha256": "3c95d0438210dbff8b13a5251e17f0ffb07bab46953a80423d6327d747768fc7",
+      "createsTables": [
+        "auth_password_resets",
+        "auth_recovery_mail",
+        "auth_recovery_events"
+      ],
+      "createsIndexes": [
+        "uq_reset_token",
+        "idx_recovery_mail_due"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V27__post_activation_configuration.sql",
+      "sha256": "e474dbadccb7b89c3858c744d34e5153d887248f526f8936a6c5eb81b6ce4040",
+      "createsTables": [
+        "configuration_applications",
+        "operating_configurations",
+        "configuration_application_events"
+      ],
+      "createsIndexes": [
+        "uq_configuration_release_workspace_id",
+        "uq_pending_configuration_application",
+        "idx_configuration_applications_history",
+        "idx_configuration_application_events"
+      ]
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V28__initial_plan_price_snapshot.sql",
+      "sha256": "79790d1edb70b72293e95f931dd267e5129d269c3cb54b94f92f6d14ddfee9d1",
+      "createsTables": [],
+      "createsIndexes": []
+    },
+    {
+      "file": "backend/src/main/resources/db/migration/V29__platform_revenue_index.sql",
+      "sha256": "b81cfa83935b54af9a22d30130b85c91a08f41c13de1bcfdb6388fa47bb7bcb0",
+      "createsTables": [],
+      "createsIndexes": [
+        "subscription_events_revenue_time"
+      ]
+    }
+  ],
+  "codebaseEntries": {
+    "backend/src/main/java/com/fraudguard": [
+      "audit",
+      "auth",
+      "common",
+      "configuration",
+      "detection",
+      "ingestion",
+      "integration",
+      "investigation",
+      "member",
+      "notification",
+      "reporting",
+      "subscription",
+      "workspace"
+    ],
+    "frontend/LCS/src": [
+      "app",
+      "assets",
+      "components",
+      "config",
+      "context",
+      "data",
+      "hooks",
+      "layouts",
+      "routes",
+      "services",
+      "types",
+      "utils"
+    ],
+    "frontend/LCS_landingpage/src": [
+      "app",
+      "lib"
+    ],
+    "ai-service": [
+      "model-spec.json",
+      "model.py",
+      "power-configuration.json",
+      "prepare_csv.py",
+      "requirements.txt",
+      "server.py",
+      "test_power.py",
+      "verify_backend.py"
+    ],
+    "infra": [
+      "tests",
+      "woocommerce"
+    ]
+  },
+  "lockVersions": {
+    "frontend/LCS": {
+      "next": "15.5.25",
+      "react": "19.3.0",
+      "typescript": "5.9.3"
+    },
+    "frontend/LCS_landingpage": {
+      "next": "15.5.25",
+      "react": "19.1.1",
+      "typescript": "5.9.2"
+    }
+  }
+}

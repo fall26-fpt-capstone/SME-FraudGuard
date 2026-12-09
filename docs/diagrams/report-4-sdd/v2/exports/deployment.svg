@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1540" viewBox="0 0 1240 1540">
+<rect width="100%" height="100%" fill="white"/>
+<text x="620" y="47.68" font-family="Calibri,Arial,sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#222222">Local deployment — Docker Compose profile</text>
+<rect x="300" y="82" width="900" height="1145" fill="#FFFFFF" stroke="#777777"/>
+<text x="750" y="118.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">«device» Local Windows / Docker Desktop host</text>
+<rect x="328" y="155" width="842" height="1044" fill="#FFFFFF" stroke="#888888"/>
+<text x="749" y="187.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#222222">«executionEnvironment» Compose: fraudguard-local</text>
+<polyline points="140,300 140,390 300,390" fill="none" stroke="#444444" stroke-width="1.5"/>
+<rect x="26" y="320" width="225" height="53" fill="white" stroke="white"/>
+<text x="138" y="339.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">HTTP loopback</text>
+<text x="138" y="364.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">3000 / 3001 / 8088</text>
+<polyline points="525.0,370 525.0,480" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="790,305.0 718,305.0 718,545.0 700,545.0" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="525.0,610 525.0,720" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="700,575 740,575 740,655 965,655 965,720" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="790,545.0 718,545.0 718,1025.0 700,1025.0" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="965,1090 965,1150 525,1150 525,1090" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="965.0,960 772,960 772,610 965.0,610" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1110,1090 1110,1210 280,1210 280,545 350,545" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="790,545.0 790,462 700,462 700,545.0" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="525.0,610 332,610 332,1300 610.0,1300" fill="none" stroke="#444444" stroke-width="1.5"/>
+<rect x="20" y="155" width="240" height="145" fill="white" stroke="#333333"/>
+<polyline points="20,155 29,146 269,146 269,291 260,300" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="260,155 269,146" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="140.0" y="180.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«device»</text>
+<text x="140.0" y="212.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">User workstation</text>
+<rect x="34" y="231" width="212" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="140.0" y="242.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="140.0" y="262.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">Web browser</text>
+<rect x="350" y="240" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="350,240 359,231 709,231 709,361 700,370" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="700,240 709,231" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="525.0" y="265.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="525.0" y="297.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">dashboard :3000</text>
+<rect x="364" y="316" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="525.0" y="327.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="525.0" y="347.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">Next.js dashboard</text>
+<rect x="790" y="240" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="790,240 799,231 1149,231 1149,361 1140,370" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1140,240 1149,231" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="965.0" y="265.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="965.0" y="297.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">landing :3001</text>
+<rect x="804" y="316" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="965.0" y="327.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="965.0" y="347.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">Next.js landing</text>
+<rect x="350" y="480" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="350,480 359,471 709,471 709,601 700,610" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="700,480 709,471" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="525.0" y="505.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="525.0" y="537.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">backend :8080 / JVM</text>
+<rect x="364" y="556" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="525.0" y="567.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="525.0" y="587.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">Spring Boot application</text>
+<rect x="790" y="480" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="790,480 799,471 1149,471 1149,601 1140,610" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1140,480 1149,471" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="965.0" y="505.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="965.0" y="537.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">wordpress :80</text>
+<rect x="804" y="556" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="965.0" y="567.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="965.0" y="587.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">External: WooCommerce demo</text>
+<rect x="350" y="720" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="350,720 359,711 709,711 709,841 700,850" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="700,720 709,711" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="525.0" y="745.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="525.0" y="777.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">postgres :5432</text>
+<rect x="364" y="796" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="525.0" y="807.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="525.0" y="827.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">PostgreSQL 16 / V1–V29</text>
+<rect x="790" y="720" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="790,720 799,711 1149,711 1149,841 1140,850" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1140,720 1149,711" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="965.0" y="745.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="965.0" y="777.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">ai :8090 / CPU</text>
+<rect x="804" y="796" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="965.0" y="807.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="965.0" y="827.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">Python + pinned model assets</text>
+<rect x="350" y="960" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="350,960 359,951 709,951 709,1081 700,1090" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="700,960 709,951" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="525.0" y="985.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="525.0" y="1017.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">mysql :3306</text>
+<rect x="364" y="1036" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="525.0" y="1047.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="525.0" y="1067.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">External: merchant database</text>
+<rect x="790" y="960" width="350" height="130" fill="white" stroke="#333333"/>
+<polyline points="790,960 799,951 1149,951 1149,1081 1140,1090" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1140,960 1149,951" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="965.0" y="985.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«executionEnvironment»</text>
+<text x="965.0" y="1017.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">webhook-worker</text>
+<rect x="804" y="1036" width="322" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="965.0" y="1047.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="965.0" y="1067.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">External: WP-CLI helper</text>
+<rect x="25" y="1300" width="1170" height="130" fill="white" stroke="#333333"/>
+<polyline points="25,1300 34,1291 1204,1291 1204,1421 1195,1430" fill="none" stroke="#444444" stroke-width="1.5"/>
+<polyline points="1195,1300 1204,1291" fill="none" stroke="#444444" stroke-width="1.5"/>
+<text x="610.0" y="1325.77" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#222222">«external environment»</text>
+<text x="610.0" y="1357.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#222222">Configured external providers</text>
+<rect x="39" y="1376" width="1142" height="39" fill="#F7F8FA" stroke="#777777"/>
+<text x="610.0" y="1387.53" font-family="Calibri,Arial,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#222222">«artifact»</text>
+<text x="610.0" y="1407.58" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#222222">SMTP/TLS · VNPay sandbox · Cloudinary</text>
+<rect x="462.0" y="398.0" width="126.0" height="54" fill="white" stroke="white"/>
+<text x="525.0" y="418.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">HTTP</text>
+<text x="525.0" y="441.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">backend:8080</text>
+<rect x="655.0" y="398.0" width="126.0" height="54" fill="white" stroke="white"/>
+<text x="718.0" y="418.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">HTTP</text>
+<text x="718.0" y="441.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">backend:8080</text>
+<rect x="461.25" y="638.0" width="127.5" height="54" fill="white" stroke="white"/>
+<text x="525.0" y="658.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">JDBC</text>
+<text x="525.0" y="681.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">postgres:5432</text>
+<rect x="794.25" y="628.0" width="116.5" height="54" fill="white" stroke="white"/>
+<text x="852.5" y="648.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">Private HTTP</text>
+<text x="852.5" y="671.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">ai:8090</text>
+<rect x="591.0" y="673.5" width="119.0" height="31" fill="white" stroke="white"/>
+<text x="650.5" y="693.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">MySQL :3306</text>
+<rect x="685.5" y="1134.5" width="119.0" height="31" fill="white" stroke="white"/>
+<text x="745.0" y="1154.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">MySQL :3306</text>
+<rect x="780.0" y="880.5" width="133.5" height="54" fill="white" stroke="white"/>
+<text x="846.75" y="900.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">Shared volume</text>
+<text x="846.75" y="923.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">WP-CLI</text>
+<rect x="632.0" y="1183.0" width="126.0" height="54" fill="white" stroke="white"/>
+<text x="695.0" y="1203.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">Signed HTTP</text>
+<text x="695.0" y="1226.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">backend:8080</text>
+<rect x="724.5" y="476.5" width="57.5" height="54" fill="white" stroke="white"/>
+<text x="753.25" y="496.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">HTTP</text>
+<text x="753.25" y="519.7" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">:8080</text>
+<rect x="419.0" y="1238.0" width="104.0" height="54" fill="white" stroke="white"/>
+<text x="471.0" y="1258.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">SMTP/TLS</text>
+<text x="471.0" y="1281.2" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#222222">HTTPS :443</text>
+<text x="28" y="1480.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#222222">Published loopback ports: 3000, 3001, 8080, 8088; DB inspection 5433 -&gt; 5432.</text>
+<text x="28" y="1510.01" font-family="Calibri,Arial,sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#222222">AI and MySQL remain private. Public TLS/IPN and hosted production are separate deployment checks.</text>
+</svg>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1182" viewBox="0 0 1200 1182"><rect width="100%" height="100%" fill="white"/>
+<text x="600.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Customer onboarding lifecycle</text>
+<polyline points="600,100 600,220" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,220 596.0,210.0 604.0,210.0" fill="#444"/>
+<polyline points="600,310 600,450" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,450 596.0,440.0 604.0,440.0" fill="#444"/>
+<polyline points="470,495 430,495 430,265 470,265" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="470,265 460.0,269.0 460.0,261.0" fill="#444"/>
+<polyline points="600,540 600,680" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,680 596.0,670.0 604.0,670.0" fill="#444"/>
+<polyline points="730,725 1180,725 1180,265 730,265" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="730,265 740.0,261.0 740.0,269.0" fill="#444"/>
+<polyline points="600,770 600,910" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,910 596.0,900.0 604.0,900.0" fill="#444"/>
+<polyline points="600,1000 600,1098" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600,1098 596.0,1088.0 604.0,1088.0" fill="#444"/>
+<ellipse cx="600.0" cy="90.0" rx="10.0" ry="10.0" fill="#222" stroke="#222" stroke-width="1.5"/>
+<rect x="470" y="220" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="257.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Implementation</text>
+<text x="600.0" y="283.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">in Progress</text>
+<rect x="470" y="450" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="487.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Awaiting</text>
+<text x="600.0" y="513.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Handover Review</text>
+<rect x="470" y="680" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="730.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Awaiting Activation</text>
+<rect x="470" y="910" width="260" height="90" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="960.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operational</text>
+<ellipse cx="600.0" cy="1110.0" rx="12.0" ry="12.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="600.0" cy="1110.0" r="7.0" fill="#222"/>
+<rect x="812.5" y="117.0" width="255.0" height="86.0" fill="white"/>
+<text x="940" y="139.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Provision customer [BR-04]</text>
+<text x="940" y="165.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain scoped onboarding</text>
+<text x="940" y="191.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">record</text>
+<rect x="794.5" y="324.0" width="291.0" height="112.0" fill="white"/>
+<text x="940" y="346.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Staff submits readiness</text>
+<text x="940" y="372.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[current revision tested; BR-19,</text>
+<text x="940" y="398.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-24]</text>
+<text x="940" y="424.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain readiness evidence</text>
+<rect x="62.25" y="337.0" width="295.5" height="86.0" fill="white"/>
+<text x="210" y="359.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Platform Admin returns</text>
+<text x="210" y="385.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[revision needed; BR-19–BR-20]</text>
+<text x="210" y="411.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain comments and history</text>
+<rect x="813.5" y="554.0" width="253.0" height="112.0" fill="white"/>
+<text x="940" y="576.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Platform Admin approves</text>
+<text x="940" y="602.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[current revision accepted;</text>
+<text x="940" y="628.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-19]</text>
+<text x="940" y="654.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ retain approval</text>
+<rect x="812.75" y="442.0" width="274.5" height="112.0" fill="white"/>
+<text x="950" y="464.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">SME Admin requests changes</text>
+<text x="950" y="490.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[before acceptance; BR-20]</text>
+<text x="950" y="516.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ require renewed tests and</text>
+<text x="950" y="542.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">approval</text>
+<rect x="788.75" y="771.0" width="302.5" height="138.0" fill="white"/>
+<text x="940" y="793.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">SME Admin accepts</text>
+<text x="940" y="819.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[current readiness and approval;</text>
+<text x="940" y="845.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">BR-19]</text>
+<text x="940" y="871.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/ activate; start allocated term</text>
+<text x="940" y="897.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">(BR-29)</text>
+<rect x="810.5" y="1033.0" width="259.0" height="34.0" fill="white"/>
+<text x="940" y="1055.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Initial onboarding complete</text>
+</svg>

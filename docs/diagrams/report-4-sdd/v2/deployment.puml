@@ -1,0 +1,84 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Local Docker deployment profile
+
+node "User workstation" <<device>> as Client {
+ node "Web browser" <<executionEnvironment>> as Browser
+}
+node "Local demonstration host — Windows / Docker Desktop" <<device>> as Host {
+ node "Docker Compose · fraudguard-local" <<executionEnvironment>> as Docker {
+  node "dashboard :3000" <<executionEnvironment>> as Web {
+ artifact "Next.js dashboard" as Next
+}
+  node "landing :3001" <<executionEnvironment>> as Land {
+ artifact "Next.js landing" as LP
+}
+  node "backend :8080\nJava 21 JVM" <<executionEnvironment>> as API {
+ artifact "Spring Boot application" as Jar
+}
+  node "ai :8090\nPython CPU runtime" <<executionEnvironment>> as AI {
+ artifact "server.py + model.py\nPinned weights/config (read-only)" as Model
+}
+  node "postgres :5432" <<executionEnvironment>> as PG {
+ artifact "PostgreSQL 16 data\nFlyway V1–V29" as SQL
+}
+  node "External sales demo (same host, separate product)" <<executionEnvironment>> {
+   node "wordpress :80" <<executionEnvironment>> as WP {
+ artifact "WooCommerce demo store"
+}
+   node "mysql :3306" <<executionEnvironment>> as MySQL {
+ artifact "Merchant data"
+}
+   node "webhook-worker" <<executionEnvironment>> as Worker {
+ artifact "Merchant delivery helper"
+}
+  }
+ }
+}
+node "Configured external providers" <<executionEnvironment>> as Ext {
+ artifact "SMTP/TLS · VNPay sandbox · Cloudinary" as Services
+}
+Browser -- Web : HTTP 127.0.0.1:3000
+Browser -- Land : HTTP 127.0.0.1:3001
+Browser -- WP : HTTP 127.0.0.1:8088
+Web -- API : HTTP backend:8080
+Land -- API : HTTP backend:8080
+API -- AI : private HTTP ai:8090
+API -- PG : JDBC postgres:5432
+WP -- MySQL : MySQL mysql:3306
+Worker -- WP : shared WordPress volume\nWP-CLI jobs
+Worker -- MySQL : MySQL mysql:3306
+Worker -- API : signed HTTP order delivery\nbackend:8080
+WP -- API : HTTP checkout setup / probe\nbackend:8080
+API -- Ext : configured SMTP/TLS / HTTPS 443
+note bottom of Docker
+ Published DB inspection: 127.0.0.1:5433 -> postgres:5432.
+ Backend inspection: 127.0.0.1:8080; model/MySQL ports stay private.
+ Bind mounts and named volumes retain local state; no production SLA.
+ Public VNPay IPN/TLS routing is not proved by localhost setup.
+ Hosted AWS/Cloudflare/Neon design is a separate, unconfirmed deployment profile.
+end note
+
+@enduml
