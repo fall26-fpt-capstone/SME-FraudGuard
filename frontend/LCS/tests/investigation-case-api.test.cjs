@@ -311,6 +311,48 @@ function makeTx(overrides = {}) {
   };
 }
 
+test('case detail clients accept empty and populated arrays without weakening object or error handling', async () => {
+  const svc = loadLcs('src/services/workspaces.ts');
+  const controller = new AbortController();
+  for (const [name, endpoint, item] of [
+    ['fetchWorkspaceCaseReports', 'reports', makeReport()],
+    ['fetchWorkspaceCaseHistory', 'history', makeHistoryEvent()],
+    ['fetchWorkspaceCaseInvestigators', 'investigators', { id: INV_ID, displayName: 'QA Investigator' }],
+    ['fetchWorkspaceCaseAlerts', 'alerts', makeAiAlert()],
+  ]) {
+    for (const body of [[], [item]]) {
+      const result = await svc[name](CASE_A, {
+        signal: controller.signal,
+        fetchImpl: async (url, init) => {
+          assert.equal(url, `/api/cases/${CASE_A}/${endpoint}`);
+          assert.equal(init.credentials, 'same-origin');
+          assert.equal(init.cache, 'no-store');
+          assert.equal(init.signal, controller.signal);
+          return Response.json(body);
+        },
+      });
+      assert.equal(result.length, body.length);
+      if (body.length) assert.equal(result[0].id, item.id);
+    }
+    for (const body of [{ items: [] }, [{ id: 'invalid' }]]) {
+      await assert.rejects(svc[name](CASE_A, { fetchImpl: async () => Response.json(body) }),
+        (err) => err.code === 'UPSTREAM_ERROR' && err.status === 502);
+    }
+    await assert.rejects(svc[name](CASE_A, {
+      fetchImpl: async () => Response.json({ detail: 'Access denied' }, { status: 403 }),
+    }), (err) => err.code === 'FORBIDDEN' && err.status === 403 && err.message === 'Access denied');
+    const aborted = new DOMException('Cancelled', 'AbortError');
+    await assert.rejects(svc[name](CASE_A, { fetchImpl: async () => { throw aborted; } }),
+      (err) => err === aborted);
+  }
+  assert.deepEqual(await svc.fetchWorkspaceBridgeJson('/api/test', {
+    fetchImpl: async () => Response.json({ version: 1 }),
+  }), { version: 1 });
+  assert.equal(await svc.fetchWorkspaceBridgeJson('/api/test', {
+    fetchImpl: async () => Response.json([]),
+  }), null);
+});
+
 test('all 11 investigation case & case-transaction bridges forward payloads and parse responses', async () => {
   const svc = loadLcs('src/services/workspaces.ts');
   const getHeaders = new Headers({ cookie: 'fg_access_token=jwt-op', host: 'localhost:3000' });
