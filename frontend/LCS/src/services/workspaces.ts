@@ -2492,7 +2492,7 @@ function isAbortError(err: unknown): boolean {
   );
 }
 
-export async function fetchWorkspaceBridgeJson(
+async function fetchWorkspaceBridgeJsonValue(
   url: string,
   options?: {
     readonly method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
@@ -2501,7 +2501,7 @@ export async function fetchWorkspaceBridgeJson(
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
   },
-): Promise<Record<string, unknown> | null> {
+): Promise<unknown> {
   const fetchFn = options?.fetchImpl ?? fetch;
   const method = options?.method ?? "GET";
   const headers: Record<string, string> = {
@@ -2531,23 +2531,25 @@ export async function fetchWorkspaceBridgeJson(
     throw new WorkspaceServiceError("BACKEND_UNAVAILABLE", 503);
   }
 
-  let data: Record<string, unknown> | null = null;
+  let parsedValue: unknown = null;
   try {
     const raw = await response.text();
     if (raw.trim()) {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        data = parsed as Record<string, unknown>;
-      }
+      parsedValue = JSON.parse(raw);
     }
   } catch {
-    data = null;
+    parsedValue = null;
   }
+
+  const errorObject =
+    parsedValue && typeof parsedValue === "object" && !Array.isArray(parsedValue)
+      ? (parsedValue as Record<string, unknown>)
+      : null;
 
   if (!response.ok) {
     const code =
-      typeof data?.errorCode === "string"
-        ? (data.errorCode as WorkspaceErrorCode)
+      typeof errorObject?.errorCode === "string"
+        ? (errorObject.errorCode as WorkspaceErrorCode)
         : response.status === 401
           ? "UNAUTHENTICATED"
           : response.status === 403
@@ -2561,11 +2563,27 @@ export async function fetchWorkspaceBridgeJson(
                   : response.status === 503 || response.status === 502
                     ? "BACKEND_UNAVAILABLE"
                     : "UPSTREAM_ERROR";
-    const detail = typeof data?.detail === "string" ? data.detail : undefined;
+    const detail = typeof errorObject?.detail === "string" ? errorObject.detail : undefined;
     throw new WorkspaceServiceError(code, response.status, detail);
   }
 
-  return data;
+  return parsedValue;
+}
+
+export async function fetchWorkspaceBridgeJson(
+  url: string,
+  options?: {
+    readonly method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
+    readonly body?: string | FormData;
+    readonly csrf?: boolean;
+    readonly signal?: AbortSignal;
+    readonly fetchImpl?: typeof fetch;
+  },
+): Promise<Record<string, unknown> | null> {
+  const parsed = await fetchWorkspaceBridgeJsonValue(url, options);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : null;
 }
 
 export async function fetchWorkspacePage(
@@ -15564,7 +15582,7 @@ export async function fetchWorkspaceCaseReports(
 ): Promise<readonly WorkspaceCaseReport[]> {
   const validId = validateWorkspaceId(caseId);
   if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
-  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/reports`, {
+  const data = await fetchWorkspaceBridgeJsonValue(`/api/cases/${encodeURIComponent(validId)}/reports`, {
     signal: options?.signal,
     fetchImpl: options?.fetchImpl,
   });
@@ -15599,7 +15617,7 @@ export async function fetchWorkspaceCaseHistory(
 ): Promise<readonly WorkspaceCaseHistoryEvent[]> {
   const validId = validateWorkspaceId(caseId);
   if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
-  const data = await fetchWorkspaceBridgeJson(`/api/cases/${encodeURIComponent(validId)}/history`, {
+  const data = await fetchWorkspaceBridgeJsonValue(`/api/cases/${encodeURIComponent(validId)}/history`, {
     signal: options?.signal,
     fetchImpl: options?.fetchImpl,
   });
@@ -15833,7 +15851,7 @@ export async function fetchWorkspaceCaseInvestigators(
 ): Promise<readonly WorkspaceCaseInvestigator[]> {
   const validId = validateWorkspaceId(caseId);
   if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
-  const data = await fetchWorkspaceBridgeJson(
+  const data = await fetchWorkspaceBridgeJsonValue(
     `/api/cases/${encodeURIComponent(validId)}/investigators`,
     { signal: options?.signal, fetchImpl: options?.fetchImpl },
   );
@@ -15848,7 +15866,7 @@ export async function fetchWorkspaceCaseAlerts(
 ): Promise<readonly WorkspaceDetectionAlert[]> {
   const validId = validateWorkspaceId(caseId);
   if (!validId) throw new WorkspaceServiceError("VALIDATION_ERROR", 400, "INVALID_CASE_ID");
-  const data = await fetchWorkspaceBridgeJson(
+  const data = await fetchWorkspaceBridgeJsonValue(
     `/api/cases/${encodeURIComponent(validId)}/alerts`,
     { signal: options?.signal, fetchImpl: options?.fetchImpl },
   );
