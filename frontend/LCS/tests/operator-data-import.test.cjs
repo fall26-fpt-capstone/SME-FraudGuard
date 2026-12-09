@@ -313,6 +313,41 @@ test('4 import API bridges enforce CSV, multipart Excel, JSON array list, detail
   assert.equal(detailRes.body.rows.length, 4);
 });
 
+test('import history client accepts arrays and preserves validation, errors, and cancellation', async () => {
+  const svc = loadLcs('src/services/workspaces.ts');
+  const controller = new AbortController();
+  for (const items of [[], [makeBatch()]]) {
+    const result = await svc.fetchWorkspaceImports(1, 10, {
+      signal: controller.signal,
+      fetchImpl: async (url, init) => {
+        assert.equal(url, '/api/imports?page=1&size=10');
+        assert.equal(init.credentials, 'same-origin');
+        assert.equal(init.cache, 'no-store');
+        assert.equal(init.signal, controller.signal);
+        return Response.json(items);
+      },
+    });
+    assert.deepEqual(result, items);
+  }
+  for (const body of [{ items: [] }, [{ id: 'invalid' }]]) {
+    await assert.rejects(svc.fetchWorkspaceImports(0, 10, {
+      fetchImpl: async () => Response.json(body),
+    }), (err) => err.status === 502 && err.message.includes('Invalid import history payload'));
+  }
+  for (const status of [401, 403, 503]) {
+    await assert.rejects(svc.fetchWorkspaceImports(0, 10, {
+      fetchImpl: async () => Response.json({ detail: 'History unavailable' }, { status }),
+    }), (err) => err.status === status && err.message.includes('History unavailable'));
+  }
+  const aborted = new DOMException('Cancelled', 'AbortError');
+  await assert.rejects(svc.fetchWorkspaceImports(0, 10, {
+    fetchImpl: async () => { throw aborted; },
+  }), (err) => err === aborted);
+  await assert.rejects(svc.fetchWorkspaceImports(-1, 10, {
+    fetchImpl: async () => { assert.fail('Invalid pagination must not send a request'); },
+  }), (err) => err.status === 400);
+});
+
 test('OperatorDataImportView validates columns, confirms import, shows mixed outcomes, avoids auto-retry on network error, and opens detail', async () => {
   const { WorkspaceServiceError } = loadLcs('src/services/workspaces.ts');
   let harness;
