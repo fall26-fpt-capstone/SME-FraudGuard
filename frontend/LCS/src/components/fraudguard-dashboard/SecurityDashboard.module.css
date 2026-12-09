@@ -7215,10 +7215,11 @@ select.onboardingFormInput {
 }
 
 .workspaceSpecHistoryTableWrap {
+  flex-shrink: 0;
   border: 1px solid var(--security-border);
   border-radius: 12px;
   background: var(--security-panel);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -19,6 +19,25 @@ export const AUTH_COOKIE_NAME = "fg_access_token";
 export const CSRF_HEADER_NAME = "x-fraudguard-csrf";
 export const CSRF_HEADER_VALUE = "1";
 
+export interface AccountSetupResult {
+  readonly workspaceKey: string | null;
+  readonly loginPath: "/login" | "/platform/login";
+}
+
+function parseAccountSetupResult(raw: unknown): AccountSetupResult | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as Record<string, unknown>;
+  if (value.workspaceKey === null && value.loginPath === "/platform/login") {
+    return { workspaceKey: null, loginPath: "/platform/login" };
+  }
+  if (typeof value.workspaceKey === "string" &&
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value.workspaceKey) &&
+      value.loginPath === "/login") {
+    return { workspaceKey: value.workspaceKey, loginPath: "/login" };
+  }
+  return null;
+}
+
 const DEFAULT_LOCAL_BACKEND_URL = "http://127.0.0.1:8080";
 const MAX_COOKIE_MAX_AGE_SECONDS = 8 * 60 * 60;
 const UPSTREAM_TIMEOUT_MS = 10000;
@@ -548,6 +567,13 @@ export async function handleAuthBridgeRequest(
 
     if (upstreamRes.status === 204) {
       return { status: 204, body: {} };
+    }
+
+    if (action === "setup" && upstreamRes.status === 200) {
+      const result = parseAccountSetupResult(await upstreamRes.json().catch(() => null));
+      return result
+        ? { status: 200, body: { ...result } }
+        : errorResult(502, "BACKEND_UNAVAILABLE", "Invalid account setup response.");
     }
 
     const parsedUpstream = await parseUpstreamJsonOrText(upstreamRes);
@@ -1459,7 +1485,7 @@ async function submitTokenPasswordEndpoint(
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
   },
-): Promise<void> {
+): Promise<AccountSetupResult | void> {
   const validated = validateAccountSetupInput(payload);
   if (!validated.ok) {
     throw new AuthServiceError("VALIDATION_ERROR", 400, validated.code);
@@ -1503,6 +1529,12 @@ async function submitTokenPasswordEndpoint(
     data = null;
   }
 
+  if (endpoint === "/api/auth/setup" && response.status === 200) {
+    const result = parseAccountSetupResult(data);
+    if (result) return result;
+    throw new AuthServiceError("BACKEND_UNAVAILABLE", 502, "Invalid account setup response.");
+  }
+
   const errorCode =
     data && typeof data.errorCode === "string"
       ? (data.errorCode as AuthErrorCode)
@@ -1525,7 +1557,7 @@ export async function completeAccountSetup(
     readonly signal?: AbortSignal;
     readonly fetchImpl?: typeof fetch;
   },
-): Promise<void> {
+): Promise<AccountSetupResult | void> {
   return submitTokenPasswordEndpoint("/api/auth/setup", payload, options);
 }
 
@@ -1540,7 +1572,7 @@ export async function completePasswordReset(
     readonly fetchImpl?: typeof fetch;
   },
 ): Promise<void> {
-  return submitTokenPasswordEndpoint("/api/auth/reset-password", payload, options);
+  await submitTokenPasswordEndpoint("/api/auth/reset-password", payload, options);
 }
 
 export async function requestPasswordReset(
