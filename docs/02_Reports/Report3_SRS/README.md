@@ -1,26 +1,14 @@
-# Report 3 - Software Requirements Specification
+# Report 3 — Software Requirements Specification
 
-- [Native working Google Doc](https://docs.google.com/document/d/1HiJnq5W_VxXMD3-4cvueYZQ__frEhbConCEk0zPV54E/edit).
-- [Section 3 editable text source](sections/functional-requirements.md).
-- [Context diagram source and SVG export](../../diagrams/report-3-srs/product-overview/README.md).
-- [Screen-flow and conceptual ERD sources/exports](../../diagrams/report-3-srs/functional-requirements/README.md).
+Project **FA26SE215**, group **GFA26SE97**.
 
-Section 3 is a working specification of target behaviour, not implementation or test-execution evidence. Its 65 detailed functions cover UC-01 through UC-42. The 14 business groups run from Authentication and Account Access to Platform Monitoring and Audit. UI screen layouts are intentionally blank for later design; the overview still contains planned view descriptions, authorization, non-screen functions and logical relationships.
+- [Main native report](https://docs.google.com/document/d/1HiJnq5W_VxXMD3-4cvueYZQ__frEhbConCEk0zPV54E/edit?tab=t.455bedfypkvv)
+- [Selected PDF snapshot](SEP490_FA26SE215_Report3_SRS_v2.pdf)
 
-The current SRS sections 1, 2, 4 and 5 and later confirmed team decisions take precedence over superseded statements in `SOFTWARE_V1_BUSINESS_SPEC.md`. In particular, the current scope includes online Subscription purchase, Staff readiness -> Platform Admin approval -> SME Admin activation, and AI Normal/Anomaly without scores/confidence/explanations.
+This is the report baseline selected by the team. Superseded native tabs and repository report assets are removed. Team selection does not establish supervisor approval, software-release acceptance or completed tests.
 
-Confirmed detailed decisions include Open -> Investigating -> Pending Review -> Closed, with requests for additional work returning to Investigating. Conclusions are separate: Confirmed Fraud, Anomalous but Legitimate, False Alert, and Insufficient Evidence. SME Admin grants/revokes explicit field-view permission for Operator/Investigator without receiving plaintext access; Investigator also requires the relevant case assignment.
+The controlling catalogue contains 77 FRs, 71 BRs, 44 UC identifiers and 18 UI identifiers. Preserve the intentional gaps in UC numbering.
 
-Account provisioning is controlled by the platform. Platform Admin creates the initial SME Admin and handles administrator replacement. Assigned Implementation Staff provisions Operator/Investigator accounts from enterprise-confirmed personnel requests, including additions after handover. SME Admin can change Operator/Investigator roles, immediately lock personnel access and administer field-view permissions, but cannot create accounts. Section 3's screen descriptions, authorization and member functions reflect this decision; existing role screen-flow images and the UC-09 actor catalogue still need synchronization, as do the native report, related Report 4/5 artifacts and historical dashboard references. Account quotas and seat billing are not introduced. Setup-token lifetime/resend/recovery, unlocking and administrator replacement safeguards remain separate design work.
+[The 18 current diagram sources and exports](../../diagrams/report-3-srs/v2/README.md).
 
-Enterprise creation collects name, phone, enterprise email and a proposed subdomain, with live availability feedback and an authoritative uniqueness check at save. New enterprise recipients receive an FG-format username and an expiring, single-use password-setup link. Password setup precedes ordinary login and does not activate production. Specification discussions may happen externally; retain final agreed requirements and confirmation references. Protected uploads remain limited to the three authorized onboarding roles. These target changes are reflected in sections 3.2.2, 3.3.2 and 3.5.1; current backend text-only specifications and initial-password-change endpoints do not implement the complete invitation/upload flow.
-
-Enterprise / Doanh nghiệp is the business-facing term; workspace remains the technical tenant scope. Backend enterprise login now accepts string `workspaceKey`; login/session responses expose UUID `workspaceId` and string `workspaceKey`. Existing clients need the new input and V5 deployment requires legacy-data preflight and enterprise re-login, as documented in the backend README. Implement independent, agreed API parts first; defer Webhook integration, rule configuration/testing and payment processing without deleting their target requirements. Catalogue CRUD is already implemented independently of payment.
-
-Multiple Staff may be assigned concurrently. Configuration changes use a candidate draft, testing of the exact revision and explicit Staff application; stale edits/application are rejected. Accepted transactions retain their selected plan/configuration. Calendar Subscription periods use Asia/Ho_Chi_Minh, UTC storage and start-inclusive/expiry-exclusive validity. Recovery AI Anomaly creates/reuses one AI Alert per transaction; prior Rule Alerts, later Normal outcomes and existing cases retain their history.
-
-Technical upload limits, exact Webhook/AI interfaces and credential settings belong to their confirmed interface/deployment specifications; illustrative fixture values are not global contracts.
-
-Cloudinary is selected for protected uploaded-file storage, including retained onboarding documents. The application database retains workspace-scoped file metadata and asset references. Backend authorization governs upload and retrieval; sensitive files must not be publicly accessible. Temporary sample cleanup remains required. The native SRS Product Overview, section 3.5.1, External Interfaces, Security and Authorization, and CR-17 describe this separation. The business context diagram retains its existing system boundary; the Cloudinary integration is shown in the [Report 4 architecture](../Report4_SDD/sections/system-architecture.md).
-
-Keep this source synchronized with scoped changes in the native document. The associated Report 4 data model is provisional. Report 5's UC-based designed tests are not proof of execution and still require detailed FR mapping after section 3 is finalized.
+Supporting citations: [BIZ](../../00_Reference/SOFTWARE_V1_BUSINESS_SPEC.md), [FRS function reference](../../00_Reference/Software_v1_Function_Reference.md), [Register v3](../../01_Registration/Phieu_FA26SE215_v3.docx). These explain provenance; the main SRS controls current requirements.

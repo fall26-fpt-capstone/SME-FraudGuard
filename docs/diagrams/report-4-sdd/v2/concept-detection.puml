@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Conceptual view — observations and detection
+entity "Enterprise" as Enterprise
+entity "Import batch" as Batch
+entity "Observation" as Observation
+entity "Configuration release" as Release
+entity "Detection attempt" as Attempt
+entity "Alert" as Alert
+Enterprise ||--o{ Batch : submits
+Enterprise ||--o{ Observation : owns
+Batch |o--o{ Observation : accepts valid rows as
+Release ||--o{ Observation : governs
+Observation ||--o{ Attempt : retains evaluation history
+Observation ||--o{ Alert : may raise
+Attempt ||--o{ Alert : provides retained provenance for
+note bottom
+Accepted observations retain configuration and detection provenance.
+A newly accepted record has an initial attempt; recovery can append attempts.
+Normal creates no new alert. File row outcomes also include duplicate, conflict and invalid.
+end note
+@enduml

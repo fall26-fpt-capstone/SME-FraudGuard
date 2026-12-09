@@ -1,0 +1,88 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Identity and credential history
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "auth_accounts" as auth_accounts {
+* id : UUID <<PK>>
+* login_name : VARCHAR(128) <<UK group>>
+  workspace_id : VARCHAR(64) <<FK>>
+* version : BIGINT
+.. 13 additional columns in source DDL ..
+}
+entity "auth_sessions" as auth_sessions {
+* id : UUID <<PK>>
+* account_id : UUID <<FK>>
+  workspace_id : VARCHAR(64) <<FK>>
+* expires_at : TIMESTAMPTZ
+.. 2 additional columns in source DDL ..
+}
+entity "auth_account_events" as auth_account_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* account_id : UUID <<FK>>
+* actor_id : UUID
+.. 7 additional columns in source DDL ..
+}
+entity "auth_password_resets" as auth_password_resets {
+* account_id : UUID <<PK, FK>>
+  expires_at : TIMESTAMPTZ
+* generation : BIGINT
+  token_hash : VARCHAR(64)
+.. 5 additional columns in source DDL ..
+}
+entity "auth_recovery_events" as auth_recovery_events {
+* id : UUID <<PK>>
+* account_id : UUID <<FK>>
+  workspace_id : UUID <<FK>>
+* action : VARCHAR(32)
+.. 1 additional columns in source DDL ..
+}
+entity "auth_recovery_mail" as auth_recovery_mail {
+* id : UUID <<PK>>
+* account_id : UUID <<FK>>
+* status : VARCHAR(16)
+* kind : VARCHAR(24)
+.. 4 additional columns in source DDL ..
+}
+auth_accounts -[hidden]right- auth_sessions
+auth_accounts -[hidden]down- auth_account_events
+auth_account_events -[hidden]right- auth_password_resets
+auth_account_events -[hidden]down- auth_recovery_events
+auth_recovery_events -[hidden]right- auth_recovery_mail
+auth_accounts ||--o{ auth_account_events
+auth_accounts ||--o| auth_password_resets
+auth_accounts ||--o{ auth_recovery_events
+auth_accounts ||--o{ auth_recovery_mail
+auth_accounts ||--o{ auth_sessions
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

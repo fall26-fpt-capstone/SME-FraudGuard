@@ -1,0 +1,80 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Exact-revision readiness, approval and activation
+hide footbox
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceParticipant underline
+skinparam BoxPadding 8
+skinparam maxMessageSize 340
+skinparam sequenceMessageFontSize 18
+skinparam sequenceParticipantFontSize 17
+
+actor "Staff / PA / SME Admin\n(separate authorized requests)" as Caller
+participant ConfigurationServiceImpl as C
+participant HandoverServiceImpl as H
+participant SubscriptionServiceImpl as S
+database "Repositories / PostgreSQL" as DB
+Caller -> C : test(...Samples)
+activate C
+C -> DB : retain safe receipt / candidate references
+C --> Caller : test outcome (no production records)
+deactivate C
+Caller -> C : publish(...Publish)
+Caller -> C : ready(...release, Ready)
+activate C
+alt missing Staff assignment, stale draft/specification or failed tests [BR-19–BR-24]
+ C --> Caller : denied / conflict; no accepted cutover
+else current tested release
+ C -> H : readinessRecorded(...)
+ H -> DB : persist exact release / specification readiness
+ C --> Caller : release ready for review
+end
+deactivate C
+Caller -> H : review(...Review) [Platform Admin]
+activate H
+alt return / changes requested [BR-19–BR-20]
+ H -> DB : retain comments; require new readiness/review
+ H --> Caller : returned; not operational
+else approve current release
+ H -> DB : record versioned PA decision
+ H --> Caller : current approval
+end
+deactivate H
+Caller -> S : activate(...Activate) [own SME Admin]
+activate S
+S -> H : activate(...)
+alt current approval or accepted release no longer matches [BR-19–BR-24]
+ H --> S : deny / conflict
+ S --> Caller : no operational release / initial term created
+else accepted exact revision
+ H -> DB : persist acceptance and operational pointer
+ S -> DB : start initial Subscription term if applicable
+ S --> Caller : committed operational state
+end
+deactivate S
+note over H,DB : Repeated accepted activation must not create another term.\nEach request has its own authenticated role/session and transaction.
+
+@enduml

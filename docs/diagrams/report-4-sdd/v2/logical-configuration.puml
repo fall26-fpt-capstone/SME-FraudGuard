@@ -1,0 +1,108 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Versioned configuration and application
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "configuration_drafts" as configuration_drafts {
+* workspace_id : UUID <<PK, FK>>
+* version : BIGINT
+* specification_version : BIGINT
+* definition : JSONB
+.. 1 additional columns in source DDL ..
+}
+entity "configuration_releases" as configuration_releases {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK, UK group>>
+* number : BIGINT <<UK group>>
+* draft_version : BIGINT <<UK group>>
+.. 4 additional columns in source DDL ..
+}
+entity "configuration_tests" as configuration_tests {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* receipt : JSONB
+* created_at : TIMESTAMPTZ
+}
+entity "configuration_events" as configuration_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* actor_id : UUID
+* action : VARCHAR(40)
+.. 2 additional columns in source DDL ..
+}
+entity "configuration_applications" as configuration_applications {
+* id : UUID <<PK, UK group>>
+* workspace_id : UUID <<FK, UK group>>
+* version : BIGINT
+* base_release_id : UUID <<FK>>
+* release_id : UUID <<FK>>
+* status : VARCHAR(24)
+* submitted_by : UUID <<FK>>
+  reviewed_by : UUID <<FK>>
+  applied_by : UUID <<FK>>
+.. 4 additional columns in source DDL ..
+}
+entity "configuration_application_events" as configuration_application_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* application_id : UUID <<FK>>
+* actor_id : UUID <<FK>>
+.. 4 additional columns in source DDL ..
+}
+entity "operating_configurations" as operating_configurations {
+* workspace_id : UUID <<PK, FK>>
+* release_id : UUID <<FK>>
+* application_id : UUID <<FK>>
+* applied_at : TIMESTAMPTZ
+}
+entity "rule_library_entries" as rule_library_entries {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK, UK group>>
+* rule_code : VARCHAR(100) <<UK group>>
+* version : BIGINT
+.. 4 additional columns in source DDL ..
+}
+configuration_drafts -[hidden]right- configuration_releases
+configuration_drafts -[hidden]down- configuration_tests
+configuration_tests -[hidden]right- configuration_events
+configuration_tests -[hidden]down- configuration_applications
+configuration_applications -[hidden]right- configuration_application_events
+configuration_applications -[hidden]down- operating_configurations
+operating_configurations -[hidden]right- rule_library_entries
+configuration_applications ||--o{ configuration_application_events
+configuration_releases ||--o{ configuration_applications
+configuration_applications ||--o| operating_configurations
+configuration_releases ||--o| operating_configurations
+configuration_drafts ||..o{ configuration_releases
+configuration_drafts ||..o{ configuration_tests
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

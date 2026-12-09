@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1000" viewBox="0 0 1100 1000"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Handover, configuration release and integration keys</text>
+<rect x="285" y="80" width="530" height="790" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,215 213,215 365,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,735 213,735 365,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,735 213,735 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,735 213,735 365,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<ellipse cx="550.0" cy="192.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="172.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-15</text>
+<text x="550.0" y="196.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Confirm Implementation</text>
+<text x="550.0" y="220.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Readiness</text>
+<ellipse cx="550.0" cy="312.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="304.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-16</text>
+<text x="550.0" y="328.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Approve Workspace Handover</text>
+<ellipse cx="550.0" cy="432.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="424.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-17</text>
+<text x="550.0" y="448.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Activate Workspace</text>
+<ellipse cx="550.0" cy="552.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="544.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-18</text>
+<text x="550.0" y="568.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Issue or Replace API Key</text>
+<ellipse cx="550.0" cy="672.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="664.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-19</text>
+<text x="550.0" y="688.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Disable API Key</text>
+<ellipse cx="550.0" cy="792.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="772.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-43</text>
+<text x="550.0" y="796.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Review and Apply a</text>
+<text x="550.0" y="820.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Configuration Change</text>
+<circle cx="105.0" cy="190" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="199" x2="105.0" y2="230" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="215" x2="127.0" y2="215" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="87.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="123.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="274.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Platform Admin</text>
+<circle cx="995.0" cy="410" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="419" x2="995.0" y2="450" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="435" x2="1017.0" y2="435" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="450" x2="977.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="450" x2="1013.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="494.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Implementation</text>
+<text x="995.0" y="516.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Staff</text>
+<circle cx="105.0" cy="710" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="719" x2="105.0" y2="750" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="735" x2="127.0" y2="735" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="750" x2="87.0" y2="772" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="750" x2="123.0" y2="772" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="794.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">SME Admin</text>
+<rect x="70" y="895" width="960" height="86" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="930.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">Staff readiness → PA approval → SME Admin acceptance applies to the current revision.</text>
+<text x="550.0" y="951.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">API keys grant submission only; SME Admin can disable, but cannot issue keys.</text>
+</svg>

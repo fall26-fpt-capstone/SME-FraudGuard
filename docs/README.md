@@ -1,60 +1,29 @@
-# Documentation Workspace
+# Documentation workspace
 
-This directory is the repository snapshot of the project's working documentation.
+The six reports below are the only active report baseline, selected by the team. Each native document retains its main tab; each report folder contains one matching PDF. Older report/diagram sets are removed from the working tree. Historical committed assets remain in Git history, including the `review-2` tag; it does not identify this documentation baseline or certify a software release.
 
-The [Review 2 documentation snapshot (`review-2`)](https://github.com/fall26-fpt-capstone/SME-FraudGuard/tree/refs/tags/review-2) is fixed at commit `fdf1d8b`. BM01 links to this snapshot. BM02's original review was run against commit `3be42a8` before the tag was created; its findings and evidence retain that baseline. The snapshot contains reference/demo frontend code and a backend scaffold, with implementation gaps recorded as Planned. The tag is not evidence of executed business tests or deployment readiness.
+| Report | Editing authority | Selected snapshot |
+| --- | --- | --- |
+| R1 — Project Introduction | [Native report](https://docs.google.com/document/d/15msYwNoNTVS8EOwOGVKU15uraGM-94HjaPmV-g2O8DA/edit?tab=t.f7hpuuokeh9m) | [PDF](02_Reports/Report1_ProjectIntroduction/SEP490_FA26SE215_Report1_ProjectIntroduction_v2.pdf) |
+| R2 — Project Management Plan | [Native report](https://docs.google.com/document/d/1NGwbX6gPZvaInbTGgmfvxWdRBS2pBH-kR5nuP8EhU50/edit?tab=t.hmn449c2i6a3) | [PDF](02_Reports/Report2_ProjectManagementPlan/SEP490_FA26SE215_Report2_ProjectManagementPlan_v2.pdf) |
+| R3 — Software Requirements Specification | [Native report](https://docs.google.com/document/d/1HiJnq5W_VxXMD3-4cvueYZQ__frEhbConCEk0zPV54E/edit?tab=t.455bedfypkvv) | [PDF](02_Reports/Report3_SRS/SEP490_FA26SE215_Report3_SRS_v2.pdf) |
+| R4 — Software Design Description | [Native report](https://docs.google.com/document/d/1mDsSmFO3WhotavmjuqLDiMffQZpjJftQtttvYGJf-a4/edit?tab=t.r4w97aueyv22) | [PDF](02_Reports/Report4_SDD/SEP490_FA26SE215_Report4_SDD_v2.pdf) |
+| R5 — Test Documentation | [Native report](https://docs.google.com/document/d/1wYk7fiQqEdySSm8AwL2fUi29o7t_wNj449oRdj9OjhU/edit?tab=t.4pi494j382x8) | [PDF](02_Reports/Report5_TestDocumentation/SEP490_FA26SE215_Report5_TestDocumentation_v2.pdf) |
+| R6 — Software User Guides | [Native report](https://docs.google.com/document/d/1T4YRUhyrmFH02vaWKkgolFC4Iom4xrz9aK1uo4xClYo/edit?tab=t.q8p34o9sj8a2) | [PDF](02_Reports/Report6_UserGuides/SEP490_FA26SE215_Report6_UserGuides_v2.pdf) |
 
-## Software v1 working specification
+## Scope and traceability
 
-Read [Software v1 business specification](02_Reports/SOFTWARE_V1_BUSINESS_SPEC.md) for the team's consolidated business rules, role boundaries, workflows, acceptance criteria, and open decisions. It is a working input to the SRS, SDD, and ERD, not a statement of implemented behavior or an approved replacement for the [current registration proposal](01_Registration/SEP490_FA26SE215_R2_Registration.pdf). Use registration v2 and the latest confirmed SRS decisions when an older working-spec statement differs; registration v1 is obsolete.
+Register v3 and the main SRS control scope. The SRS contains 77 FRs, 71 BRs, 44 UC identifiers and 18 UI identifiers. The SDD maps all 77 FRs; the test document retains the same requirement statements and BR references. WF-01 is setup/handover, WF-02 CSV detection, WF-03 REST event detection and WF-04 investigation/reporting. Effective Free/Subscription routing applies inside detection workflows; authenticated Webhooks remain an additional ingestion channel.
 
-## Report sources and supporting assets
+There are 45 selected illustrations: [R1 context](diagrams/report-1-context/README.md), [R2 schedule](diagrams/report-2-gantt/README.md), [18 R3 figures](diagrams/report-3-srs/v2/README.md) and [25 R4 figures](diagrams/report-4-sdd/v2/README.md). Keep their source files, PNG/SVG exports and renderer dependencies together. Figure captions are italic and centered; full-size SVG links support dense complete workflows. R6 retains four screenshot positions awaiting real synthetic-demo captures.
 
-- [Report 3 functional requirements](02_Reports/Report3_SRS/README.md): native Google Doc, editable section 3 source, role screen flows and conceptual ERD diagrams.
-- [Report 4 design documentation](02_Reports/Report4_SDD/README.md): native Google Doc, review PDF and organized PlantUML diagram sources.
-- [Report 5 test documentation](02_Reports/Report5_TestDocumentation/README.md): native Google Doc, review PDF, unit/system-test workbooks and working Sheets, synthetic fixtures and asset validation.
+The three students and one supervisor have the same package ownership in R1/R2. Review 1 is 30 September, construction starts 1 October and completion is planned for 6 December 2026. Planning dates and historical document dates do not establish actual completion or execution results. Current Sheets are workbook revision 2.1 with 171 unique TC IDs; test/evaluation evidence remains as recorded in R5.
 
-The SDD and test catalogue use the agreed SRS sections 1, 2, 4 and 5. Detailed functional-requirement mapping follows the finalized SRS section 3. Designed test cases and expected outcomes are not test-execution evidence.
+## Required supporting material
 
-## Report revisions after Review 2
+- [Register v3](01_Registration/Phieu_FA26SE215_v3.docx); earlier submitted registration copies and BM03 remain formal provenance, not competing report baselines.
+- [BIZ business specification](00_Reference/SOFTWARE_V1_BUSINESS_SPEC.md) and [FRS function reference](00_Reference/Software_v1_Function_Reference.md), retained because the SRS cites them. Use the main SRS when a source statement differs.
+- `00_Reference/` retains original guidelines and workflow references. `03_SelfReview/`, `04_DesignBrief/` and `05_PostReview2/` retain submitted BM forms and the commitment referenced by R2.
+- [R4 generated source evidence](02_Reports/Report4_SDD/generated/README.md) and [R5 synthetic fixtures](02_Reports/Report5_TestDocumentation/test-data/fixture-manifest.json) support the selected reports.
 
-Use the approved registration v3 and the confirmed demo workflows as the baseline for the next report revision. Make report edits in the working Google Docs and update the linked test catalogue and diagram sources as needed. After team review, export fresh PDFs from the Google Docs and place them in the matching report folders. The current PDFs are Review 2 snapshots.
-
-The working business specification now incorporates the agreed changes to WF-01, WF-03 and WF-04 below. Use those sections when revising the reports. The broader input scope and AI output for WF-02 still need to be specified.
-
-Enterprise account provisioning is platform-controlled: Platform Admin creates the initial SME Admin and handles administrator replacement; assigned Implementation Staff creates Operator/Investigator accounts from enterprise-confirmed requests during onboarding or after handover. SME Admin can change personnel roles, immediately lock access and manage explicit sensitive-field viewing permissions, but cannot create accounts. The working business specification (ACC-07..10) and Report 3 section 3 source (3.6.2/3.6.3 and screen authorization) reflect this decision. Native reports, diagram sources/exports, test catalogues and dashboard references still require synchronization; this documentation update is not evidence of implemented authorization.
-
-The current onboarding target collects enterprise name, phone, enterprise email and a unique proposed subdomain. Availability must be rechecked at save. Provisioning emails the FG-format username and a single-use, expiring password-setup link; credential setup permits onboarding and is separate from operational activation. Requirements may be discussed externally; retain final agreed specifications and confirmation references, with protected document uploads limited to Platform Admin, assigned Staff and own-enterprise SME Admin. Staff readiness, Platform Admin approval and SME Admin acceptance remain the production gates.
-
-Platform Admin subdomain suggestion/availability APIs are implemented independently of enterprise creation. Suggestions use the company name without legal prefixes, accents or spaces; the label equals `workspaceKey` and proposes a hostname under `fraudguard.top`, which is being registered. ACC-12 defines naming/reserved labels; the backend README specifies routes and status responses. Checks do not reserve names or configure DNS, and do not implement subdomain login or enterprise provisioning. Existing report figures/native snapshots still need synchronization.
-
-Use Enterprise / Doanh nghiệp in business-facing views and retain workspace as the technical tenant scope. Backend auth now accepts string `workspaceKey` for enterprise login and returns UUID `workspaceId` plus string `workspaceKey` in login/session responses. Specification routes use that UUID. The [backend implementation/gap table](../backend/README.md#agreed-behavior-and-implementation-gaps) documents the breaking input change, V5 migration preflight and required enterprise re-login. The dashboard is still a demo without an auth client; native report snapshots may retain the older contract.
-
-Implement agreed, independently usable API parts before dependent workflows. Plan catalogue CRUD already exists; Webhook integration, rule configuration/testing and payment processing remain deferred implementation work. Online purchase/renewal remains in the target SRS scope. Deferral is not a claim that a feature works, nor a removal from the business scope.
-
-| Workflow | Revision notes |
-| --- | --- |
-| WF-01 Enterprise setup | If the SME Admin requests changes before first activation, make the request visible to the Platform Admin. Implementation Staff revises and tests the configuration, then resubmits it for Platform Admin approval. Activation requires approval of the current configuration and confirmation by the SME Admin. An initially granted Subscription starts at activation. |
-| WF-02 AI detection | Update the input scope to cover business events and measurements, including electricity readings, beyond online payments. For mixed CSV imports, report invalid rows and process valid rows. Confirm with the mentor and team whether AI returns one result per reading or one result for a period spanning multiple readings before specifying alert linkage. |
-| WF-03 Rule-based detection | Align the reports with the two channels in the working specification: REST API authenticated by an API key, including automated event submissions, and CSV/Excel import. Describe how the Operator reviews matched conditions. Confirm whether the alert action records review or flags the alert for follow-up before naming it in the workflow and tests. |
-| WF-04 Investigation | Align the workflow with the SRS case lifecycle: Open → Investigating → Pending Review → Closed. A request for additional investigation returns the case to Investigating. Retain the flow for linking multiple eligible AI Alerts and verify the alert inputs for the combined WF-02/WF-04 demo. |
-
-Review Reports 1–2 and Project Tracking for scope, membership, ownership, and milestones. Align the working business specification and Report 3 first, then update Report 4 and Report 5. Add four end-to-end activity diagrams alongside the applicable module diagrams. Review the existing state machines against the confirmed lifecycle rules and link workflow evidence from the matching folders in the submission drive's `06_WorkflowDemo` directory.
-
-## Workflow
-
-1. The team edits source documents in the internal workspace.
-2. Editable source files (`.docx`, `.xlsx`, etc.) are copied into the matching folder here so an AI agent can review them together with the source code and database scripts.
-3. For the official Review 2 self-review, the agent must follow the standard prompt and **report only; do not modify files during that run**.
-4. After the team verifies and finalizes the documents, official submission snapshots are exported to PDF and placed in the submission drive.
-5. The repository state used for Review 2 is tagged `review-2` only after the documents, Iteration 1, database scripts, tests, and CI are ready.
-
-## Structure
-
-- `00_Reference/` — Review 2 guideline and reference material.
-- `01_Registration/` — Review 1 registration, proposed Review 2 registration, BM03, and final Registration snapshot when ready.
-- `02_Reports/` — Report 1–5 and Project Tracking working files.
-- `03_SelfReview/` — BM02 Self Review working file and related output.
-- `04_DesignBrief/` — BM01 Design Brief working file.
-- `05_PostReview2/` — BM04 Review 2 Commitment, completed after Review 2.
-- `diagrams/` — source diagrams used by SDD and review activities.
+Keep changes in the existing main tabs and refresh only their matching snapshots after team review. Preserve original guidelines, real execution evidence, credentials, model assets and customer data independently of report cleanup. Documentation selection and automated checks are not supervisor approval or business-test acceptance.

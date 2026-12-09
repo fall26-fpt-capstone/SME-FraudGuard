@@ -1,0 +1,88 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Core responsibilities — configuration and detection
+
+interface ConfigurationService {
+ +operational(workspace: UUID): Release
+ +test(workspace: UUID, request: Samples): Test
+ +publish(workspace: UUID, request: Publish): Release
+}
+class ConfigurationServiceImpl <<Service>> {
+ -evaluator: ConfigurationEvaluator
+ +ready(workspace: UUID, release: UUID, request: Ready):\nRelease
+}
+class ConfigurationRelease <<Entity>> {
+ -draftVersion: long
+ -snapshot: String
+ +ready(reference: String): void
+}
+class IngestionServiceImpl <<Service>> {
+ -detection: DetectionService
+ +submit(secret: String, request: IngestionRequests.Submit):\nReceipt
+ +recover(id: UUID): Receipt
+}
+class DetectionServiceImpl <<Service>> {
+ +process(workspace: UUID, transaction: UUID, occurredAt:\nInstant, release: Release, normalized: Map<String, Object>,\nrecovery: boolean): Attempt
+}
+interface AiClassifier {
+ +classify(normalized: Map<String, Object>): Optional<Result>
+}
+class HttpAiClassifier <<Adapter>> {
+ +classify(normalized: Map<String, Object>): Optional<Result>
+}
+class IngestedTransaction <<Entity>> {
+ -workspaceId: UUID
+ -protectedValues: String
+}
+interface IngestedTransactionRepository <<Repository>>
+ConfigurationServiceImpl ..|> ConfigurationService
+ConfigurationServiceImpl -[hidden]down- IngestionServiceImpl
+IngestionServiceImpl -[hidden]down- DetectionServiceImpl
+HttpAiClassifier ..|> AiClassifier
+IngestionServiceImpl ..> ConfigurationService
+IngestionServiceImpl ..> DetectionServiceImpl : DetectionService contract
+IngestionServiceImpl ..> IngestedTransactionRepository
+IngestionServiceImpl ..> IngestedTransaction
+ConfigurationServiceImpl ..> ConfigurationRelease
+DetectionServiceImpl ..> AiClassifier
+DetectionServiceImpl ..> IngestedTransaction
+note bottom of ConfigurationServiceImpl
+ BR-17–BR-25: typed candidate, isolated samples,
+ exact-revision publication/readiness and operational selection.
+end note
+note bottom of IngestionServiceImpl
+ BR-35–BR-43: source scope, normalization,
+ stable identity and duplicate/conflict outcomes.
+end note
+note bottom of DetectionServiceImpl
+ BR-44–BR-52: result provenance, AI-primary,
+ rule fallback and retained recovery history.
+end note
+
+note bottom
+Common actor/session parameters are omitted from operation labels; source interfaces retain complete signatures.
+end note
+
+@enduml

@@ -1,0 +1,94 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Accepted identity, AI fallback and retained recovery
+hide footbox
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceParticipant underline
+skinparam BoxPadding 8
+skinparam maxMessageSize 340
+skinparam sequenceMessageFontSize 18
+skinparam sequenceParticipantFontSize 17
+
+actor "Authorized source / Operator" as Source
+participant IngestionServiceImpl as I
+participant DetectionServiceImpl as D
+participant HttpAiClassifier as AI
+database "Repositories / PostgreSQL" as DB
+Source -> I : submit(key, payload) / importRow(...)
+activate I
+I -> I : authenticate(...) / accept(...)
+alt invalid credential, invalid data or no accepted configuration
+ I --> Source : denied / invalid outcome
+else normalized record with scoped identity [BR-39–BR-43]
+ I -> DB : find accepted identity / lock scoped context
+ alt equivalent identity or changed content
+  I --> Source : prior outcome or conflict; do not overwrite
+ else new valid observation
+  group Initial acceptance and detection share one DB transaction
+   I -> DB : save protected IngestedTransaction
+   I -> D : process(..., recovery=false)
+   activate D
+   alt Free entitlement
+    D -> D : evaluate accepted rules
+   else Subscription entitlement
+    D -> AI : classify(...)
+    activate AI
+    alt usable Normal / Anomaly
+     AI --> D : classification + modelVersion
+    else unavailable / timeout / invalid / inference failure
+     AI --> D : no usable result
+     D -> D : evaluate accepted rules as RULE_FALLBACK
+    end
+    deactivate AI
+   end
+   D -> DB : save attempt / appropriate alert and provenance
+   D --> I : retained detection outcome
+   deactivate D
+  end
+  I --> Source : reconciled accepted outcome
+ end
+end
+deactivate I
+Source -> I : recover(actor, session, transactionId)
+activate I
+I -> D : process(..., recovery=true)
+alt not historically subscribed fallback / current scope denied
+ D --> I : reject recovery
+else eligible historical event-time context [BR-47–BR-52]
+ D -> AI : classify(... retained input)
+ alt usable result
+  AI --> D : Normal / Anomaly + modelVersion
+  D -> DB : append recovery attempt; retain earlier alerts/cases
+ else still unavailable
+  AI --> D : no usable result
+  D --> I : earlier attempts remain unchanged
+ end
+end
+I --> Source : authorized retained history
+deactivate I
+note over I,DB : No durable accept-before-processing queue is present.\nAn unexpected unhandled initial failure can roll back acceptance and detection.
+
+@enduml

@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1470" viewBox="0 0 1200 1470"><rect width="100%" height="100%" fill="white"/>
+<text x="600.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Customer Portal — screen flow</text>
+<polyline points="1010,320.0 1010,360.0 730,360.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="730,360.0 740.0,356.0 740.0,364.0" fill="#444"/>
+<polyline points="1010,320.0 1010,262 350,262 350,360.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="350,360.0 346.0,350.0 354.0,350.0" fill="#444"/>
+<polyline points="350,360.0 470,360.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="470,360.0 460.0,364.0 460.0,356.0" fill="#444"/>
+<polyline points="470,360.0 470,582 330,582 330,680.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="330,680.0 326.0,670.0 334.0,670.0" fill="#444"/>
+<polyline points="600.0,440 600.0,600" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600.0,600 596.0,590.0 604.0,590.0" fill="#444"/>
+<polyline points="730,360.0 730,582 870,582 870,680.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="870,680.0 866.0,670.0 874.0,670.0" fill="#444"/>
+<polyline points="330,680.0 470,680.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="470,680.0 460.0,684.0 460.0,676.0" fill="#444"/>
+<polyline points="470,680.0 470,922 330,922 330,1020.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="330,1020.0 326.0,1010.0 334.0,1010.0" fill="#444"/>
+<polyline points="200.0,1100 200.0,1280" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="200.0,1280 196.0,1270.0 204.0,1270.0" fill="#444"/>
+<polyline points="330,680.0 330,778 452,778 452,1360.0 470,1360.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="470,1360.0 460.0,1364.0 460.0,1356.0" fill="#444"/>
+<polyline points="600.0,760 600.0,940" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="600.0,940 596.0,930.0 604.0,930.0" fill="#444"/>
+<polyline points="730,680.0 852,680.0 852,1360.0 870,1360.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="870,1360.0 860.0,1364.0 860.0,1356.0" fill="#444"/>
+<polyline points="730,680.0 870,680.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="870,680.0 860.0,684.0 860.0,676.0" fill="#444"/>
+<polyline points="1000.0,760 1000.0,940" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1000.0,940 996.0,930.0 1004.0,930.0" fill="#444"/>
+<polyline points="730,680.0 730,922 870,922 870,1030.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="870,1030.0 866.0,1020.0 874.0,1020.0" fill="#444"/>
+<polyline points="470,360.0 470,160.0 330.0,160.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="330.0,160.0 340.0,156.0 340.0,164.0" fill="#444"/>
+<polyline points="730,360.0 730,160.0 870.0,160.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="870.0,160.0 860.0,164.0 860.0,156.0" fill="#444"/>
+<polyline points="1000.0,1280 1148,1280 1148,760 1000.0,760" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1000.0,760 1010.0,756.0 1010.0,764.0" fill="#444"/>
+<polyline points="1000.0,240 1000.0,600" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1000.0,600 996.0,590.0 1004.0,590.0" fill="#444"/>
+<ellipse cx="1020.0" cy="320.0" rx="10.0" ry="10.0" fill="#222" stroke="#222" stroke-width="1.5"/>
+<rect x="90" y="280" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="220.0" y="339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-16  Initial</text>
+<text x="220.0" y="365.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">password</text>
+<text x="220.0" y="391.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-02, FR-71</text>
+<rect x="470" y="280" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="352.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-01  Sign in</text>
+<text x="600.0" y="378.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-01</text>
+<rect x="70" y="600" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="200.0" y="659.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-08  Onboarding /</text>
+<text x="200.0" y="685.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">acceptance</text>
+<text x="200.0" y="711.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-16–FR-17, FR-20</text>
+<rect x="470" y="600" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="659.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-07  Overview /</text>
+<text x="600.0" y="685.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">exports</text>
+<text x="600.0" y="711.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-58–FR-61</text>
+<rect x="870" y="600" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1000.0" y="646.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-12  Case queue /</text>
+<text x="1000.0" y="672.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">review</text>
+<text x="1000.0" y="698.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-51–FR-53,</text>
+<text x="1000.0" y="724.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-55–FR-57</text>
+<rect x="70" y="940" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="200.0" y="986.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-09  Plans /</text>
+<text x="200.0" y="1012.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">personnel</text>
+<text x="200.0" y="1038.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-12–FR-14, FR-21,</text>
+<text x="200.0" y="1064.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-69</text>
+<rect x="470" y="940" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="999.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-10  Import /</text>
+<text x="600.0" y="1025.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">results</text>
+<text x="600.0" y="1051.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-38, FR-45–FR-46</text>
+<rect x="870" y="940" width="260" height="180" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1000.0" y="983.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-13  Case findings</text>
+<text x="1000.0" y="1009.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">/</text>
+<text x="1000.0" y="1035.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">report</text>
+<text x="1000.0" y="1061.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-50, FR-54–FR-55,</text>
+<text x="1000.0" y="1087.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-59</text>
+<rect x="70" y="1280" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="200.0" y="1339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-14  Integration</text>
+<text x="200.0" y="1365.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">keys</text>
+<text x="200.0" y="1391.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-35 (disable only)</text>
+<rect x="470" y="1280" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="600.0" y="1339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-05  Own</text>
+<text x="600.0" y="1365.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">specifications</text>
+<text x="600.0" y="1391.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-16, FR-66–FR-68</text>
+<rect x="870" y="1280" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1000.0" y="1339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-11  Alerts /</text>
+<text x="1000.0" y="1365.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">history</text>
+<text x="1000.0" y="1391.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-44, FR-47–FR-49</text>
+<rect x="70.0" y="80" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="200.0" y="126.03999999999999" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-17  Password /</text>
+<text x="200.0" y="152.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">sign</text>
+<text x="200.0" y="178.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">out</text>
+<text x="200.0" y="204.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-03–FR-04</text>
+<rect x="870.0" y="80" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1000.0" y="126.03999999999999" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">UI-18  Notices /</text>
+<text x="1000.0" y="152.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">target</text>
+<text x="1000.0" y="178.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">links</text>
+<text x="1000.0" y="204.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">FR-62–FR-63</text>
+<rect x="810.5" y="317.0" width="119.0" height="34.0" fill="white"/>
+<text x="870.0" y="339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Open portal</text>
+<rect x="736.0" y="271.0" width="152.0" height="34.0" fill="white"/>
+<text x="812.0" y="293.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Open setup link</text>
+<rect x="360.75" y="291.0" width="98.5" height="60.0" fill="white"/>
+<text x="410.0" y="313.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Complete</text>
+<text x="410.0" y="339.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">setup</text>
+<rect x="323.0" y="441.0" width="137.0" height="60.0" fill="white"/>
+<text x="391.5" y="463.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Sign in [SA]</text>
+<text x="391.5" y="489.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Pre-activation</text>
+<rect x="526.75" y="440.0" width="146.5" height="60.0" fill="white"/>
+<text x="600" y="462.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Sign in [SA/OP]</text>
+<text x="600" y="488.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Operational</text>
+<rect x="740.0" y="441.0" width="148.0" height="60.0" fill="white"/>
+<text x="814.0" y="463.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Sign in [IN]</text>
+<text x="814.0" y="489.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Assigned scope</text>
+<rect x="360.75" y="585.0" width="78.5" height="86.0" fill="white"/>
+<text x="400.0" y="607.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Accept</text>
+<text x="400.0" y="633.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA]</text>
+<text x="400.0" y="659.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[BR-19]</text>
+<rect x="267.75" y="853.0" width="166.5" height="60.0" fill="white"/>
+<text x="351.0" y="875.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Plans / personnel</text>
+<text x="351.0" y="901.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA]</text>
+<rect x="210.0" y="1173.0" width="154.5" height="34.0" fill="white"/>
+<text x="287.25" y="1195.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Disable key [SA]</text>
+<rect x="462.0" y="1155.4" width="179.5" height="60.0" fill="white"/>
+<text x="551.75" y="1177.44" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Own specifications</text>
+<text x="551.75" y="1203.44" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA]</text>
+<rect x="524.5" y="760.0" width="151.0" height="60.0" fill="white"/>
+<text x="600" y="782.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Import / results</text>
+<text x="600" y="808.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA / OP]</text>
+<rect x="862.0" y="1139.0" width="189.0" height="34.0" fill="white"/>
+<text x="956.5" y="1161.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Alerts / history [OP]</text>
+<rect x="769.0" y="611.0" width="62.0" height="60.0" fill="white"/>
+<text x="800.0" y="633.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Cases</text>
+<text x="800.0" y="659.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[OP]</text>
+<rect x="910.0" y="760.0" width="180.0" height="60.0" fill="white"/>
+<text x="1000" y="782.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Open case / report</text>
+<text x="1000" y="808.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[OP / assigned IN]</text>
+<rect x="692.0" y="879.0" width="160.0" height="34.0" fill="white"/>
+<text x="772.0" y="901.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Read report [SA]</text>
+<rect x="480.0" y="147.0" width="131.0" height="86.0" fill="white"/>
+<text x="545.5" y="169.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">After sign-in:</text>
+<text x="545.5" y="195.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">account</text>
+<text x="545.5" y="221.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA / OP / IN]</text>
+<rect x="734.5" y="65.0" width="131.0" height="86.0" fill="white"/>
+<text x="800.0" y="87.03999999999999" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">After sign-in:</text>
+<text x="800.0" y="113.03999999999999" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">notices</text>
+<text x="800.0" y="139.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[SA / OP / IN]</text>
+<rect x="974.75" y="1185.0" width="198.5" height="86.0" fill="white"/>
+<text x="1074.0" y="1207.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Request eligible case</text>
+<text x="1074.0" y="1233.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[OP]</text>
+<text x="1074.0" y="1259.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[BR-56–BR-57]</text>
+<rect x="1010.0" y="377.0" width="172.0" height="86.0" fill="white"/>
+<text x="1096.0" y="399.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">Follow authorized</text>
+<text x="1096.0" y="425.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">case</text>
+<text x="1096.0" y="451.04" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400">[OP / assigned IN]</text>
+</svg>

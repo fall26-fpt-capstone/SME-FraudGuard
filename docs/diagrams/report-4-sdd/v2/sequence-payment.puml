@@ -1,0 +1,75 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Verified payment and one-time entitlement
+hide footbox
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceParticipant underline
+skinparam BoxPadding 8
+skinparam maxMessageSize 340
+skinparam sequenceMessageFontSize 18
+skinparam sequenceParticipantFontSize 17
+
+actor "SME Admin / provider callback" as Caller
+participant VnpayCallbackController as Callback
+participant SubscriptionServiceImpl as S
+participant VnpayGatewayImpl as G
+database "Purchase / term repositories" as DB
+Caller -> S : purchase(actor, session, Purchase, clientIp)
+activate S
+S -> DB : save scoped request + offer/amount/currency snapshot
+S -> G : checkoutUrl(...)
+G --> S : sandbox checkout URL
+S --> Caller : retained purchase and redirect URL
+deactivate S
+Caller -> Callback : GET /payments/vnpay/return or /ipn
+activate Callback
+Callback -> S : paymentReturn(parameters) / notifyPayment(parameters)
+activate S
+S -> G : verify(parameters)
+alt invalid signature / merchant / reference / amount [BR-28–BR-31]
+ G --> S : invalid verified context
+ S --> Callback : no entitlement effect; contract response
+else verified payment context
+ G --> S : verified provider outcome
+ S -> DB : lock purchase / apply(...)
+ alt already applied / duplicate matching callback
+  DB --> S : retained terminal result
+  S --> Callback : idempotent acknowledgement
+ else confirmed matching success
+  S -> DB : save terminal purchase and one valid paid term effect
+  S --> Callback : committed result
+ end
+end
+deactivate S
+Callback --> Caller : gateway acknowledgement / safe return result
+deactivate Callback
+Caller -> S : reconcile(actor, session, purchaseId, serverIp)
+S -> G : query(...)
+G --> S : verified server-side query result
+S -> DB : same locked / idempotent application boundary
+note over S,DB : Browser flags alone never grant Subscription.\nSMTP failure does not replay payment application.\nPublic production IPN routing remains a deployment check.
+
+@enduml

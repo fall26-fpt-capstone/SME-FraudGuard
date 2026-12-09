@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="3160" viewBox="0 0 1480 3160"><rect width="100%" height="100%" fill="white"/>
+<text x="740.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">WF-01 — Enterprise setup and handover</text>
+<rect x="10" y="65" width="360" height="3070" fill="none" stroke="#777"/>
+<text x="190.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME Admin</text>
+<rect x="370" y="65" width="360" height="3070" fill="none" stroke="#777"/>
+<text x="550.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">Platform Admin</text>
+<rect x="730" y="65" width="360" height="3070" fill="none" stroke="#777"/>
+<text x="910.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">Implementation Staff</text>
+<rect x="1090" y="65" width="380" height="3070" fill="none" stroke="#777"/>
+<text x="1280.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="550.0,138 550.0,185" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="550.0,185 546.0,175.0 554.0,175.0" fill="#444"/>
+<polyline points="680,265.0 680,465.0 1140,465.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1140,465.0 1130.0,469.0 1130.0,461.0" fill="#444"/>
+<polyline points="1140,465.0 1140,665.0 320,665.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="320,665.0 330.0,661.0 330.0,669.0" fill="#444"/>
+<polyline points="190.0,745 190.0,785" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="190.0,785 186.0,775.0 194.0,775.0" fill="#444"/>
+<polyline points="320,865.0 320,1009.0 846,1009.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="846,1009.0 836.0,1013.0 836.0,1005.0" fill="#444"/>
+<polyline points="860.0,1023 860.0,1075 910.0,1075" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="910.0,1075 900.0,1079.0 900.0,1071.0" fill="#444"/>
+<polyline points="1040,1155.0 1040,1365.0 1140,1365.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1140,1365.0 1130.0,1369.0 1130.0,1361.0" fill="#444"/>
+<polyline points="1140,1365.0 1140,1600.0 1060,1600.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1060,1600.0 1070.0,1596.0 1070.0,1604.0" fill="#444"/>
+<polyline points="910.0,1705 910.0,1775" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="910.0,1775 906.0,1765.0 914.0,1765.0" fill="#444"/>
+<polyline points="1060,1600 1100,1600 1100,2254 874,2254" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="874,2254 884.0,2250.0 884.0,2258.0" fill="#444"/>
+<polyline points="910,1935 910,1965 550,1965 550,1995" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="550,1995 546.0,1985.0 554.0,1985.0" fill="#444"/>
+<polyline points="550,2205 550,2300 1120,2300 1120,2335 1140,2335" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1140,2335 1130.0,2339.0 1130.0,2331.0" fill="#444"/>
+<polyline points="700,2100 860,2100 860,2240" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="860,2240 856.0,2230.0 864.0,2230.0" fill="#444"/>
+<polyline points="1270,2415 1270,2560 340,2560" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="340,2560 350.0,2556.0 350.0,2564.0" fill="#444"/>
+<polyline points="190,2665 190,2905 1140,2905" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1140,2905 1130.0,2909.0 1130.0,2901.0" fill="#444"/>
+<polyline points="190,2455 190,2225 820,2225 820,2254 846,2254" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="846,2254 836.0,2258.0 836.0,2250.0" fill="#444"/>
+<polyline points="860.0,2268 860.0,2340 910.0,2340" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="910.0,2340 900.0,2344.0 900.0,2336.0" fill="#444"/>
+<polyline points="910,2500 910,2540 740,2540 740,1009 846,1009" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="846,1009 836.0,1013.0 836.0,1005.0" fill="#444"/>
+<polyline points="1270.0,2985 1270.0,3060" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1270.0,3060 1266.0,3050.0 1274.0,3050.0" fill="#444"/>
+<ellipse cx="550.0" cy="124.0" rx="14.0" ry="14.0" fill="#222" stroke="#222" stroke-width="1.5"/>
+<rect x="420" y="185" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="256.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Create enterprise;</text>
+<text x="550.0" y="286.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">assign Staff</text>
+<rect x="1140" y="385" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1270.0" y="426.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Check unique</text>
+<text x="1270.0" y="456.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">domain; create</text>
+<text x="1270.0" y="486.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">workspace; email</text>
+<text x="1270.0" y="516.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">setup link</text>
+<rect x="60" y="585" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="190.0" y="656.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Set password; log in</text>
+<text x="190.0" y="686.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">to workspace</text>
+<rect x="60" y="785" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="190.0" y="856.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Submit specification</text>
+<text x="190.0" y="886.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">and sample data</text>
+<polygon points="860.0,995 874,1009.0 860.0,1023 846,1009.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="1015.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="780" y="1075" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="910.0" y="1131.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Confirm</text>
+<text x="910.0" y="1161.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">specification;</text>
+<text x="910.0" y="1191.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">configure draft</text>
+<rect x="1140" y="1285" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1270.0" y="1341.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Test samples;</text>
+<text x="1270.0" y="1371.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">remove test</text>
+<text x="1270.0" y="1401.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">payloads</text>
+<polygon points="910.0,1495 1060,1600.0 910.0,1705 760,1600.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="910.0" y="1591.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Ready?</text>
+<text x="910.0" y="1619.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-19,24]</text>
+<rect x="780" y="1775" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="910.0" y="1846.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Confirm readiness;</text>
+<text x="910.0" y="1876.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">submit revision</text>
+<polygon points="550.0,1995 700,2100.0 550.0,2205 400,2100.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="2091.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Approve?</text>
+<text x="550.0" y="2119.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-19–20]</text>
+<rect x="1140" y="2255" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1270.0" y="2326.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Await SME</text>
+<text x="1270.0" y="2356.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">activation</text>
+<polygon points="190.0,2455 340,2560.0 190.0,2665 40,2560.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="190.0" y="2551.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Accept?</text>
+<text x="190.0" y="2579.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-19–20]</text>
+<polygon points="860.0,2240 874,2254.0 860.0,2268 846,2254.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="2260.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="780" y="2340" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="910.0" y="2396.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Retain change</text>
+<text x="910.0" y="2426.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">request; revise and</text>
+<text x="910.0" y="2456.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">retest</text>
+<rect x="1140" y="2825" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1270.0" y="2881.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Activate enterprise;</text>
+<text x="1270.0" y="2911.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">start granted</text>
+<text x="1270.0" y="2941.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Subscription</text>
+<ellipse cx="1270.0" cy="3074.0" rx="14.0" ry="14.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="1270.0" cy="3074.0" r="9.0" fill="#222"/>
+<rect x="920.0" y="1722.0" width="45.0" height="36.0" fill="white"/>
+<text x="942.5" y="1745.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Yes</text>
+<rect x="1120.0" y="1752.0" width="40.0" height="36.0" fill="white"/>
+<text x="1140" y="1775.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">No</text>
+<rect x="527.5" y="2242.0" width="45.0" height="36.0" fill="white"/>
+<text x="550" y="2265.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Yes</text>
+<rect x="750.75" y="2042.0" width="78.5" height="36.0" fill="white"/>
+<text x="790" y="2065.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Return</text>
+<rect x="625.75" y="2860.0" width="78.5" height="36.0" fill="white"/>
+<text x="665.0" y="2883.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Accept</text>
+<rect x="352.75" y="2242.0" width="94.5" height="36.0" fill="white"/>
+<text x="400" y="2265.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Changes</text>
+<rect x="657.0" y="1132.0" width="86.0" height="36.0" fill="white"/>
+<text x="700" y="1155.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Rework</text>
+</svg>

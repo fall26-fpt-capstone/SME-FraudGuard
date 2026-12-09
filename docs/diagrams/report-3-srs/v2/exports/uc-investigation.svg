@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1000" viewBox="0 0 1100 1000"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">AI Alert investigation and conclusion</text>
+<rect x="285" y="80" width="530" height="790" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,435 213,435 365,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,435 213,435 365,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,435 213,435 365,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,435 213,435 365,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,435 213,435 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,435 213,435 365,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,435 887,435 735,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<ellipse cx="550.0" cy="192.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="184.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-27</text>
+<text x="550.0" y="208.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Open Investigation Case</text>
+<ellipse cx="550.0" cy="312.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="304.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-28</text>
+<text x="550.0" y="328.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Assign Investigation Case</text>
+<ellipse cx="550.0" cy="432.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="424.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-29</text>
+<text x="550.0" y="448.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Investigate Case</text>
+<ellipse cx="550.0" cy="552.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="544.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-30</text>
+<text x="550.0" y="568.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Submit Investigation Report</text>
+<ellipse cx="550.0" cy="672.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="652.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-31</text>
+<text x="550.0" y="676.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Confirm Investigation</text>
+<text x="550.0" y="700.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Conclusion</text>
+<ellipse cx="550.0" cy="792.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="772.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-37</text>
+<text x="550.0" y="796.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">View Authorized Sensitive</text>
+<text x="550.0" y="820.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Fields</text>
+<circle cx="105.0" cy="410" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="419" x2="105.0" y2="450" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="435" x2="127.0" y2="435" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="450" x2="87.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="450" x2="123.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="494.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Operator</text>
+<circle cx="995.0" cy="410" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="419" x2="995.0" y2="450" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="435" x2="1017.0" y2="435" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="450" x2="977.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="450" x2="1013.0" y2="472" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="494.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Investigator</text>
+<rect x="70" y="895" width="960" height="86" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="930.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">Only Operator opens / assigns cases and confirms conclusions.</text>
+<text x="550.0" y="951.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">Investigator requires current assignment; plaintext also requires an explicit field grant.</text>
+</svg>

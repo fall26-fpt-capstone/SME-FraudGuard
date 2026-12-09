@@ -1,0 +1,73 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Committed notices and independent email dispatch
+hide footbox
+autonumber
+skinparam sequenceMessageAlign center
+skinparam sequenceParticipant underline
+skinparam BoxPadding 8
+skinparam maxMessageSize 340
+skinparam sequenceMessageFontSize 18
+skinparam sequenceParticipantFontSize 17
+
+participant "Originating business service" as B
+participant NotificationServiceImpl as N
+database "Notice / delivery repositories" as DB
+participant EmailDispatchScheduler as Scheduler
+participant EmailDeliveryServiceImpl as Delivery
+participant "BusinessMailSender / SMTP" as Mail
+group Originating business transaction
+ B -> N : publish(...)
+ N -> DB : save recipient notice + delivery work
+ B -> DB : commit business state and required records
+end
+Scheduler -> Scheduler : dispatch() [configured schedule]
+Scheduler -> Delivery : due()
+Delivery -> DB : select bounded due delivery IDs
+DB --> Delivery : due IDs
+Delivery --> Scheduler : List<UUID>
+loop each due ID
+ Scheduler -> Delivery : dispatch(id)
+ activate Delivery
+ group REQUIRES_NEW delivery transaction
+  Delivery -> DB : forUpdate(id); inspect current recipient
+  alt locked / disabled / setup-pending recipient [BR-69–BR-71]
+   Delivery -> DB : cancel inappropriate delivery
+  else eligible recipient
+   Delivery -> Mail : send(contactEmail, kind, id)
+   alt accepted by configured SMTP provider
+    Mail --> Delivery : accepted
+    Delivery -> DB : sent(now)
+   else transport/runtime failure
+    Mail --> Delivery : failure
+    Delivery -> DB : failed(now); retain explicit retry state
+   end
+  end
+ end
+ deactivate Delivery
+end
+note over N,Mail : Delivery failure does not roll back/replay committed case, payment or alert.\nSMTP acceptance is not proof of inbox receipt or exactly-once delivery.\nOpening a notification rechecks current target authorization.\nAccount invitation delivery is a separate token/version workflow.
+
+@enduml

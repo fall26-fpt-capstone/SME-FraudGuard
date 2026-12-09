@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1240" viewBox="0 0 1100 1240"><rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">Customer administration and service plans</text>
+<rect x="285" y="80" width="530" height="1030" fill="none" stroke="#777"/>
+<text x="550.0" y="106.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<polyline points="127.0,215 213,215 365,192.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,312.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,432.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,552.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,215 213,215 365,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,215 887,215 735,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,975 213,975 365,672.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,975 213,975 365,792.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="127.0,975 213,975 365,912.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,975 887,975 735,912.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polyline points="973.0,975 887,975 735,1032.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<ellipse cx="550.0" cy="192.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="172.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-04</text>
+<text x="550.0" y="196.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Manage Customers and</text>
+<text x="550.0" y="220.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Workspaces</text>
+<ellipse cx="550.0" cy="312.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="304.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-05</text>
+<text x="550.0" y="328.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Assign Implementation Staff</text>
+<ellipse cx="550.0" cy="432.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="424.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-06</text>
+<text x="550.0" y="448.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Manage Plan Catalogue</text>
+<ellipse cx="550.0" cy="552.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="544.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-07</text>
+<text x="550.0" y="568.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Grant Initial Workspace Plan</text>
+<ellipse cx="550.0" cy="672.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="664.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-08</text>
+<text x="550.0" y="688.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">View Plans and Subscription</text>
+<ellipse cx="550.0" cy="792.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="784.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-09</text>
+<text x="550.0" y="808.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Manage Enterprise Members</text>
+<ellipse cx="550.0" cy="912.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="892.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-39</text>
+<text x="550.0" y="916.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Purchase or Renew</text>
+<text x="550.0" y="940.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Subscription</text>
+<ellipse cx="550.0" cy="1032.0" rx="185.0" ry="52.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="1024.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">UC-40</text>
+<text x="550.0" y="1048.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="400">Process Payment Confirmation</text>
+<circle cx="105.0" cy="190" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="199" x2="105.0" y2="230" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="215" x2="127.0" y2="215" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="87.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="230" x2="123.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="274.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Platform Admin</text>
+<circle cx="995.0" cy="190" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="199" x2="995.0" y2="230" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="215" x2="1017.0" y2="215" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="230" x2="977.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="230" x2="1013.0" y2="252" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="274.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Implementation</text>
+<text x="995.0" y="296.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Staff</text>
+<circle cx="105.0" cy="950" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="959" x2="105.0" y2="990" stroke="#333" stroke-width="1.5"/>
+<line x1="83.0" y1="975" x2="127.0" y2="975" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="990" x2="87.0" y2="1012" stroke="#333" stroke-width="1.5"/>
+<line x1="105.0" y1="990" x2="123.0" y2="1012" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="1034.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">SME Admin</text>
+<circle cx="995.0" cy="950" r="9" fill="white" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="959" x2="995.0" y2="990" stroke="#333" stroke-width="1.5"/>
+<line x1="973.0" y1="975" x2="1017.0" y2="975" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="990" x2="977.0" y2="1012" stroke="#333" stroke-width="1.5"/>
+<line x1="995.0" y1="990" x2="1013.0" y2="1012" stroke="#333" stroke-width="1.5"/>
+<text x="995.0" y="1034.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">Payment Gateway</text>
+<text x="995.0" y="1056.76" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="18" font-weight="400">VNPay «system»</text>
+<rect x="70" y="1135" width="960" height="86" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="550.0" y="1170.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">PA provisions / replaces SME Admin; assigned Staff provisions confirmed personnel.</text>
+<text x="550.0" y="1191.94" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="17" font-weight="400">SME Admin administers existing personnel only (BR-04–BR-11).</text>
+</svg>

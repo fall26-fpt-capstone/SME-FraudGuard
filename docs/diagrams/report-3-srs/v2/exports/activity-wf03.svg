@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2260" height="3450" viewBox="0 0 2260 3450"><rect width="100%" height="100%" fill="white"/>
+<text x="1130.0" y="35.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700">WF-03 — Order-event detection through REST API</text>
+<rect x="10" y="65" width="360" height="3360" fill="none" stroke="#777"/>
+<text x="190.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">Customer Sales System</text>
+<rect x="370" y="65" width="1160" height="3360" fill="none" stroke="#777"/>
+<text x="950.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME-FraudGuard</text>
+<rect x="1530" y="65" width="360" height="3360" fill="none" stroke="#777"/>
+<text x="1710.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">Operator</text>
+<rect x="1890" y="65" width="360" height="3360" fill="none" stroke="#777"/>
+<text x="2070.0" y="91.4" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="20" font-weight="700">SME Admin</text>
+<polyline points="190.0,138 190.0,190" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="190.0,190 186.0,180.0 194.0,180.0" fill="#444"/>
+<polyline points="320,270 860,270 860,410" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="860,410 856.0,400.0 864.0,400.0" fill="#444"/>
+<polyline points="710,515.0 710,520.0 670,520.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="670,520.0 680.0,516.0 680.0,524.0" fill="#444"/>
+<polyline points="540.0,600 540.0,650" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,650 536.0,640.0 544.0,640.0" fill="#444"/>
+<polyline points="860.0,620 860.0,710" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="860.0,710 856.0,700.0 864.0,700.0" fill="#444"/>
+<polyline points="860.0,870 860.0,950" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="860.0,950 856.0,940.0 864.0,940.0" fill="#444"/>
+<polyline points="710,1055.0 710,1070.0 670,1070.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="670,1070.0 680.0,1066.0 680.0,1074.0" fill="#444"/>
+<polyline points="540.0,1150 540.0,1210" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,1210 536.0,1200.0 544.0,1200.0" fill="#444"/>
+<polyline points="860.0,1160 860.0,1260" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="860.0,1260 856.0,1250.0 864.0,1250.0" fill="#444"/>
+<polyline points="710,1365.0 710,1550 540.0,1550" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,1550 550.0,1546.0 550.0,1554.0" fill="#444"/>
+<polyline points="1010,1365.0 1010,1620.0 1190,1620.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1190,1620.0 1180.0,1624.0 1180.0,1616.0" fill="#444"/>
+<polyline points="540.0,1578 540.0,1640" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,1640 536.0,1630.0 544.0,1630.0" fill="#444"/>
+<polyline points="540.0,1800 540.0,1990" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,1990 536.0,1980.0 544.0,1980.0" fill="#444"/>
+<polyline points="1320.0,1700 1320.0,1760" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1320.0,1760 1316.0,1750.0 1324.0,1750.0" fill="#444"/>
+<polyline points="1320.0,1920 1320.0,1990" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1320.0,1990 1316.0,1980.0 1324.0,1980.0" fill="#444"/>
+<polyline points="1320.0,2200 1320.0,2340" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1320.0,2340 1316.0,2330.0 1324.0,2330.0" fill="#444"/>
+<polyline points="1170,2095.0 1170,2300 920.0,2300" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="920.0,2300 930.0,2296.0 930.0,2304.0" fill="#444"/>
+<polyline points="1170,2095.0 1170,2070.0 1050,2070.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1050,2070.0 1060.0,2066.0 1060.0,2074.0" fill="#444"/>
+<polyline points="790,2070.0 790,1578 540.0,1578" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,1578 550.0,1574.0 550.0,1582.0" fill="#444"/>
+<polyline points="540.0,2200 540.0,2340" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="540.0,2340 536.0,2330.0 544.0,2330.0" fill="#444"/>
+<polyline points="690,2095.0 690,2314.0 906,2314.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="906,2314.0 896.0,2318.0 896.0,2310.0" fill="#444"/>
+<polyline points="920.0,2328 920.0,2390" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="920.0,2390 916.0,2380.0 924.0,2380.0" fill="#444"/>
+<polyline points="920.0,2550 920.0,2920" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="920.0,2920 916.0,2910.0 924.0,2910.0" fill="#444"/>
+<polyline points="670,2420.0 670,2614.0 1666,2614.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1666,2614.0 1656.0,2618.0 1656.0,2610.0" fill="#444"/>
+<polyline points="1450,2420.0 1666,2420.0 1666,2614.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1666,2614.0 1662.0,2604.0 1670.0,2604.0" fill="#444"/>
+<polyline points="1680.0,2628 1680.0,2690 1710.0,2690" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1710.0,2690 1700.0,2694.0 1700.0,2686.0" fill="#444"/>
+<polyline points="1580,2770.0 1580,2920 920.0,2920" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="920.0,2920 930.0,2916.0 930.0,2924.0" fill="#444"/>
+<polyline points="920.0,2948 920.0,3160.0 1940,3160.0" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="1940,3160.0 1930.0,3164.0 1930.0,3156.0" fill="#444"/>
+<polyline points="2070.0,3240 2070.0,3360" fill="none" stroke="#444" stroke-width="1.5"/>
+<polygon points="2070.0,3360 2066.0,3350.0 2074.0,3350.0" fill="#444"/>
+<ellipse cx="190.0" cy="124.0" rx="14.0" ry="14.0" fill="#222" stroke="#222" stroke-width="1.5"/>
+<rect x="60" y="190" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="190.0" y="261.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Send order event</text>
+<text x="190.0" y="291.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">with API key</text>
+<polygon points="860.0,410 1010,515.0 860.0,620 710,515.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="506.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Authorized key?</text>
+<text x="860.0" y="534.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-42–43]</text>
+<rect x="410" y="440" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="511.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Reject request; no</text>
+<text x="540.0" y="541.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">record or alert</text>
+<ellipse cx="540.0" cy="664.0" rx="14.0" ry="14.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="540.0" cy="664.0" r="9.0" fill="#222"/>
+<rect x="730" y="710" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="766.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Validate; normalize;</text>
+<text x="860.0" y="796.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">resolve event</text>
+<text x="860.0" y="826.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">identity</text>
+<polygon points="860.0,950 1010,1055.0 860.0,1160 710,1055.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="1046.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">New valid event?</text>
+<text x="860.0" y="1074.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-36–41]</text>
+<rect x="410" y="990" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="1046.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Return invalid /</text>
+<text x="540.0" y="1076.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">duplicate / conflict</text>
+<text x="540.0" y="1106.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">outcome</text>
+<ellipse cx="540.0" cy="1224.0" rx="14.0" ry="14.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="540.0" cy="1224.0" r="9.0" fill="#222"/>
+<polygon points="860.0,1260 1010,1365.0 860.0,1470 710,1365.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="860.0" y="1356.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Applicable plan?</text>
+<text x="860.0" y="1384.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-26–27]</text>
+<polygon points="540.0,1550 554,1564.0 540.0,1578 526,1564.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="1570.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="410" y="1640" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="1696.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Evaluate active</text>
+<text x="540.0" y="1726.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">rules; retain</text>
+<text x="540.0" y="1756.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">matched conditions</text>
+<rect x="1190" y="1540" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1320.0" y="1596.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Build order-count</text>
+<text x="1320.0" y="1626.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">intervals from</text>
+<text x="1320.0" y="1656.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">events</text>
+<rect x="1190" y="1760" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1320.0" y="1831.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Evaluate order-count</text>
+<text x="1320.0" y="1861.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">time series with AI</text>
+<polygon points="1320.0,1990 1470,2095.0 1320.0,2200 1170,2095.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1320.0" y="2086.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">AI result?</text>
+<text x="1320.0" y="2114.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-47–50]</text>
+<rect x="790" y="1990" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="920.0" y="2046.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Set Fallback source;</text>
+<text x="920.0" y="2076.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">keep Subscription;</text>
+<text x="920.0" y="2106.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">use configured rules</text>
+<polygon points="540.0,1990 690,2095.0 540.0,2200 390,2095.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="2086.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Any rule match?</text>
+<text x="540.0" y="2114.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">[BR-44]</text>
+<rect x="410" y="2340" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="540.0" y="2396.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Create one Rule</text>
+<text x="540.0" y="2426.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Alert; retain all</text>
+<text x="540.0" y="2456.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">matched reasons</text>
+<polygon points="920.0,2300 934,2314.0 920.0,2328 906,2314.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="920.0" y="2320.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="790" y="2390" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="920.0" y="2461.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Retain Normal; no</text>
+<text x="920.0" y="2491.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">new alert</text>
+<rect x="1190" y="2340" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1320.0" y="2396.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Create AI Alert for</text>
+<text x="1320.0" y="2426.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">the anomalous</text>
+<text x="1320.0" y="2456.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">interval</text>
+<polygon points="1680.0,2600 1694,2614.0 1680.0,2628 1666,2614.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1680.0" y="2620.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="1580" y="2690" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="1710.0" y="2746.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Review available</text>
+<text x="1710.0" y="2776.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">alerts; mark Rule</text>
+<text x="1710.0" y="2806.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">Alert viewed</text>
+<polygon points="920.0,2920 934,2934.0 920.0,2948 906,2934.0" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="920.0" y="2940.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400"></text>
+<rect x="1940" y="3080" width="260" height="160" rx="10" fill="white" stroke="#333" stroke-width="1.5"/>
+<text x="2070.0" y="3136.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">View own enterprise</text>
+<text x="2070.0" y="3166.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">order trends and</text>
+<text x="2070.0" y="3196.32" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="26" font-weight="400">alerts</text>
+<ellipse cx="2070.0" cy="3374.0" rx="14.0" ry="14.0" fill="white" stroke="#222" stroke-width="1.5"/>
+<circle cx="2070.0" cy="3374.0" r="9.0" fill="#222"/>
+<rect x="670.0" y="475.0" width="40.0" height="36.0" fill="white"/>
+<text x="690.0" y="498.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">No</text>
+<rect x="870.0" y="647.0" width="45.0" height="36.0" fill="white"/>
+<text x="892.5" y="670.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Yes</text>
+<rect x="670.0" y="1025.0" width="40.0" height="36.0" fill="white"/>
+<text x="690.0" y="1048.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">No</text>
+<rect x="870.0" y="1192.0" width="45.0" height="36.0" fill="white"/>
+<text x="892.5" y="1215.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Yes</text>
+<rect x="644.5" y="1439.5" width="55.5" height="36.0" fill="white"/>
+<text x="672.25" y="1463.18" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Free</text>
+<rect x="1020.0" y="1474.5" width="132.5" height="36.0" fill="white"/>
+<text x="1086.25" y="1498.18" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Subscription</text>
+<rect x="1330.0" y="2252.0" width="98.0" height="36.0" fill="white"/>
+<text x="1379.0" y="2275.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Anomaly</text>
+<rect x="1002.75" y="2255.0" width="84.5" height="36.0" fill="white"/>
+<text x="1045.0" y="2278.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Normal</text>
+<rect x="1070.75390625" y="2025.0" width="78.4921875" height="36.0" fill="white"/>
+<text x="1110.0" y="2048.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Failure</text>
+<rect x="800.0" y="1806.0" width="90.4921875" height="36.0" fill="white"/>
+<text x="845.24609375" y="1829.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Fallback</text>
+<rect x="550.0" y="2252.0" width="45.0" height="36.0" fill="white"/>
+<text x="572.5" y="2275.68" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">Yes</text>
+<rect x="700.0" y="2186.5" width="40.0" height="36.0" fill="white"/>
+<text x="720.0" y="2210.18" text-anchor="middle" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400">No</text>
+</svg>

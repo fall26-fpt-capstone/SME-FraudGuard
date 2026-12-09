@@ -1,0 +1,77 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Reporting, notices, audit and field access
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "generated_reports" as generated_reports {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* generated_by : UUID <<FK>>
+* generated_at : TIMESTAMPTZ
+.. 4 additional columns in source DDL ..
+}
+entity "user_notifications" as user_notifications {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* recipient_id : UUID <<FK>>
+* kind : VARCHAR(40)
+.. 3 additional columns in source DDL ..
+}
+entity "notification_email_deliveries" as notification_email_deliveries {
+* id : UUID <<PK, FK>>
+* workspace_id : UUID <<FK>>
+* recipient_id : UUID <<FK>>
+* version : BIGINT
+* status : VARCHAR(16)
+.. 4 additional columns in source DDL ..
+}
+entity "audit_events" as audit_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+  actor_id : UUID
+* action : VARCHAR(40)
+.. 2 additional columns in source DDL ..
+}
+entity "member_field_permissions" as member_field_permissions {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK, UK group>>
+* account_id : UUID <<FK, UK group>>
+* field_name : VARCHAR(64) <<UK group>>
+.. 2 additional columns in source DDL ..
+}
+generated_reports -[hidden]right- user_notifications
+generated_reports -[hidden]down- notification_email_deliveries
+notification_email_deliveries -[hidden]right- audit_events
+notification_email_deliveries -[hidden]down- member_field_permissions
+user_notifications ||--o| notification_email_deliveries
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

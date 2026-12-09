@@ -1,0 +1,79 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Algorithm 2 — pinned electricity inference
+skinparam conditionStyle InsideDiamond
+
+start
+:01 Verify checkpoint hash,
+configuration and version;
+if (01 Verified model assets available?) then (yes)
+else (no)
+ :10 Unavailable — no synthetic Normal;
+ stop
+endif
+:02 Accept raw window and requested
+index;
+if (02 Exactly 16 finite readings and\ninteger index 0–15?) then (yes)
+else (no)
+ :10 Reject malformed input;
+ stop
+endif
+if (03 Selected reading equals mapped\ncurrent reading?) then (yes)
+else (no)
+ :10 Reject inconsistent input;
+ stop
+endif
+:04 Normalize each reading as (value
+- 699) / 1321;
+:05 Apply the supplied full-window
+zero mask;
+:06 Run preserved b_tcn final-layer
+CPU reconstruction;
+if (06 Inference succeeds with usable\noutput?) then (yes)
+else (no)
+ :10 Unavailable — backend may use
+accepted rule fallback;
+ stop
+endif
+:07 Compute checkpoint error at
+selected position;
+if (08 Error >= 0.421?) then (yes)
+ :08 ANOMALY;
+else (no)
+ :08 NORMAL;
+endif
+:09 Return classification + pinned
+modelVersion;
+stop
+note right
+ 0.421 is a supplied reconstruction parameter,
+ not a power limit or an accuracy acceptance threshold.
+ Numeric internal reconstruction details stay private.
+ Full masking preserves the supplied behavior;
+ it does not establish contextual forecasting quality.
+ Order-count inference is outside this provider contract.
+end note
+
+@enduml

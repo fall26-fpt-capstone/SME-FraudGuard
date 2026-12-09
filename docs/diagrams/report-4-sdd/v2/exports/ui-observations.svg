@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1070" viewBox="0 0 1400 1070">
+<rect width="100%" height="100%" fill="white"/>
+<text x="30" y="48.3" font-family="Calibri,Arial,sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#222222">UI-10 / UI-11 — Import outcomes and detection</text>
+<text x="30" y="84.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Schematic design illustration · synthetic data and states · not a runtime screenshot</text>
+<rect x="30" y="115" width="1340" height="620" fill="#17181c" stroke="#2c2f3a"/>
+<rect x="30" y="115" width="225" height="620" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="50" y="159.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#f5f5f7">SME-FraudGuard</text>
+<text x="50" y="199.82" font-family="Calibri,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#b8bac6">Operator</text>
+<text x="50" y="259.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Enterprise</text>
+<text x="50" y="316.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Configuration</text>
+<text x="50" y="373.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Observations</text>
+<text x="50" y="430.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Alerts</text>
+<text x="50" y="487.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Cases</text>
+<text x="50" y="544.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Notifications</text>
+<text x="282" y="166.49" font-family="Calibri,Arial,sans-serif" font-size="29" font-weight="700" text-anchor="start" fill="#f5f5f7">Import outcomes and detection</text>
+<text x="282" y="205.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#b8bac6">Example Enterprise A · isolated demonstration context</text>
+<rect x="282" y="235" width="1060" height="65" fill="#172d47" stroke="#64b5ff"/>
+<text x="304" y="274.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#f5f5f7">Example CSV: 4 readable rows · controlled synthetic scenario</text>
+<rect x="282" y="326" width="1060" height="47" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="302" y="356.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">Accepted: 2  |  Duplicate: 1  |  Conflict: 0  |  Invalid: 1</text>
+<rect x="282" y="383" width="1060" height="47" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="302" y="413.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">OBS-EX-01  |  accepted  |  Rule  |  matched condition retained</text>
+<rect x="282" y="440" width="1060" height="47" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="302" y="470.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">OBS-EX-02  |  accepted  |  AI  |  Anomaly and model version</text>
+<rect x="282" y="497" width="1060" height="47" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="302" y="527.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">OBS-EX-03  |  equivalent duplicate  |  prior outcome reused</text>
+<rect x="282" y="554" width="1060" height="47" fill="#1c1d22" stroke="#2c2f3a"/>
+<text x="302" y="584.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#f5f5f7">OBS-EX-04  |  invalid value  |  no fabricated Normal result</text>
+<rect x="1000" y="654" width="340" height="53" fill="#0071e3" stroke="#0071e3"/>
+<text x="1170" y="685.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#f5f5f7">Review current server state</text>
+<rect x="30" y="770" width="320" height="215" fill="#F5F6F8" stroke="#CBD0D8"/>
+<text x="46" y="806.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#222222">Empty</text>
+<text x="46" y="848.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Distinguish no observations</text>
+<text x="46" y="877.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">from no alerts.</text>
+<rect x="370" y="770" width="320" height="215" fill="#F5F6F8" stroke="#CBD0D8"/>
+<text x="386" y="806.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#222222">Loading</text>
+<text x="386" y="848.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Show bounded import</text>
+<text x="386" y="877.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">progress; invent no</text>
+<text x="386" y="906.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">outcome.</text>
+<rect x="710" y="770" width="320" height="215" fill="#F5F6F8" stroke="#CBD0D8"/>
+<text x="726" y="806.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#222222">Error</text>
+<text x="726" y="848.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Separate file/row failure</text>
+<text x="726" y="877.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">from unavailable detection.</text>
+<rect x="1050" y="770" width="320" height="215" fill="#F5F6F8" stroke="#CBD0D8"/>
+<text x="1066" y="806.25" font-family="Calibri,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#222222">Ready</text>
+<text x="1066" y="848.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Reconcile row counts; label</text>
+<text x="1066" y="877.63" font-family="Calibri,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#222222">Rule, AI or Fallback.</text>
+<text x="30" y="1032.44" font-family="Calibri,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" fill="#222222">Role/object checks are enforced by the backend; visible controls do not grant permission.</text>
+</svg>

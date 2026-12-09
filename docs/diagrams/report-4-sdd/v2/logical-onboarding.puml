@@ -1,0 +1,96 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Enterprise preparation and handover
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "workspaces" as workspaces {
+* id : UUID <<PK, UK group>>
+* workspace_key : VARCHAR(64) <<UK group>>
+* version : BIGINT
+* enterprise_name : VARCHAR(255)
+.. 5 additional columns in source DDL ..
+}
+entity "consultation_requests" as consultation_requests {
+* id : UUID <<PK>>
+* status : VARCHAR(16)
+* version : BIGINT
+* enterprise_name : VARCHAR(255)
+.. 9 additional columns in source DDL ..
+}
+entity "workspace_staff_assignments" as workspace_staff_assignments {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK, UK group>>
+* staff_id : UUID <<UK group>>
+* active : BOOLEAN
+.. 1 additional columns in source DDL ..
+}
+entity "workspace_specifications" as workspace_specifications {
+* workspace_id : UUID <<PK, FK>>
+* version : BIGINT
+* business_specification : VARCHAR(10000)
+  field_descriptions : VARCHAR(10000)
+.. 2 additional columns in source DDL ..
+}
+entity "onboarding_documents" as onboarding_documents {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* uploaded_by : UUID
+* uploaded_at : TIMESTAMPTZ
+.. 2 additional columns in source DDL ..
+}
+entity "workspace_history" as workspace_history {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* actor_id : UUID
+* action : VARCHAR(32)
+.. 4 additional columns in source DDL ..
+}
+entity "workspace_handovers" as workspace_handovers {
+* workspace_id : UUID <<PK, FK>>
+* version : BIGINT
+  release_id : UUID
+  draft_version : BIGINT
+.. 8 additional columns in source DDL ..
+}
+workspaces -[hidden]right- consultation_requests
+workspaces -[hidden]down- workspace_staff_assignments
+workspace_staff_assignments -[hidden]right- workspace_specifications
+workspace_staff_assignments -[hidden]down- onboarding_documents
+onboarding_documents -[hidden]right- workspace_history
+onboarding_documents -[hidden]down- workspace_handovers
+workspaces ||--o{ onboarding_documents
+workspaces ||--o| workspace_handovers
+workspaces ||--o{ workspace_history
+workspaces ||--o| workspace_specifications
+workspaces ||--o{ workspace_staff_assignments
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml

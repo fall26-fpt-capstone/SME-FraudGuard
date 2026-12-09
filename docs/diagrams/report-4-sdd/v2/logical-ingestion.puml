@@ -1,0 +1,75 @@
+@startuml
+skinparam backgroundColor white
+skinparam defaultFontName Calibri
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam roundcorner 0
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 17
+skinparam BorderColor #333333
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #333333
+skinparam componentStyle uml2
+skinparam componentBackgroundColor white
+skinparam packageBackgroundColor white
+skinparam packageBorderColor #777777
+skinparam noteBackgroundColor #FFF5F0
+skinparam noteBorderColor #777777
+skinparam noteFontSize 17
+skinparam titleFontSize 25
+hide empty members
+title Accepted input and file outcomes
+hide circle
+skinparam nodesep 45
+skinparam ranksep 55
+entity "ingestion_keys" as ingestion_keys {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* key_hash : VARCHAR(64) <<UK group>>
+* label : VARCHAR(120)
+.. 4 additional columns in source DDL ..
+}
+entity "ingested_transactions" as ingested_transactions {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK, UK group>>
+* external_id_hash : VARCHAR(64) <<UK group>>
+* release_id : UUID
+.. 4 additional columns in source DDL ..
+}
+entity "ingestion_imports" as ingestion_imports {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+* release_id : UUID
+* status : VARCHAR(16)
+.. 8 additional columns in source DDL ..
+}
+entity "ingestion_events" as ingestion_events {
+* id : UUID <<PK>>
+* workspace_id : UUID <<FK>>
+  transaction_id : UUID
+  actor_id : UUID
+.. 3 additional columns in source DDL ..
+}
+entity "sandbox_webhook_receipts" as sandbox_webhook_receipts {
+* id : UUID <<PK>>
+* connection_id : UUID <<UK group>>
+* payload_sha256 : VARCHAR(64) <<UK group>>
+* source_order_id : BIGINT
+.. 1 additional columns in source DDL ..
+}
+ingestion_keys -[hidden]right- ingested_transactions
+ingestion_keys -[hidden]down- ingestion_imports
+ingestion_imports -[hidden]right- ingestion_events
+ingestion_imports -[hidden]down- sandbox_webhook_receipts
+note bottom
+Key-focused source view: PK / declared FK / UNIQUE-group columns and lifecycle fields.
+Solid relation = declared FK; dashed relation = service-validated revision association.
+UK group does not mean each participating column is independently unique.
+Cross-view workspace/account references and full columns: Table 2.2-1 and source DDL.
+Unconstrained UUID references are checked by services, not claimed as database FKs.
+end note
+@enduml
