@@ -43,7 +43,9 @@ public class VnpayGatewayImpl implements VnpayGateway {
         if (enabled) {
             URI uri;
             try { uri=URI.create(returnUrl); } catch (IllegalArgumentException e) { throw new IllegalArgumentException("Configure VNPAY_RETURN_URL"); }
-            boolean local="http".equals(uri.getScheme()) && Set.of("localhost","127.0.0.1","[::1]").contains(uri.getHost());
+            String host=uri.getHost()==null?"":uri.getHost();
+            boolean local="http".equals(uri.getScheme()) && (Set.of("localhost","127.0.0.1","[::1]").contains(host)
+                    || host.matches("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.localhost"));
             if (!merchant.matches("[A-Za-z0-9]{8}") || secret.isBlank() || secret.length()>256 || uri.getHost()==null
                     || !("https".equals(uri.getScheme()) || local) || uri.getUserInfo()!=null || uri.getQuery()!=null || uri.getFragment()!=null)
                 throw new IllegalArgumentException("Configure valid VNPay sandbox merchant credentials and a fixed Return URL");

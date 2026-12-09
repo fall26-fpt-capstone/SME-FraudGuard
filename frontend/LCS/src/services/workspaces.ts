@@ -16507,3 +16507,56 @@ export async function rotateWorkspaceWooCommerceConnectionSecret(
   if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid WooCommerce rotate secret response.");
   return parsed;
 }
+
+export interface VnpayPaymentReturn {
+  readonly purchaseId: string;
+  readonly status: string;
+  readonly entitlementApplied: boolean;
+}
+
+function parseVnpayPaymentReturn(raw: unknown): VnpayPaymentReturn | null {
+  if (!raw || typeof raw !== "object") return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.purchaseId !== "string" || !validateWorkspaceId(value.purchaseId)
+      || typeof value.status !== "string"
+      || !["PENDING", "PAID", "CANCELLED", "FAILED"].includes(value.status)
+      || typeof value.entitlementApplied !== "boolean"
+      || value.entitlementApplied !== (value.status === "PAID")) return null;
+  return { purchaseId: value.purchaseId, status: value.status, entitlementApplied: value.entitlementApplied };
+}
+
+export async function handleVnpayReturnBridgeRequest(
+  options: HandleWorkspaceBridgeOptions,
+): Promise<BridgeResult> {
+  return executeAuthenticatedWorkspaceUpstreamGet(
+    options,
+    (url) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of url.searchParams) {
+        if (key.startsWith("vnp_")) params.append(key, value);
+      }
+      if (!params.has("vnp_TxnRef") || !params.has("vnp_SecureHash") || params.toString().length > 8192)
+        return { ok: false, detail: "Invalid payment return parameters." };
+      return { ok: true, path: `/api/v1/payments/vnpay/return?${params}` };
+    },
+    (json) => {
+      const parsed = parseVnpayPaymentReturn(json);
+      return parsed ? { ...parsed } : null;
+    },
+    "Invalid payment confirmation response.",
+  );
+}
+
+export async function confirmVnpayReturn(
+  params: URLSearchParams,
+  options?: { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch },
+): Promise<VnpayPaymentReturn> {
+  const signed = new URLSearchParams();
+  for (const [key, value] of params) {
+    if (key.startsWith("vnp_")) signed.append(key, value);
+  }
+  const data = await fetchWorkspaceBridgeJson(`/api/payments/vnpay/return?${signed}`, options);
+  const parsed = parseVnpayPaymentReturn(data);
+  if (!parsed) throw new WorkspaceServiceError("UPSTREAM_ERROR", 502, "Invalid payment confirmation response.");
+  return parsed;
+}

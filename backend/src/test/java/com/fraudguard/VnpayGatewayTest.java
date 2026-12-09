@@ -67,6 +67,17 @@ class VnpayGatewayTest {
             assertThatThrownBy(()->new VnpayGatewayImpl(true,"TEST0001",SECRET,url,Clock.systemUTC(),http)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(()->new VnpayGatewayImpl(true,"","","",Clock.systemUTC(),http)).isInstanceOf(IllegalArgumentException.class);
     }
+    @Test void sandboxReturnSupportsTheEnterpriseLocalhostPortalWithoutAllowingLookalikeHosts() {
+        for(String host:List.of("localhost","127.0.0.1","[::1]","miumartdemo.localhost")) {
+            String returnUrl="http://"+host+":3000/fraud/plan-offers";
+            var local=new VnpayGatewayImpl(true,"TEST0001",SECRET,returnUrl,Clock.fixed(NOW,ZoneOffset.UTC),http);
+            assertThat(local.checkoutUrl(new Checkout("purchase1",new BigDecimal("299000"),NOW,NOW.plusSeconds(900),"127.0.0.1")))
+                    .contains("vnp_ReturnUrl="+URLEncoder.encode(returnUrl,StandardCharsets.UTF_8));
+        }
+        for(String host:List.of("localhost.evil.test","shop.localhost.evil.test","notlocalhost","a.b.localhost","-shop.localhost"))
+            assertThatThrownBy(()->new VnpayGatewayImpl(true,"TEST0001",SECRET,
+                    "http://"+host+":3000/fraud/plan-offers",Clock.systemUTC(),http)).isInstanceOf(IllegalArgumentException.class);
+    }
     @Test void verifiesSuccessAndRequiresBothSuccessCodes() throws Exception {
         var fields=callback();var verified=gateway.verify(signed(fields));assertThat(verified.successful()).isTrue();
         assertThat(verified.paidAt()).isEqualTo(NOW);assertThat(verified.amountHundredths()).isEqualTo(29900000);
