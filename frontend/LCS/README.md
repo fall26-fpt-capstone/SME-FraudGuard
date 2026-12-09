@@ -130,3 +130,9 @@ Start with `AGENTS.md`, [UI_RULES.md](docs/ui/UI_RULES.md) and [DESIGN_SYSTEM.md
 Before pushing, run `npm run check` and `npm run build`, then inspect `git diff` from the repository root. Commit only the intended frontend changes to a feature branch and let the team leader merge the PR.
 
 All dashboard workflows require an authenticated session backed by the API (`/login` for enterprise accounts and `/platform/login` for Platform Admin). The legacy `/demo` preview route and sample role switcher have been removed.
+
+## VNPay browser return
+
+When using the enterprise subscription screen as the registered Return URL, set backend `VNPAY_RETURN_URL` to its exact address, for example `http://miumartdemo.localhost:3000/fraud/plan-offers` for a local sandbox enterprise. Use the enterprise's real HTTPS address outside local testing. The portal origin must match the one used to log in so its host-scoped session cookie is available. Do not add query parameters or a fragment to the configured URL.
+
+On return, the subscription screen forwards all `vnp_` parameters through the same-origin `/api/payments/vnpay/return` bridge to the backend verification endpoint. Only the backend verifies the signature and applies the stored purchase; the browser response code never grants access. The screen then reloads current entitlement and purchase history and opens the confirmed purchase. Invalid or unavailable confirmations show an error rather than claiming payment success. Return/IPN retries share the backend's existing idempotent payment processing. Provider credentials and signature verification remain on the backend.

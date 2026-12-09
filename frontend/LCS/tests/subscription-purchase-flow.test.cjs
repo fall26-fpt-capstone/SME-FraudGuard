@@ -95,6 +95,8 @@ function createHarness(Component) {
   const states = [];
   const refs = [];
   const effects = [];
+  const callbacks = [];
+  let callbackCursor = 0;
   let stateCursor = 0;
   let refCursor = 0;
   let effectCursor = 0;
@@ -120,8 +122,13 @@ function createHarness(Component) {
       }
       return refs[idx];
     },
-    useCallback(fn) {
-      return fn;
+    useCallback(fn, deps) {
+      const index = callbackCursor++;
+      const previous = callbacks[index];
+      if (!previous || deps.some((value, i) => !Object.is(value, previous.deps[i]))) {
+        callbacks[index] = { fn, deps };
+      }
+      return callbacks[index].fn;
     },
     useMemo(fn) {
       return fn();
@@ -168,6 +175,7 @@ function createHarness(Component) {
     stateCursor = 0;
     refCursor = 0;
     effectCursor = 0;
+    callbackCursor = 0;
     const raw = Component(props);
     tree = expand(raw);
     return tree;
@@ -592,4 +600,78 @@ test('PlatformPlanOfferListView create/edit modal validates inputs, saves, and l
   assert.equal(findNodes(tree, (n) => n.type === 'input' && n.props.id === 'plan-offer-monthly')[0].props.value, '1200000');
   assert.equal(findNodes(tree, (n) => n.type === 'input' && n.props.id === 'plan-offer-annual')[0].props.value, '12000000');
   harness.cleanupAll();
+});
+
+
+test('VNPay return bridge forwards signed values and rejects unsigned or unverified success', async () => {
+  const svc = loadLcs('src/services/workspaces.ts');
+  const params = new URLSearchParams({ vnp_TxnRef: 'reference', vnp_ResponseCode: '00',
+    vnp_OrderInfo: 'Thanh toán gói + MONTH', vnp_SecureHash: 'hash', purchaseId: 'untrusted' });
+  let calls = 0;
+  const options = {
+    method: 'GET', requestUrl: `http://localhost:3000/api/payments/vnpay/return?${params}`,
+    headers: new Headers({ cookie: 'fg_access_token=jwt-sme', host: 'localhost:3000' }),
+    fetchImpl: async (url) => {
+      calls++;
+      const upstream = new URL(url);
+      assert.equal(upstream.pathname, '/api/v1/payments/vnpay/return');
+      assert.equal(upstream.searchParams.get('vnp_OrderInfo'), params.get('vnp_OrderInfo'));
+      assert.equal(upstream.searchParams.get('vnp_SecureHash'), 'hash');
+      assert.equal(upstream.searchParams.has('purchaseId'), false);
+      return Response.json({ purchaseId: PURCHASE_ID, status: 'PAID', entitlementApplied: true });
+    },
+  };
+  assert.equal((await svc.handleVnpayReturnBridgeRequest(options)).body.entitlementApplied, true);
+  assert.equal((await svc.handleVnpayReturnBridgeRequest({ ...options,
+    fetchImpl: async () => Response.json({ detail: 'Invalid signature' }, { status: 400 }) })).status, 400);
+  assert.equal((await svc.handleVnpayReturnBridgeRequest({ ...options,
+    requestUrl: 'http://localhost:3000/api/payments/vnpay/return?vnp_ResponseCode=00' })).status, 400);
+  assert.equal(calls, 1);
+  assert.equal((await svc.handleVnpayReturnBridgeRequest({ ...options, headers: new Headers() })).status, 401);
+  assert.equal((await svc.handleVnpayReturnBridgeRequest({ ...options,
+    fetchImpl: async () => Response.json({ purchaseId: PURCHASE_ID, status: 'PENDING', entitlementApplied: true }) })).status, 502);
+});
+
+test('VNPay return confirms on the server then refreshes current subscription and purchase history', async () => {
+  let harness, paid = false, confirmations = 0, currentLoads = 0, purchaseLoads = 0;
+  const { SmeSubscriptionView } = loadLcs('src/components/fraudguard-dashboard/SmeSubscriptionView.tsx', {
+    react: new Proxy(React, { get(target, key) {
+      return harness && harness.mockReact[key] ? harness.mockReact[key] : target[key];
+    } }),
+    '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi' }) },
+    '@/hooks/useDialogFocus': { useDialogFocus: () => React.createRef() },
+  });
+  harness = createHarness(SmeSubscriptionView);
+  const previousWindow = global.window;
+  global.window = { location: { search: '?vnp_TxnRef=reference&vnp_ResponseCode=00&vnp_SecureHash=hash' } };
+  const props = {
+    workspaceId: WS_A,
+    confirmPaymentReturn: async (params) => {
+      confirmations++;
+      assert.equal(params.get('vnp_SecureHash'), 'hash');
+      await Promise.resolve(); paid = true;
+      return { purchaseId: PURCHASE_ID, status: 'PAID', entitlementApplied: true };
+    },
+    loadCurrent: async () => { currentLoads++; return makeCurrent({ planType: paid ? 'SUBSCRIPTION' : 'FREE', canUseAi: paid }); },
+    loadOffers: async () => ({ items: [FREE_OFFER, SUB_OFFER], page: 0, size: 50, totalElements: 2, totalPages: 1 }),
+    loadPurchases: async () => { purchaseLoads++; return { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }; },
+    loadPurchaseDetail: async () => makePurchase({ status: 'PAID' }),
+  };
+  try {
+    harness.render(props); const confirmedTree = await harness.settle(props);
+    assert.match(collectText(confirmedTree), /SUBSCRIPTION/);
+    assert.equal(confirmations, 1);
+    assert.ok(currentLoads >= 2, 'Subscription must reload after confirmation');
+    assert.ok(purchaseLoads >= 2, 'Purchase history must reload after confirmation');
+    harness.cleanupAll();
+    harness = createHarness(SmeSubscriptionView);
+    paid = false;
+    currentLoads = 0;
+    const rejectedProps = { ...props, confirmPaymentReturn: async () => { throw new Error('Invalid signature'); } };
+    harness.render(rejectedProps);
+    const rejectedTree = await harness.settle(rejectedProps);
+    assert.match(collectText(rejectedTree), /Invalid signature/);
+    assert.equal(paid, false);
+    assert.equal(currentLoads, 1, 'Rejected return must not trigger an entitlement refresh');
+  } finally { harness.cleanupAll(); global.window = previousWindow; }
 });

@@ -15,6 +15,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import type { PlanOffer, PlanOfferPage } from "@/services/plan-offers";
 import {
+  confirmVnpayReturn,
   createSubscriptionPurchase,
   fetchSubscriptionCurrent,
   fetchSubscriptionOffers,
@@ -37,6 +38,7 @@ import subStyles from "./SmeSubscriptionView.module.css";
 
 export interface SmeSubscriptionViewProps {
   readonly workspaceId: string | null;
+  readonly confirmPaymentReturn?: typeof confirmVnpayReturn;
   readonly onSessionExpired?: () => void;
   readonly onUnauthenticated?: () => void;
   readonly loadCurrent?: (options?: {
@@ -144,10 +146,13 @@ function upsertPurchase(
   };
 }
 
+const noop = () => {};
+
 export function SmeSubscriptionView({
   workspaceId,
-  onSessionExpired = () => {},
-  onUnauthenticated = () => {},
+  onSessionExpired = noop,
+  onUnauthenticated = noop,
+  confirmPaymentReturn = confirmVnpayReturn,
   loadCurrent = fetchSubscriptionCurrent,
   loadOffers = fetchSubscriptionOffers,
   loadPurchases = fetchSubscriptionPurchases,
@@ -242,24 +247,6 @@ export function SmeSubscriptionView({
   );
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const txnRef = params.get("vnp_TxnRef");
-    const responseCode = params.get("vnp_ResponseCode");
-    const purchaseParam = params.get("purchaseId");
-    if (purchaseParam) {
-      setSelectedPurchaseId(purchaseParam);
-    }
-    if (txnRef || responseCode) {
-      setReturnNotice(
-        vi
-          ? "Đã quay lại từ cổng thanh toán. Hệ thống chỉ xác nhận kết quả thanh toán dựa trên trạng thái máy chủ và quyền gói hiện tại."
-          : "Returned from payment gateway. Payment confirmation is determined solely by backend purchase status and active entitlements.",
-      );
-    }
-  }, [vi]);
-
-  useEffect(() => {
     loadAbortRef.current?.abort();
     listAbortRef.current?.abort();
     detailAbortRef.current?.abort();
@@ -292,6 +279,37 @@ export function SmeSubscriptionView({
     setReconcileMessage("");
     setReconcileError("");
   }, [workspaceId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !workspaceId) return;
+    const params = new URLSearchParams(window.location.search);
+    const txnRef = params.get("vnp_TxnRef");
+    const responseCode = params.get("vnp_ResponseCode");
+    const purchaseParam = params.get("purchaseId");
+    if (purchaseParam) {
+      setSelectedPurchaseId(purchaseParam);
+    }
+    if (txnRef || responseCode) {
+      setReturnNotice(
+        vi
+          ? "Đã quay lại từ cổng thanh toán. Hệ thống chỉ xác nhận kết quả thanh toán dựa trên trạng thái máy chủ và quyền gói hiện tại."
+          : "Returned from payment gateway. Payment confirmation is determined solely by backend purchase status and active entitlements.",
+      );
+    }
+    if (!txnRef && !responseCode) return;
+    const controller = new AbortController();
+    void confirmPaymentReturn(params, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setSelectedPurchaseId(result.purchaseId);
+        setReloadNonce((value) => value + 1);
+      })
+      .catch((cause) => {
+        if (controller.signal.aborted || handleAuth(cause)) return;
+        setPurchaseError(cause instanceof Error ? cause.message : String(cause));
+      });
+    return () => controller.abort();
+  }, [workspaceId, vi, confirmPaymentReturn, handleAuth]);
 
   useEffect(() => {
     return () => {
