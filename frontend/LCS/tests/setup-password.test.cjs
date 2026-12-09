@@ -387,6 +387,60 @@ test('1. /api/auth/setup bridge & client: public POST forwards {token,password,c
   );
 });
 
+test('Setup accepts BE 200 through bridge and client, sanitizes navigation, and rejects redirect payloads', async () => {
+  const svc = loadLcs('src/services/auth.ts');
+  const payload = { token: VALID_SYNTHETIC_TOKEN, password: 'Synthetic!12345', confirmation: 'Synthetic!12345' };
+  const headers = new Headers({ host: 'localhost:3000', origin: 'http://localhost:3000', 'content-type': 'application/json', [svc.CSRF_HEADER_NAME]: svc.CSRF_HEADER_VALUE });
+  const expected = { workspaceKey: 'miumartdemo', loginPath: '/login' };
+  let calls = 0;
+  const result = await svc.completeAccountSetup(payload, {
+    fetchImpl: async (_url, init) => {
+      const bridged = await svc.handleAuthBridgeRequest({
+        action: 'setup', method: 'POST', requestUrl: 'http://localhost:3000/api/auth/setup', headers,
+        readBodyText: async () => init.body,
+        env: { FRAUDGUARD_BACKEND_URL: 'http://127.0.0.1:8080' },
+        fetchImpl: async () => { calls++; return Response.json({ ...expected, token: 'must-not-leak' }); },
+      });
+      assert.equal(bridged.status, 200);
+      assert.deepEqual(bridged.body, expected);
+      return Response.json(bridged.body, { status: bridged.status });
+    },
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(result, expected);
+  assert.deepEqual(await svc.completeAccountSetup(payload, { fetchImpl: async () => Response.json({ workspaceKey: null, loginPath: '/platform/login' }) }), { workspaceKey: null, loginPath: '/platform/login' });
+  await assert.rejects(svc.completeAccountSetup(payload, { fetchImpl: async () => Response.json({ workspaceKey: 'miumartdemo', loginPath: 'https://outside.invalid/login' }) }), /Invalid account setup response/);
+});
+
+test('Setup 200 shows success and links to the server-selected enterprise without the setup token', async () => {
+  const harness = makeStatefulHarness();
+  const { translations } = loadLcs('src/config/translations.ts');
+  const { SetupPasswordPageContent } = loadLcs('src/components/auth/SetupPasswordPage.tsx', {
+    react: harness.mockReact,
+    '@/context/LanguageContext': { useLanguage: () => ({ language: 'vi', toggleLanguage() {}, t: translations.vi }) },
+  });
+  const previousWindow = global.window;
+  global.window = { location: { origin: 'http://localhost:3000' } };
+  try {
+    const render = () => harness.render(() => harness.mockReact.createElement(SetupPasswordPageContent, {
+      initialToken: VALID_SYNTHETIC_TOKEN, enterpriseDomain: 'localhost',
+      submitSetup: async () => ({ workspaceKey: 'miumartdemo', loginPath: '/login' }),
+    }));
+    let tree = render();
+    for (const name of ['password', 'confirmation']) {
+      findNodes(tree, n => n.type === 'input' && n.props.name === name)[0].props.onChange({ target: { value: 'Synthetic!12345' } });
+    }
+    tree = render();
+    await findNodes(tree, n => n.type === 'form')[0].props.onSubmit({ preventDefault() {} });
+    await Promise.resolve();
+    tree = render();
+    assert.match(renderHtml(tree), /Đã thiết lập mật khẩu/);
+    assert.equal(findNodes(tree, n => n.type === 'a')[0].props.href, 'http://miumartdemo.localhost:3000/login');
+    assert.equal(renderHtml(tree).includes(VALID_SYNTHETIC_TOKEN), false);
+    assert.equal(findNodes(tree, n => n.type === 'form').length, 0);
+  } finally { harness.unmount(); global.window = previousWindow; }
+});
+
 test('2. SetupPasswordPage UI: opening link never auto-submits, missing token shows guidance, mismatch blocks submit, double-submit sends 1 POST, 204 shows success, 400/503 show safe messages', async () => {
   const harness = makeStatefulHarness();
   const { translations } = loadLcs('src/config/translations.ts');

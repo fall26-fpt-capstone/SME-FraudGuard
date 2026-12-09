@@ -15,6 +15,7 @@ import {
 import { LanguageProvider, useLanguage } from "@/context/LanguageContext";
 import {
   AuthServiceError,
+  type AccountSetupResult,
   type SetupPasswordValidationCode,
   completeAccountSetup,
   extractSetupTokenFromHash,
@@ -22,18 +23,21 @@ import {
   validateAccountSetupInput,
 } from "@/services/auth";
 import { readPreferredTheme, writePreferredTheme } from "@/utils/auth";
+import { buildEnterpriseLoginUrl } from "@/utils/enterprise-login-url";
 import styles from "./Login.module.css";
 
 export interface SetupPasswordPageProps {
+  readonly enterpriseDomain?: string | null;
   readonly initialToken?: string | null;
   readonly submitSetup?: (payload: {
     readonly token: string;
     readonly password: string;
     readonly confirmation: string;
-  }) => Promise<void>;
+  }) => Promise<AccountSetupResult | void>;
 }
 
 export function SetupPasswordPageContent({
+  enterpriseDomain,
   initialToken,
   submitSetup = completeAccountSetup,
 }: SetupPasswordPageProps) {
@@ -65,6 +69,7 @@ export function SetupPasswordPageContent({
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [loginUrl, setLoginUrl] = useState<string | null>(null);
   const submittingRef = useRef(false);
   const tokenRef = useRef<string | null>(token);
 
@@ -153,7 +158,16 @@ export function SetupPasswordPageContent({
     setIsSubmitting(true);
 
     try {
-      await submitSetup(validation.payload);
+      const result = await submitSetup(validation.payload);
+      if (result) {
+        setLoginUrl(result.workspaceKey === null
+          ? "/platform/login"
+          : buildEnterpriseLoginUrl({
+              workspaceKey: result.workspaceKey,
+              enterpriseDomain,
+              currentOrigin: window.location.origin,
+            }));
+      }
       tokenRef.current = null;
       setPassword("");
       setConfirmation("");
@@ -238,6 +252,7 @@ export function SetupPasswordPageContent({
           </h1>
 
           {isCompleted ? (
+            <>
             <div className={styles.noticeBanner} role="status">
               <CheckCircle2
                 size={16}
@@ -251,6 +266,12 @@ export function SetupPasswordPageContent({
                 </p>
               </div>
             </div>
+            {loginUrl ? (
+              <a href={loginUrl} className={styles.signInBtn}>
+                {language === "vi" ? "Đến trang đăng nhập" : "Go to sign in"}
+              </a>
+            ) : null}
+            </>
           ) : tokenChecked && !token ? (
             <div className={styles.errorAlert} role="alert">
               <AlertCircle
